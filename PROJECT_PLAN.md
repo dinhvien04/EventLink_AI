@@ -334,3 +334,10 @@ node --experimental-strip-types --test tests/ui/*.test.ts tests/events/concert-c
 ## 16. Sprint 4 P1 review follow-up (2026-12-28)
 
 See [Tech Lead 2 P1 handoff](docs/LEAD2_SPRINT4_P1_HANDOFF_2026-12-28.md). Review-only #27; no independent dependency merge, no production activation.
+
+### Nationwide catalog increment — 2026-12-28 (Tech Lead 2, review only)
+
+See [handoff](docs/LEAD2_NATIONWIDE_DISCOVERY_2026-12-28.md): Database-first lookup, separated retrieval budgets, disabled-by-default daily discovery jobs, strict source rights. Nationwide recurring source permission and non-concert change/notification continuity remain release blockers. Do not activate production until Principal review.
+
+
+**Principal integration:** PRs #28–#31 are consolidated. See [canonical integration handoff](docs/PRINCIPAL_INTEGRATED_DISCOVERY_2026-12-28.md) for the only active runtime design and release gates.

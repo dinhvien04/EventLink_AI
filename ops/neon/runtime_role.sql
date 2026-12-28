@@ -1,6 +1,6 @@
 -- MANUAL, reviewed administrator operation, not an automatic migration.
 -- Apply transactionally only to the explicitly authorized EventLink database
--- after 0001 through 0006. Existing role name is an error: do not widen a role silently.
+-- after 0001 through 0008. Existing role name is an error: do not widen a role silently.
 -- NOLOGIN until the owner provisions a password through a secure channel.
 CREATE ROLE eventlink_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 -- Apply only while connected to the explicitly authorized target database.
@@ -62,3 +62,7 @@ GRANT UPDATE (observed_at, current_json, previous_json, continuous)
 GRANT SELECT, INSERT ON public.workspace_concert_notice_queue TO eventlink_runtime;
 GRANT UPDATE (available_at, status, attempts, lease_token, lease_until, last_error, finished_at)
   ON public.workspace_concert_notice_queue TO eventlink_runtime;
+-- Manual delta AFTER reviewed 0008, for existing restricted runtime role only.
+GRANT SELECT, INSERT ON public.workspace_event_discovery_jobs TO eventlink_runtime;
+GRANT UPDATE (status, attempts, available_at, lease_token, lease_until, finished_at, saved, last_error)
+  ON public.workspace_event_discovery_jobs TO eventlink_runtime;

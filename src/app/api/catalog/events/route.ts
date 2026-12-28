@@ -1,0 +1,17 @@
+import { catalogEnabled,catalogQueryParams,queryCatalog } from "../../../../server/db/catalog-search.ts";
+import { getWorkspaceDb } from "../../../../server/db/client.ts";
+import { InputError } from "../../../../server/events/validation.ts";
+export const dynamic="force-dynamic";
+export const runtime="nodejs";
+const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
+export async function GET(request:Request){
+ try{
+  if(!catalogEnabled())return Response.json({ok:false,error:{code:"SERVICE_UNAVAILABLE",message:"Danh mục sự kiện chưa được kích hoạt."}},{status:503,headers});
+  const {search,limit,cursor}=catalogQueryParams(new URL(request.url));
+  const data=await queryCatalog(getWorkspaceDb(),search,new Date().toISOString(),{limit,cursor});
+  return Response.json({ok:true,data},{headers});
+ }catch(e){
+  const bad=e instanceof InputError;
+  return Response.json({ok:false,error:{code:bad?"BAD_REQUEST":"SERVICE_UNAVAILABLE",message:bad?"Bộ lọc tìm kiếm không hợp lệ.":"Danh mục sự kiện hiện chưa khả dụng."}},{status:bad?400:503,headers});
+ }
+}

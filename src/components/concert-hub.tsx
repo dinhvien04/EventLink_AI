@@ -20,7 +20,6 @@ import {
   isConcertPage,
   concertAgenda,
   vietnamDay,
-  currentConcertOffer,
   type ConcertItem,
   type ConcertPage,
   type ConcertFilters,
@@ -30,6 +29,8 @@ import { calendarTime } from "@/lib/concert-calendar";
 import { ConcertCalendarAction } from "./concert-calendar-action";
 import { observationClock, useConcertClock } from "@/lib/concert-clock";
 import { dateTime } from "@/lib/format";
+import { defaultDiscoveryFilters, discoveryOffers, filterDiscovery, hasLocalFilters, type DiscoveryFilters } from "@/lib/discovery";
+import { DiscoveryControls, DiscoverySource } from "./discovery-controls";
 import {
   Busy,
   DiscoverLink,
@@ -87,10 +88,6 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
     : t("Chưa rõ lịch diễn", "Performance date unknown");
   const evidenceNow = observationClock(now);
   const saleAt = calendarTime(item, "sale", evidenceNow);
-  const latestObservation = e.evidence
-    .map((source) => source.retrievedAt)
-    .filter((at) => Number.isFinite(Date.parse(at)) && Date.parse(at) <= now)
-    .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
   return (
     <article className="concert-card">
       <div className="concert-card-date">
@@ -119,8 +116,8 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
         </div>
         {e.offers.length ? (
           <div className="concert-offer-preview">
-            {e.offers.map((o) => {
-              const current = currentConcertOffer(o, e.evidence, now);
+            {discoveryOffers(e, now, false, evidenceNow).map((current) => {
+              const o = current;
               return (
                 <div key={o.id} className="concert-offer-preview-row">
                   <span>
@@ -151,11 +148,7 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
             {t("Đồng bộ sự kiện", "Event synced")}:{" "}
             {dateTime(item.lastSyncedAt, locale)}
           </span>
-          <span>
-            {t("Quan sát nguồn gần nhất", "Latest source observation")}:{" "}
-            {dateTime(latestObservation, locale)} · {e.evidence.length}{" "}
-            {t("nguồn", "sources")}
-          </span>
+          <DiscoverySource event={e} now={now} />
         </div>
         <details className="trace">
           <summary>
@@ -249,6 +242,7 @@ function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
                     · {t("Đồng bộ", "Synced")}:{" "}
                     {dateTime(item.lastSyncedAt, locale)}
                   </small>
+                  <DiscoverySource event={item.event} now={now} />
                 </div>
                 <div className="concert-agenda-actions">
                   <Link
@@ -300,6 +294,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
   });
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [validation, setValidation] = useState("");
+  const [localFilters, setLocalFilters] = useState<DiscoveryFilters>(defaultDiscoveryFilters);
   useEffect(() => {
     const controller = new AbortController();
     apiRequest(
@@ -339,6 +334,8 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
   const data = state.kind === "success" ? state.data : null;
   const cursorLoop =
     data?.nextCursor != null && request.cursors.includes(data.nextCursor);
+  const filtered = data ? filterDiscovery(data.items, item => item.event, localFilters, now, false, observationClock(now)) : [];
+  const localActive = hasLocalFilters(localFilters);
   return (
     <>
       <section className="concert-hero">
@@ -409,7 +406,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
           {t("Nghệ sĩ hoặc tên concert", "Artist or concert title")}
           <input
             value={draft.keyword}
-            maxLength={160}
+            maxLength={120}
             placeholder={t(
               "Nhập tên nghệ sĩ hoặc concert",
               "Search artist or title",
@@ -451,6 +448,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
           type="button"
           onClick={() => {
             setDraft(emptyFilters);
+            setLocalFilters(defaultDiscoveryFilters);
             setValidation("");
             load({
               filters: emptyFilters,
@@ -470,6 +468,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
       <section
         className="concert-results"
         aria-label={t("Kết quả concert", "Concert results")}
+        aria-busy={state.kind === "loading"}
       >
         <div className="section-heading">
           <div>
@@ -483,7 +482,8 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
                 ? data.items.length +
                   " " +
                   t("sự kiện trên trang ", "events on page ") +
-                  request.cursors.length
+                  request.cursors.length +
+                  (localActive ? " · " + filtered.length + " " + t("phù hợp bộ lọc", "match refinements") : "")
                 : t("Đọc từ danh mục máy chủ", "Read from server catalog")}
             </p>
           </div>
@@ -497,6 +497,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
             {t("Làm mới", "Refresh")}
           </button>
         </div>
+        {data && <DiscoveryControls value={localFilters} onChange={setLocalFilters} scope="page" chronological={mode === "calendar"} />}
         {state.kind === "loading" ? (
           <div className="panel">
             <Busy
@@ -542,16 +543,20 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
               action={<DiscoverLink />}
             />
           </div>
+        ) : data && filtered.length === 0 ? (
+          <div className="panel"><Empty title={t("Không có concert phù hợp trên trang này", "No matching concerts on this page")}
+            description={t("Đổi bộ lọc hoặc xem trang tiếp theo. Bộ lọc bổ sung chỉ áp dụng cho trang hiện tại.", "Change refinements or go to the next page. Additional filters apply only to the current page.")}
+            action={<button type="button" className="button secondary" onClick={() => setLocalFilters(defaultDiscoveryFilters)}>{t("Đặt lại lọc", "Reset refinements")}</button>} /></div>
         ) : (
           data &&
           (mode === "hub" ? (
             <div className="concert-grid">
-              {data.items.map((item) => (
+              {filtered.map((item) => (
                 <ConcertCard key={item.event.id} item={item} now={now} />
               ))}
             </div>
           ) : (
-            <CalendarAgenda items={data.items} now={now} />
+            <CalendarAgenda items={filtered} now={now} />
           ))
         )}
         {data && (

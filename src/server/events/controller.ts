@@ -8,6 +8,7 @@ import {
   type Statement,
 } from "../db/client.ts";
 import { createWorkspaceEventGateway } from "../db/event-gateway.ts";
+import type { TrustPolicy } from "./extraction.ts";
 import { eventService, type EventService } from "./service.ts";
 import {
   InputError,
@@ -124,6 +125,8 @@ interface EventControllerOptions {
   db?: () => WorkspaceDb;
   service?: EventService;
   clock?: () => string;
+  catalogFirst?: boolean;
+  catalogTrust?: TrustPolicy;
 }
 const storageUnavailable = () =>
   new WorkspaceError(
@@ -165,7 +168,7 @@ export function createEventControllers(options: EventControllerOptions = {}) {
   const clock = options.clock ?? (() => new Date().toISOString());
   // Lazy, per-request shared quota + persistence boundary. No direct fallback.
   const gateway = () =>
-    createWorkspaceEventGateway(requestDb(getDb), service, clock);
+    createWorkspaceEventGateway(requestDb(getDb), service, clock,{catalogFirst:options.catalogFirst,catalogTrust:options.catalogTrust});
   return {
     async search(req: Request): Promise<Response> {
       try {

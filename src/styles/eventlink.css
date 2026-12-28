@@ -2417,3 +2417,41 @@ html[data-low-data="true"] * {
   .brand-mark { width: 29px; height: 29px; }
   .top-actions { gap: 4px; }
 }
+
+/* Discovery: day/time rail, source and inventory have separate visual roles. */
+.discovery-catalog { display: grid; gap: 15px; min-width: 0; }
+.discovery-catalog-list { display: grid; gap: 0; border-block: 1px solid var(--line); }
+.discovery-catalog-row { display: grid; grid-template-columns: minmax(84px, .55fr) minmax(0, 2fr) minmax(108px, .85fr); gap: 14px; padding: 16px 0; align-items: start; }
+.discovery-catalog-row + .discovery-catalog-row { border-top: 1px solid var(--line); }
+.discovery-catalog-date { display: grid; align-content: start; gap: 7px; color: #245442; font-size: .84rem; font-weight: 650; border-left: 3px solid #a9c79b; padding-left: 10px; overflow-wrap: anywhere; }
+.discovery-catalog-main, .discovery-catalog-ticket { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.discovery-catalog-main h3 a:hover, .discovery-source-link:hover { text-decoration: underline; }
+.discovery-catalog-ticket .button { white-space: normal; justify-content: center; }
+.discovery-catalog > .button { justify-self: start; }
+.discovery-location { display: flex; gap: 6px; align-items: start; color: var(--muted); font-size: .83rem; }
+.discovery-source { display: grid; justify-items: start; gap: 5px; min-width: 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.discovery-proof { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .75rem; border: 1px solid; border-radius: 6px; padding: 4px 8px; }
+.proof-verified { background: #e6f5e8; border-color: #c2e0c7; color: #1c6335; }
+.proof-older { background: #f9edd6; border-color: #dfc791; color: #71521b; }
+.proof-unverified { background: #f0f3ed; border-color: #cbd8cd; color: #46554a; }
+.discovery-source-link { color: var(--green); text-decoration: underline; font-size: .78rem; min-height: 24px; }
+.discovery-refine { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f8faf6; margin: 12px 0; }
+.discovery-refine legend { padding: 0 6px; font-weight: 700; color: var(--green-dark); }
+.discovery-refine-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.concert-results .discovery-refine-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.discovery-refine-grid .field select { min-width: 0; width: 100%; min-height: 44px; font-size: .84rem; }
+.discovery-refine-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.discovery-refine-footer small { color: var(--muted); flex: 1 1 240px; }
+.discovery-back { margin-bottom: 12px; }
+.discovery-result-count { font-size: .84rem; color: var(--muted); margin: 12px 0; }
+.concert-results .concert-card-date { border-bottom: 1px solid #c8d9c0; }
+@media(max-width: 1060px) { .concert-results .discovery-refine-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width: 660px) {
+  .discovery-catalog-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .discovery-catalog-date { display: flex; align-items: center; }
+  .discovery-catalog-ticket { grid-template-columns: 1fr; align-items: start; }
+  .discovery-catalog-ticket .button { justify-self: start; }
+  .discovery-refine-grid, .concert-results .discovery-refine-grid { grid-template-columns: minmax(0,1fr); }
+  .discovery-refine-footer { align-items: start; flex-direction: column; }
+  .discovery-refine-footer small { flex-basis: auto; }
+}

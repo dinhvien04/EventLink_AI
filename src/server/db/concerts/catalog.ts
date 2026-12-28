@@ -97,13 +97,13 @@ export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Prom
  return {items,nextCursor:result.length>limit&&last?encodeCursor({id:last.id,start:last.starts_at}):null,lastSuccessfulSyncAt:sync?.last_success_at??null};
 }
 type ObservationRow={observed_at:string;price_min:number|null;price_max:number|null;currency:string|null;status:TicketStatus;evidence_json:string};
-export async function concertHistory(db:WorkspaceDb,req:Request,id:string,now=nowIso()):Promise<ConcertHistoryResponse>{
+export async function concertHistory(db:WorkspaceDb,req:Request,id:string,now=nowIso(),catalog=false):Promise<ConcertHistoryResponse>{
  const p=params(req,["offerId"]),offer=p.get("offerId");
  if(!eventId(id)||!offerId(offer))throw invalid();
- if(!await one(db,"SELECT o.id FROM workspace_offers o JOIN workspace_events e ON e.id=o.event_id WHERE e.category='concert' AND e.id=? AND o.id=?",id,offer))throw new WorkspaceError("NOT_FOUND","Concert or ticket offer not found.",404);
+ if(!await one(db,"SELECT o.id FROM workspace_offers o JOIN workspace_events e ON e.id=o.event_id WHERE "+(catalog?"":"e.category='concert' AND ")+"e.id=? AND o.id=?",id,offer))throw new WorkspaceError("NOT_FOUND","Concert or ticket offer not found.",404);
  const result=await rows<ObservationRow>(db,"SELECT observed_at,price_min,price_max,currency,status,evidence_json FROM workspace_concert_observations WHERE event_id=? AND offer_id=? AND observed_at<=? ORDER BY observed_at DESC,source_id LIMIT 60",id,offer,now);
  return {eventId:id,offerId:offer,observations:result.reverse().map(row=>{
-  const evidence=parsedEvidence(row.evidence_json,now),price=evidence.some(e=>["ticket_offer","free_admission"].includes(e.claim)),status=evidence.some(e=>["ticket_status","registration_status","event_closed"].includes(e.claim));
+  const evidence=parsedEvidence(row.evidence_json,now).filter(e=>!catalog||configuredTrust().sourceType(e.url)===e.sourceType),price=evidence.some(e=>["ticket_offer","free_admission"].includes(e.claim)),status=evidence.some(e=>["ticket_status","registration_status","event_closed"].includes(e.claim));
   return {observedAt:row.observed_at,priceMin:price?minorToMoney(row.price_min,row.currency??"VND"):null,priceMax:price?minorToMoney(row.price_max,row.currency??"VND"):null,currency:price?row.currency:null,status:status?row.status:"UNKNOWN",evidence};
  })};
 }
