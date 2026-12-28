@@ -9,9 +9,10 @@ const cookieName=(req:Request)=>secureRequest(req)?SECURE_COOKIE:LOCAL_COOKIE;
 const TTL=30*24*60*60*1000;
 export interface Session { ownerId:string; setCookie?:string }
 export async function reserveQuota(db:WorkspaceDb,bucket:string,limit:number,now=nowIso()):Promise<boolean>{
+  if(!Number.isSafeInteger(limit)||limit<=0)return false;
   const day=now.slice(0,10);
   const row=await one<{used:number}>(db,`INSERT INTO workspace_quota(bucket,period,used) VALUES(?,?,1)
-    ON CONFLICT(bucket,period) DO UPDATE SET used=used+1 WHERE used<?
+    ON CONFLICT(bucket,period) DO UPDATE SET used=workspace_quota.used+1 WHERE workspace_quota.used<?
     RETURNING used`,bucket,day,limit);
   return row!==null;
 }
@@ -79,7 +80,7 @@ export async function cleanExpiredWorkspace(db:WorkspaceDb,now=nowIso()):Promise
   await db.batch([
     sql("DELETE FROM workspace_sessions WHERE id IN (SELECT id FROM workspace_sessions WHERE expires_at<=? ORDER BY expires_at LIMIT 100)",now),
     sql("DELETE FROM workspace_watch_targets WHERE id IN (SELECT t.id FROM workspace_watch_targets t WHERE NOT EXISTS(SELECT 1 FROM workspace_watches w WHERE w.target_id=t.id) LIMIT 100)"),
-    sql("DELETE FROM workspace_quota WHERE rowid IN (SELECT rowid FROM workspace_quota WHERE period<? LIMIT 300)",afterMs(now,-3*86400000).slice(0,10)),
+    sql("DELETE FROM workspace_quota WHERE (bucket,period) IN (SELECT bucket,period FROM workspace_quota WHERE period<? ORDER BY period,bucket LIMIT 300)",afterMs(now,-3*86400000).slice(0,10)),
     sql("DELETE FROM workspace_watch_changes WHERE id IN (SELECT id FROM workspace_watch_changes WHERE observed_at<? LIMIT 100)",afterMs(now,-30*86400000))
   ]);
 }

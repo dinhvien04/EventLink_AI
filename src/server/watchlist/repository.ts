@@ -7,10 +7,13 @@ import { bad,bool,consent,id,nowIso,obj } from "../db/validation.ts";
 type WatchRow={id:string;event_id:string;offer_key:string;title:string;enabled:number;notify_status:number;notify_release:number;
  status:TicketStatus;last_known_status:TicketStatus|null;checked_at:string|null;last_attempt_at:string|null;next_check_at:string;release_at:string|null;
  observation_json:string|null;last_error:string|null;created_at:string;updated_at:string;changes_json:string};
-const WATCH_SELECT=`SELECT w.id,t.event_id,t.offer_key,e.title,w.enabled,w.notify_status,w.notify_release,t.status,t.last_known_status,
+function watchSelect(db:WorkspaceDb){
+ const aggregate=db.dialect==="postgres"?"COALESCE(json_agg(message ORDER BY observed_at DESC,id)::text,'[]')":"json_group_array(message)";
+ return `SELECT w.id,t.event_id,t.offer_key,e.title,w.enabled,w.notify_status,w.notify_release,t.status,t.last_known_status,
  t.checked_at,t.last_attempt_at,t.next_check_at,t.release_at,t.observation_json,t.last_error,w.created_at,w.updated_at,
- (SELECT json_group_array(message) FROM (SELECT c.kind || ' : ' || COALESCE(c.old_value,'unknown') || ' → ' || c.new_value AS message FROM workspace_watch_changes c WHERE c.target_id=t.id AND c.observed_at>=w.created_at ORDER BY c.observed_at DESC LIMIT 10)) AS changes_json
+ (SELECT ${aggregate} FROM (SELECT c.observed_at,c.id,c.kind || ' : ' || COALESCE(c.old_value,'unknown') || ' → ' || c.new_value AS message FROM workspace_watch_changes c WHERE c.target_id=t.id AND c.observed_at>=w.created_at ORDER BY c.observed_at DESC,c.id LIMIT 10) AS recent_changes) AS changes_json
  FROM workspace_watches w JOIN workspace_watch_targets t ON t.id=w.target_id JOIN workspace_events e ON e.id=t.event_id`;
+}
 function toWatch(r:WatchRow,now:string):WatchRecord & {offerId:string|null;notifyStatus:boolean;notifyRelease:boolean;lastKnownStatus:TicketStatus|null;lastAttemptAt:string|null;releaseAt:string|null;lastAnnouncedReleaseAt:string|null;lastError:string|null;createdAt:string;updatedAt:string;notificationChannel:"in_app"}{
  const observation=r.observation_json?JSON.parse(r.observation_json) as {evidence:Evidence[];releaseAt:string|null}:null;
  return {id:r.id,eventId:r.event_id,offerId:r.offer_key||null,eventTitle:r.title,enabled:r.enabled===1,
@@ -21,7 +24,7 @@ function toWatch(r:WatchRow,now:string):WatchRecord & {offerId:string|null;notif
  notificationChannel:"in_app" as const};
 }
 export async function listWatches(db:WorkspaceDb,ownerId:string,now=nowIso()){
- return (await rows<WatchRow>(db,WATCH_SELECT+" WHERE w.owner_id=? ORDER BY w.created_at DESC,w.id LIMIT 30",ownerId)).map(r=>toWatch(r,now));
+ return (await rows<WatchRow>(db,watchSelect(db)+" WHERE w.owner_id=? ORDER BY w.created_at DESC,w.id LIMIT 30",ownerId)).map(r=>toWatch(r,now));
 }
 export async function addWatch(db:WorkspaceDb,ownerId:string,input:unknown,now=nowIso()){
  const x=obj(input);consent(x.consent);
@@ -45,7 +48,7 @@ export async function addWatch(db:WorkspaceDb,ownerId:string,input:unknown,now=n
  notify_release=excluded.notify_release,updated_at=excluded.updated_at`,
  watchId,ownerId,Number(notifyStatus),Number(notifyRelease),now,now,eventId,offerId,ownerId,now,ownerId,ownerId)
  ]);
- const watch=await one<WatchRow>(db,WATCH_SELECT+" WHERE w.owner_id=? AND t.event_id=? AND t.offer_key=?",ownerId,eventId,offerId);
+ const watch=await one<WatchRow>(db,watchSelect(db)+" WHERE w.owner_id=? AND t.event_id=? AND t.offer_key=?",ownerId,eventId,offerId);
  if(!watch)throw new WorkspaceError("WATCH_LIMIT","A session can save at most 20 watches; a shared target supports at most 50 subscribers.",429);
  return toWatch(watch,now);
 }
@@ -54,7 +57,7 @@ export async function changeWatch(db:WorkspaceDb,ownerId:string,input:unknown,no
  const enabled=bool(x.enabled,"enabled");
  const r=await one<{id:string}>(db,`UPDATE workspace_watches SET enabled=?,updated_at=? WHERE id=? AND owner_id=? RETURNING id`,Number(enabled),now,watchId,ownerId);
  if(!r)throw new WorkspaceError("NOT_FOUND","Watch not found.",404);
- const watch=await one<WatchRow>(db,WATCH_SELECT+" WHERE w.owner_id=? AND w.id=?",ownerId,watchId);
+ const watch=await one<WatchRow>(db,watchSelect(db)+" WHERE w.owner_id=? AND w.id=?",ownerId,watchId);
  if(!watch)throw new WorkspaceError("NOT_FOUND","Watch not found.",404);
  return toWatch(watch,now);
 }

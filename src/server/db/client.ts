@@ -1,8 +1,10 @@
-/** Minimal stable SQL abstraction; Worker D1 and server-only HTTP are interchangeable. */
+/** Stable SQL abstraction for D1, Neon Postgres and local test adapters. */
+import { fromNeon } from "./neon.ts";
 export type SqlValue = string | number | null;
 export interface Statement { sql: string; params?: SqlValue[] }
 export interface QueryResult<T = Record<string, unknown>> { rows: T[]; changes: number }
 export interface WorkspaceDb {
+  readonly dialect?: "sqlite" | "postgres";
   query<T = Record<string, unknown>>(statement: Statement): Promise<QueryResult<T>>;
   /** All statements committed together; failure rolls back the batch. */
   batch(statements: Statement[]): Promise<QueryResult[]>;
@@ -17,6 +19,7 @@ function result<T>(r: D1Result): QueryResult<T> {
 export function fromD1(binding: D1Binding): WorkspaceDb {
   const prepare = (s: Statement) => binding.prepare(s.sql).bind(...(s.params ?? []));
   return {
+    dialect:"sqlite",
     async query<T>(s: Statement) { return result<T>(await prepare(s).all()); },
     async batch(stmts) { return (await binding.batch(stmts.map(prepare))).map(r => result(r)); },
   };
@@ -62,6 +65,7 @@ export function fromD1Rest(config: {accountId: string; databaseId: string; apiTo
     return body.result;
   };
   return {
+    dialect:"sqlite",
     async query<T>(s: Statement) { return result<T>((await send(encodeRestStatement(s), 1))[0]); },
     async batch(stmts) {
       if (!stmts.length) return [];
@@ -80,6 +84,16 @@ export function configureWorkspaceDb(db: WorkspaceDb): void { configured = db; }
 export function getWorkspaceDb(): WorkspaceDb {
   if (configured) return configured;
   const env: Record<string,string|undefined> = typeof process !== "undefined" ? process.env : {};
+  const provider=env.WORKSPACE_DB_PROVIDER;
+  if(provider&&provider!=="neon"&&provider!=="d1")
+    throw new WorkspaceError("WORKSPACE_UNAVAILABLE","Invalid workspace database provider.",503);
+  // Prefer Neon on the owner's new deployment. Do not silently fail over
+  // after a configured Neon error (that would split private user data).
+  if(provider!=="d1"&&env.DATABASE_URL){
+    configured=fromNeon(env.DATABASE_URL);
+    return configured;
+  }
+  if(provider==="neon")throw new WorkspaceError("WORKSPACE_UNAVAILABLE","Neon DATABASE_URL is not configured.",503);
   const accountId = env.CLOUDFLARE_ACCOUNT_ID;
   const databaseId = env.CLOUDFLARE_D1_DATABASE_ID;
   const apiToken = env.CLOUDFLARE_D1_API_TOKEN ?? env.CLOUDFLARE_API_TOKEN;

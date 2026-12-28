@@ -32,13 +32,13 @@ async function claim(db:WorkspaceDb,now:string):Promise<Target|null>{
    AND (e.starts_at IS NULL OR e.starts_at>?)
    AND EXISTS(SELECT 1 FROM workspace_watches w JOIN workspace_sessions s ON s.id=w.owner_id
      WHERE w.target_id=t.id AND w.enabled=1 AND s.expires_at>?)
-   ORDER BY t.next_check_at,t.id LIMIT 1
- ) RETURNING id,event_id,offer_key,status,last_known_status,checked_at,release_at,release_evidence_json,failures,lease_token`,
- lease,afterMs(now,5*60*1000),now,now,now,afterMs(now,-86400000),now);
+   ORDER BY t.next_check_at,t.id LIMIT 1 ${db.dialect==="postgres"?"FOR UPDATE OF t SKIP LOCKED":""}
+ ) AND next_check_at<=? AND (lease_until IS NULL OR lease_until<=?) RETURNING id,event_id,offer_key,status,last_known_status,checked_at,release_at,release_evidence_json,failures,lease_token`,
+ lease,afterMs(now,5*60*1000),now,now,now,afterMs(now,-86400000),now,now,now);
 }
 function change(t:Target,kind:string,oldValue:string|null,newValue:string,at:string,evidence:unknown,changeId=crypto.randomUUID()):Statement{
- return sql(`INSERT OR IGNORE INTO workspace_watch_changes(id,target_id,kind,old_value,new_value,observed_at,evidence_json)
- SELECT ?,id,?,?,?,?,? FROM workspace_watch_targets WHERE id=? AND lease_token=?`,
+ return sql(`INSERT INTO workspace_watch_changes(id,target_id,kind,old_value,new_value,observed_at,evidence_json)
+ SELECT ?,id,?,?,?,?,? FROM workspace_watch_targets WHERE id=? AND lease_token=? ON CONFLICT(id) DO NOTHING`,
  changeId,kind,oldValue,newValue,at,json(evidence),t.id,t.lease_token);
 }
 async function save(db:WorkspaceDb,t:Target,o:ReturnType<typeof checkedObservation>,now:string){

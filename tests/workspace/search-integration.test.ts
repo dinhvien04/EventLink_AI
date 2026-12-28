@@ -6,7 +6,7 @@ import { configuredLimits,LimitGate } from "../../src/server/search/limits.ts";
 import { fixtureEvent,fixturePage,official,FIXTURE_TIME } from "../events/fixtures.ts";
 import { SqliteWorkspace } from "./sqlite-adapter.ts";
 import { addSession } from "./fixtures.ts";
-import { persistCatalogEvent } from "../../src/server/db/catalog.ts";
+import { persistDiscoveryResult } from "../../src/server/db/catalog.ts";
 import { planEventTrip } from "../../src/server/planner/index.ts";
 import { adaptTicketVerifier,addWatch,listWatches,runWatchScheduler,listNotifications,explicitUpcomingRelease } from "../../src/server/watchlist/index.ts";
 test("B's actual discovery/verification contract integrates with C's persistent planner and release scheduler (fixture page boundary only)",async()=>{
@@ -24,7 +24,7 @@ test("B's actual discovery/verification contract integrates with C's persistent 
   assert.equal(discovery.events.length,1);
   const event=discovery.events[0];
   assert.equal(event.offers[0].status,"UPCOMING_RELEASE");
-  await persistCatalogEvent(db,event,now);
+  assert.deepEqual(await persistDiscoveryResult(db,discovery,now),[event.id]);
   const p=await planEventTrip({eventId:event.id,currency:"VND",budget:100000,travelMode:"public_transport",travelMinutes:45,costs:[{label:"Di chuyển",amount:20000,basis:"user_recorded"}]},db,now);
   assert.equal(p.total,20000);assert.ok(p.evidence.some(e=>e.claim==="ticket_offer"));
   await addSession(db,"owner",now);

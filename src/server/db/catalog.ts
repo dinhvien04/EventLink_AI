@@ -1,10 +1,10 @@
-import { one, rows, sql, WorkspaceError } from "./client.ts";
+import { rows, sql, WorkspaceError } from "./client.ts";
 import type { WorkspaceDb, Statement, SqlValue } from "./client.ts";
 import { reserveQuota } from "./session.ts";
 import { array,bad,currency,id,instant,json,moneyToMinor,minorToMoney,obj,optionalString,publicUrl,string,nowIso } from "./validation.ts";
 
 import { TICKET_STATUSES } from "../../contracts/eventlink.ts";
-import type { Event, Evidence, TicketOffer, TicketStatus, SourceType, SeatingType, AccessibilityInfo } from "../../contracts/eventlink.ts";
+import type { Event, Evidence, TicketOffer, TicketStatus, SourceType, SeatingType, AccessibilityInfo, SearchEventsResponse } from "../../contracts/eventlink.ts";
 export type CatalogStatus=TicketStatus;
 const SOURCE_TYPES=["official_organizer","authorized_seller","secondary","unknown"] as const;
 export function ticketStatus(value:unknown):CatalogStatus {
@@ -104,12 +104,25 @@ export async function persistCatalogEvent(db:WorkspaceDb,input:unknown,now=nowIs
  WHERE workspace_offers.checked_at IS NULL OR excluded.checked_at>=workspace_offers.checked_at`);
  await db.batch(stmts);
 }
+/** B/lead's trusted discovery boundary. Bounded and deduplicated; returns the
+ * canonical IDs actually persisted, never a fabricated "saved" result.
+ * A partial write can occur if a later event fails; callers must handle errors.
+ */
+export async function persistDiscoveryResult(db:WorkspaceDb,result:SearchEventsResponse,now=nowIso()):Promise<string[]>{
+ const ids:string[]=[];
+ for(const event of result.events.slice(0,10)){
+   if(ids.includes(event.id))continue;
+   await persistCatalogEvent(db,event,now);
+   ids.push(event.id);
+ }
+ return ids;
+}
 export type CatalogEvent = Omit<Event,"offers"> & {offers:(TicketOffer & {priceSourceAvailable:boolean;lastObservedStatus:TicketStatus})[]};
 export async function getCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()):Promise<CatalogEvent|null>{
- const e=await one<EventRow>(db,"SELECT * FROM workspace_events WHERE id=?",eventId);
- if(!e)return null;
- const [offerResult,evidenceResult]=await db.batch([sql("SELECT * FROM workspace_offers WHERE event_id=? ORDER BY id LIMIT 20",eventId),
+ const [eventResult,offerResult,evidenceResult]=await db.batch([sql("SELECT * FROM workspace_events WHERE id=?",eventId),sql("SELECT * FROM workspace_offers WHERE event_id=? ORDER BY id LIMIT 20",eventId),
  sql("SELECT * FROM workspace_evidence WHERE event_id=? ORDER BY retrieved_at DESC LIMIT 100",eventId)]);
+ const e=eventResult.rows[0] as EventRow|undefined;
+ if(!e)return null;
  const evidence=(evidenceResult.rows as unknown as EvidenceRow[]).map(decodeEvidence);
  const evidenceMap=new Map(evidence.map(x=>[x.id,x]));
  const offers=(offerResult.rows as unknown as OfferRow[]).map(o=>{
@@ -131,7 +144,7 @@ export async function requireCatalogEvent(db:WorkspaceDb,eventId:string,now=nowI
 }
 /** Narrow indexed candidate search; not a substitute for B's real discovery. */
 export async function alternativeEventIds(db:WorkspaceDb,city:string,excluded:string,category:string,from:string,to:string):Promise<string[]>{
- const candidates=await rows<{id:string}>(db,`SELECT id FROM workspace_events WHERE city=? AND starts_at>=? AND starts_at<=? AND id<>? AND category=?
+ const candidates=await rows<{id:string}>(db,`SELECT id FROM workspace_events WHERE ${db.dialect==="postgres"?"lower(city)=lower(?)":"city=?"} AND starts_at>=? AND starts_at<=? AND id<>? AND category=?
  ORDER BY starts_at,id LIMIT 5`,city,from,to,excluded,category);
  return candidates.map(e=>e.id);
 }

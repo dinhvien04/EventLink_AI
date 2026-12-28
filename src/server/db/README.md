@@ -1,17 +1,47 @@
 # Workspace / persistence integration (agent C)
 
-Scope: D1 migration, repository/access policy, planner, impact meter, watch scheduler,
+Scope: Neon Postgres and D1 migrations, repository/access policy, planner, impact meter, watch scheduler,
 in-app notifications, API routes and workspace tests. This is implementation, not a
 claim of live D1, provider verification, external notification delivery or deployment.
 
 ## Shared contract and storage
 
+### Neon (primary for the new deployment)
+
+- Apply `migrations/neon/0001_workspace.sql` to PostgreSQL 17 (not the D1
+  migration). It is an additive, repeatable initial schema, including
+  foreign keys, indexes, bigint minor-unit money, timestamptz and an atomic
+  notification fan-out trigger. The `-- workspace-statement` delimiters support
+  non-interactive HTTP transaction migrations without splitting PL/pgSQL bodies.
+  Test migration on a disposable branch first; use a direct Neon connection
+  for administrative migrations (e.g. `psql -v ON_ERROR_STOP=1 "$DATABASE_URL_UNPOOLED" -f migrations/neon/0001_workspace.sql`).
+- Configure server-only `DATABASE_URL` (Neon pooled connection string with
+  SSL). Never prefix it with NEXT_PUBLIC_, print it, commit it or pass it
+  to browser/model code. `WORKSPACE_DB_PROVIDER=neon` makes Neon explicit.
+  If unset, Neon is selected when DATABASE_URL is available; otherwise D1
+  is selected. A configured Neon failure never silently falls back to D1.
+- The pinned official @neondatabase/serverless HTTP driver supports atomic
+  batches. Reads use a single round trip or repeatable-read batch; standalone
+  atomic changes use read committed, and business-invariant write batches use
+  serializable transactions. Only known rolled-back serialization/deadlock
+  failures are retried (twice maximum). No retries of ambiguous network errors.
+  SQL values stay parameterized; bigint and timestamps map to the shared
+  numeric and ISO-string wire contracts. All scoped reads/writes retain
+  owner predicates and quota/lease protections.
+- The Neon and D1 databases are separate stores, not replicas. Select exactly
+  one provider for a deployment. Switching existing deployments would require
+  an explicit data migration, not a silent fallback. No live D1 data was
+  imported into the new, empty Postgres database.
+
+### D1 (supported alternative)
+
 - Canonical wire types: `src/contracts/eventlink.ts` and `docs/API_CONTRACT.md`. No
-  edits to A's root config/contract or B's search/events files.
+  edits to A's shared contract or B's search/events files. The owner approved
+  the minimal Neon driver dependency and matching lockfile change.
 - Apply `migrations/0001_workspace.sql` once on the lead's D1 database. Table names
   are workspace-prefixed to avoid collisions. D1 binding adapter `fromD1(env.DB)`
   and `configureWorkspaceDb(db)` are exported from `src/server/db/client.ts`.
-- For a Vercel server runtime, set server-only `CLOUDFLARE_ACCOUNT_ID`,
+- For D1 via a Vercel server runtime, set `WORKSPACE_DB_PROVIDER=d1` and server-only `CLOUDFLARE_ACCOUNT_ID`,
   `CLOUDFLARE_D1_DATABASE_ID` and scoped `CLOUDFLARE_D1_API_TOKEN` (or existing
   `CLOUDFLARE_API_TOKEN` with the required D1 access). The REST adapter uses
   the documented D1 query and batch shapes and HTTPS only. No keys are present
@@ -30,7 +60,9 @@ claim of live D1, provider verification, external notification delivery or deplo
 
 1. After B normalizes and verifies search/official-source results, call
    `persistCatalogEvent(db, event)` (from `src/server/db/catalog.ts`) on a bounded
-   number of events **server-side**. Never call with untrusted request JSON or
+   number of events **server-side**, or call
+   `persistDiscoveryResult(db, response)` for up to 10 deduplicated events from
+   B's trusted SearchEventsResponse. Never call with untrusted request JSON or
    AI-generated facts. B remains responsible for evidence truth, source ownership,
    deduplication, SSRF protections and provider quotas. This repository checks
    references and authorized/fresh provenance defensively; it cannot verify
@@ -71,8 +103,8 @@ claim of live D1, provider verification, external notification delivery or deplo
    `get_watchlist` requires a trusted ownerId from `sessionFor` (never expose
    ownerId/session cookie to model). Impact comparisons are read-only; save
    actual measurements only after a direct user POST/PATCH.
-4. Lead deploys/configures secrets and runs remote D1/real provider E2E;
-   no external resources created by C. No third-party routing/fare APIs are
+4. Lead deploys/configures secrets and runs real provider E2E;
+   Neon schema can be applied independently of deployment. No third-party routing/fare APIs are
    used: travel time/cost must be supplied by the user or stay unknown.
    Planner `id` is a correlation ID for optional ImpactInput.planId, **not**
    a persisted itinerary. Alternative events come from the persisted catalog
@@ -124,7 +156,7 @@ claim of live D1, provider verification, external notification delivery or deplo
   sessions/day, 100 requests/session/day, 20 watches/session, 50 subscribers
   per shared target, 100 impact records/session; additionally per-instance
   180 workspace/120 planner requests per minute. 200 trusted event ingests/day.
-  SQL caps are global to the D1 database; per-instance guard is not a global
+  SQL caps are global to the selected database; per-instance guard is not a global
   DDoS defense. Do not increase before checking deployed account free quotas.
 - Scheduler leases, target deduplication, atomic change/inbox fanout, 4 checks
   per invocation, <=32 verification reservations/day globally, normally 6h
@@ -151,3 +183,22 @@ exports in `src/server/db/tools.ts` match B's nested function definitions and
 accept bounded JSON strings or validated objects. Context is trusted server state
 (`db`, optional `ownerId` from sessionFor), not a tool argument. They are the
 recommended lead integration entrypoint.
+
+## Live Neon integration test (opt-in)
+
+Default local test runs never contact Neon. On an isolated temporary branch,
+apply the Neon migration and create this guard manually:
+
+```sql
+CREATE TABLE workspace_neon_test_guard(marker text PRIMARY KEY);
+INSERT INTO workspace_neon_test_guard VALUES ('workspace-schema-test');
+```
+
+Put that branch's pooled connection string in a restricted temporary file,
+then run `EVENTLINK_NEON_TEST_URL_FILE=/path/to/private-file node --experimental-strip-types --test tests/workspace/neon.integration.test.ts`.
+Do not add the guard table to main or point these tests at main. The live test
+exercises the database over HTTPS with synthetic events, concurrent quota and
+scheduler calls, inbox fan-out, BIGINT money, owner isolation, cascade deletes
+and transaction rollback. It cannot establish real ticket inventory or
+delivery through an external channel. Remove the temporary branch and secret
+file after testing.

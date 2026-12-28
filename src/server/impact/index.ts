@@ -1,5 +1,5 @@
 import type { ImpactBasis, ImpactInput, ImpactMeasurement, ImpactRecord } from "../../contracts/eventlink.ts";
-import { one,rows,WorkspaceError } from "../db/client.ts";
+import { one,rows,sql,WorkspaceError } from "../db/client.ts";
 import type { WorkspaceDb } from "../db/client.ts";
 import { bad,currency,id,moneyToMinor,minorToMoney,nullableInt,obj,string,MAX_MINUTES,nowIso } from "../db/validation.ts";
 
@@ -47,11 +47,12 @@ function columns(m:ReturnType<typeof parse>){
 /** Direct UI write only, never expose these functions as model tools. */
 export async function createImpact(db:WorkspaceDb,ownerId:string,input:unknown,now=nowIso()){
  const m=parse(input),recordId=crypto.randomUUID();
- const r=await one<ImpactRow>(db,`INSERT INTO workspace_impact(id,owner_id,plan_id,currency,baseline_cost,baseline_minutes,expected_cost,expected_minutes,actual_cost,actual_minutes,
+ const [result]=await db.batch([sql(`INSERT INTO workspace_impact(id,owner_id,plan_id,currency,baseline_cost,baseline_minutes,expected_cost,expected_minutes,actual_cost,actual_minutes,
  baseline_label,comparison_label,basis,recorded_at,updated_at)
  SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM workspace_impact WHERE owner_id=?)<100
  AND EXISTS(SELECT 1 FROM workspace_sessions WHERE id=? AND expires_at>?) RETURNING *`,
- recordId,ownerId,...columns(m),now,now,ownerId,ownerId,now);
+ recordId,ownerId,...columns(m),now,now,ownerId,ownerId,now)]);
+ const r=result.rows[0] as ImpactRow|undefined;
  if(!r)throw new WorkspaceError("IMPACT_LIMIT","A session can save at most 100 measurement records.",429);
  return fromRow(r);
 }
