@@ -63,7 +63,11 @@ const event: Event = {
   officialUrl: url,
   offers: [offer, other],
   accessibility: { status: "unknown", details: null, evidenceIds: [] },
-  evidence: [price, status],
+  evidence: [
+    price,
+    status,
+    { ...price, id: "fixture-sale", claim: "ticket_sale_start" },
+  ],
 };
 const item: ConcertItem = {
   event,
@@ -389,4 +393,194 @@ test("stale concert projection withholds current price/status and official selle
   await expect(
     page.getByRole("link", { name: "Đến trang bán vé chính thức" }),
   ).toHaveCount(0);
+});
+
+test("calendar downloads actual UTC performance and evidenced sale only; Vietnam time preview", async ({
+  page,
+}) => {
+  const fixed = {
+    ...item,
+    event: { ...event, startsAt: "2027-01-03T20:00:00Z" },
+    onSaleAt: "2027-01-01T02:00:00Z",
+  };
+  const unsupported = {
+    ...unknown,
+    onSaleAt: fixed.onSaleAt,
+    event: { ...unknown.event, evidence: [status] },
+  };
+  await page.route("**/api/concerts?*", (r) =>
+    r.fulfill({ json: respond([fixed, unsupported]) }),
+  );
+  await page.goto("/concerts/calendar");
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  const performance = page.getByRole("button", {
+    name: /Download performance/,
+  });
+  const release = page.getByRole("button", { name: /Download sale reminder/ });
+  await expect(performance).toHaveCount(1);
+  await expect(release).toHaveCount(1);
+  await expect(
+    page.locator(".concert-calendar-action").filter({ has: performance }),
+  ).toContainText("03:00");
+  await expect(
+    page.locator(".concert-calendar-action").filter({ has: release }),
+  ).toContainText("09:00");
+  await expect(
+    page.getByText("Sale reminder, not confirmation of stock."),
+  ).toBeVisible();
+  const { readFile } = await import("node:fs/promises");
+  for (const [button, filename, utc] of [
+    [performance, "eventlink-performance.ics", "20270103T200000Z"],
+    [release, "eventlink-sale.ics", "20270101T020000Z"],
+  ] as const) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      button.click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(filename);
+    const content = await readFile((await download.path())!, "utf8");
+    expect(content).toContain("DTSTART:" + utc);
+    expect(content).not.toContain("DTEND:");
+  }
+});
+
+test("catalog distinguishes unsynced empty, synced no match and error; manual Discover does not auto retrieve", async ({
+  page,
+}) => {
+  let calls = 0,
+    retrieval = 0;
+  await page.route("**/api/events/search", (r) => {
+    retrieval++;
+    return r.abort();
+  });
+  await page.route("**/api/assistant", (r) => {
+    retrieval++;
+    return r.abort();
+  });
+  await page.route("**/api/concerts?*", (r) => {
+    calls++;
+    if (calls === 1)
+      return r.fulfill({
+        status: 503,
+        json: {
+          ok: false,
+          error: { code: "SERVICE_UNAVAILABLE", message: "TEST FIXTURE" },
+        },
+      });
+    if (calls === 2)
+      return r.fulfill({
+        json: {
+          ok: true,
+          data: { items: [], nextCursor: null, lastSuccessfulSyncAt: null },
+        },
+      });
+    return r.fulfill({ json: respond([]) });
+  });
+  await page.goto("/concerts");
+  await expect(page.locator(".notice.error")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Khám phá sự kiện", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Thử lại" }).click();
+  await expect(
+    page.getByText("Chưa ghi nhận nguồn đồng bộ thành công"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Làm mới", exact: true }).click();
+  await expect(page.getByText("Không có concert phù hợp")).toBeVisible();
+  await page
+    .getByRole("link", { name: "Khám phá sự kiện", exact: true })
+    .click();
+  await expect(page).toHaveURL("/");
+  expect(retrieval).toBe(0);
+  expect(calls).toBe(3);
+});
+
+test("mobile bilingual price history: exact offer, currency-separated comparisons, unknown gaps and evidence table", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const times = Array.from({ length: 6 }, (_, i) =>
+    new Date(Date.parse(ts) - (6 - i) * 60000).toISOString(),
+  );
+  const obs = (
+    i: number,
+    min: number | null,
+    max: number | null,
+    currency: string | null,
+  ) => ({
+    observedAt: times[i],
+    priceMin: min,
+    priceMax: max,
+    currency,
+    status: "UNKNOWN",
+    evidence: min === null ? [] : [{ ...price, retrievedAt: times[i] }],
+  });
+  await page.route("**/api/events/fixture-concert", (r) =>
+    r.fulfill({ json: { ok: true, data: { event } } }),
+  );
+  await page.route("**/api/concerts/fixture-concert/history?*", (r) => {
+    const offerId = new URL(r.request().url()).searchParams.get("offerId");
+    return r.fulfill({
+      json: {
+        ok: true,
+        data: {
+          eventId: event.id,
+          offerId,
+          observations:
+            offerId === offer.id
+              ? [
+                  obs(0, 10000, 10000, "VND"),
+                  obs(1, null, null, null),
+                  obs(2, 10, 20, "USD"),
+                  obs(3, 15000, 15000, "VND"),
+                  obs(4, 20000, 20000, "VND"),
+                  obs(5, 25, 25, "USD"),
+                ]
+              : [],
+        },
+      },
+    });
+  });
+  await page.goto("/events/fixture-concert");
+  const select = page.getByRole("combobox", { name: "Loại vé", exact: true });
+  await select.selectOption(offer.id);
+  const history = page.locator(".concert-history");
+  await expect(history.getByRole("table")).toBeVisible();
+  await expect(history.getByRole("row")).toHaveCount(7);
+  await expect(
+    history.getByRole("cell").filter({ hasText: "Chưa rõ giá" }),
+  ).toBeVisible();
+  await expect(history.getByText("Tăng giữa hai quan sát")).toBeVisible();
+  await expect(
+    history.getByText("Không có cặp quan sát liền nhau để so sánh."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  await expect(history.getByText("Recorded price trend")).toBeVisible();
+  await expect(
+    history.getByText("Increased between observations"),
+  ).toBeVisible();
+  await expect(
+    history.getByText("No adjacent comparable observations."),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await history
+    .getByText("Observation sources", { exact: true })
+    .first()
+    .click();
+  await expect(
+    history.getByText("TEST FIXTURE – seller").first(),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await axe(page);
+  await page
+    .getByRole("combobox", { name: "Ticket type", exact: true })
+    .selectOption(other.id);
+  await expect(
+    history.getByText("No historical observations for this ticket type."),
+  ).toBeVisible();
+  await expect(history.getByRole("table")).toHaveCount(0);
 });

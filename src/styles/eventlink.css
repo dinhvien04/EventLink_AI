@@ -1924,10 +1924,9 @@ html[data-low-data="true"] * {
 }
 .concert-filters {
   display: grid;
-  grid-template-columns: minmax(160px, 1.5fr) minmax(130px, 1fr) repeat(
-      2,
-      minmax(134px, 1fr)
-    ) auto;
+  grid-template-columns:
+    minmax(160px, 1.5fr) minmax(130px, 1fr) repeat(2, minmax(134px, 1fr))
+    auto;
   align-items: end;
   gap: 12px;
 }
@@ -2127,25 +2126,6 @@ html[data-low-data="true"] * {
   gap: 7px;
   flex-wrap: wrap;
 }
-.concert-history-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-.concert-history-list li {
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  padding: 12px;
-  display: grid;
-  gap: 9px;
-  min-width: 0;
-}
-.concert-history-list time {
-  color: var(--muted);
-  font-size: 0.84rem;
-}
 .concert-history-value {
   display: flex;
   justify-content: space-between;
@@ -2211,5 +2191,144 @@ html[data-low-data="true"] * {
   }
   .concert-pagination .button {
     padding: 8px 10px;
+  }
+}
+
+/* Round 3 ticket utilities share the app's existing low-bandwidth visual system. */
+.watch-confirm {
+  display: grid;
+  gap: 10px;
+  background: #f4f6f0;
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.watch-confirm .check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-height: 44px;
+  padding: 4px 0;
+}
+.watch-confirm .check-row input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  accent-color: var(--green);
+  margin: 3px 0 0;
+}
+.watch-change-status:not(:empty) {
+  color: var(--green-dark);
+  margin-bottom: 12px;
+  font-weight: 650;
+}
+.concert-calendar-action,
+.concert-agenda-actions {
+  display: grid;
+  gap: 6px;
+  align-items: start;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.concert-calendar-action small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.detail-hero .concert-calendar-action small {
+  color: var(--muted-light);
+}
+.concert-calendar-action .button,
+.concert-agenda-actions .button {
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  text-align: left;
+}
+.concert-agenda-row {
+  grid-template-columns: minmax(135px, 0.8fr) minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.concert-trend {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f4f6f0;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+}
+.concert-trend h4 {
+  font-size: 1rem;
+  margin: 0;
+}
+.concert-trend-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.concert-trend-list li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px;
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.concert-trend-points {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.concert-trend-points > div {
+  display: grid;
+  gap: 3px;
+}
+.concert-trend-points small {
+  color: var(--muted);
+}
+.concert-history-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  text-align: left;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.concert-history-table th,
+.concert-history-table td {
+  padding: 10px 7px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.concert-history-table th:first-child {
+  width: 32%;
+}
+.concert-history-table time {
+  color: var(--muted);
+}
+.concert-history-table .trace {
+  margin: 6px 0 0;
+  padding: 8px;
+}
+.concert-history-table .source-card {
+  padding: 8px;
+}
+.concert-history-table .sources {
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .concert-agenda-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .concert-history-table th,
+  .concert-history-table td {
+    padding: 8px 4px;
+  }
+  .concert-history-table th:first-child {
+    width: 34%;
   }
 }

@@ -1,18 +1,19 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bookmark, Clock3, Trash2, RefreshCw } from "lucide-react";
+import { Bookmark, Clock3, Trash2, RefreshCw, Pause, Play } from "lucide-react";
 import {
   API_PATHS,
   type WatchNotification,
   type WatchRecord,
 } from "@/contracts/eventlink";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, workspaceIsActive } from "@/lib/api";
 import {
   applyNotificationRead,
   isNotificationReadFor,
   notificationReadPath,
 } from "@/lib/notification-read";
+import { isWatchChangeFor, watchChangeBody } from "@/lib/watch-change";
 import { isDeletion, isWatchlist } from "@/lib/validate";
 import { useI18n } from "@/i18n/locale";
 import { dateTime, displayTicketStatus } from "@/lib/format";
@@ -40,7 +41,71 @@ export function Watchlist() {
     id: string;
     error: unknown;
   } | null>(null);
-  const busy = loading || deleting !== null || reading !== null;
+  const [change, setChange] = useState<{
+    id: string;
+    enabled: boolean;
+    consent: boolean;
+  } | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [changeError, setChangeError] = useState<unknown>(null);
+  const [changeNotice, setChangeNotice] = useState<{
+    title: string;
+    enabled: boolean;
+  } | null>(null);
+  const changeTrigger = useRef<HTMLButtonElement | null>(null);
+  // Ref closes the same-render double-submit window; all other mutations
+  // respect it while PATCH is pending.
+  const changeLock = useRef(false);
+  const busy = loading || deleting !== null || reading !== null || changing;
+  function cancelChange() {
+    setChange(null);
+    setChangeError(null);
+  }
+  async function submitChange(record: WatchRecord) {
+    if (
+      busy ||
+      changeLock.current ||
+      !workspaceIsActive() ||
+      !change?.consent ||
+      change.id !== record.id ||
+      record.enabled === change.enabled
+    )
+      return;
+    changeLock.current = true;
+    setChanging(true);
+    setChangeError(null);
+    setChangeNotice(null);
+    try {
+      const result = await apiRequest(
+        API_PATHS.watchlist,
+        isWatchChangeFor(record, change.enabled),
+        {
+          method: "PATCH",
+          body: JSON.stringify(watchChangeBody(record.id, change.enabled)),
+        },
+      );
+      if (!workspaceIsActive()) return;
+      setRecords((old) =>
+        old.map((item) => (item.id === record.id ? result.watch : item)),
+      );
+      setChangeNotice({
+        title: result.watch.eventTitle,
+        enabled: result.watch.enabled,
+      });
+      cancelChange();
+      // Restore keyboard focus after the inline confirmation disappears,
+      // without stealing it from another control (e.g. privacy dialog).
+      requestAnimationFrame(() => {
+        if (workspaceIsActive() && document.activeElement === document.body)
+          changeTrigger.current?.focus();
+      });
+    } catch (e) {
+      setChangeError(e);
+    } finally {
+      changeLock.current = false;
+      setChanging(false);
+    }
+  }
   useEffect(() => {
     const controller = new AbortController();
     apiRequest(API_PATHS.watchlist, isWatchlist, { signal: controller.signal })
@@ -59,7 +124,9 @@ export function Watchlist() {
     return () => controller.abort();
   }, []);
   async function refresh() {
-    if (busy) return;
+    if (busy || changeLock.current) return;
+    cancelChange();
+    setChangeNotice(null);
     setLoading(true);
     setReadError(null);
     setError(null);
@@ -74,7 +141,9 @@ export function Watchlist() {
     }
   }
   async function remove(id: string) {
-    if (busy) return;
+    if (busy || changeLock.current) return;
+    cancelChange();
+    setChangeNotice(null);
     setDeleting(id);
     setReadError(null);
     setMutationError(null);
@@ -95,7 +164,7 @@ export function Watchlist() {
     }
   }
   async function markRead(notification: WatchNotification) {
-    if (busy || notification.readAt !== null) return;
+    if (busy || changeLock.current || notification.readAt !== null) return;
     setReading(notification.id);
     setReadError(null);
     try {
@@ -142,6 +211,14 @@ export function Watchlist() {
         </p>
       </div>
       <section className="panel">
+        <div role="status" className="watch-change-status">
+          {changeNotice &&
+            changeNotice.title +
+              " · " +
+              (changeNotice.enabled
+                ? t("Đã tiếp tục theo dõi", "Watch resumed")
+                : t("Đã tạm dừng theo dõi", "Watch paused"))}
+        </div>
         {Boolean(mutationError) && <ErrorNotice error={mutationError} />}
         {loading ? (
           <Busy />
@@ -164,7 +241,7 @@ export function Watchlist() {
                   <span className="status-badge">
                     {record.enabled
                       ? t("Đang theo dõi", "Watching")
-                      : t("Đã tắt", "Disabled")}
+                      : t("Đã tạm dừng", "Paused")}
                   </span>
                   <TicketBadge
                     status={displayTicketStatus(
@@ -186,7 +263,9 @@ export function Watchlist() {
                 </p>
                 <p className="muted">
                   {t("Lần kiểm tra tiếp theo", "Next check")}:{" "}
-                  {dateTime(record.nextCheckAt, locale)}
+                  {record.enabled
+                    ? dateTime(record.nextCheckAt, locale)
+                    : t("Đang tạm dừng", "Paused")}
                 </p>
                 {record.changes.length > 0 && (
                   <ul>
@@ -196,17 +275,133 @@ export function Watchlist() {
                   </ul>
                 )}
                 <Sources evidence={record.evidence} />
-                <button
-                  type="button"
-                  className="button danger small"
-                  disabled={busy}
-                  onClick={() => void remove(record.id)}
-                >
-                  <Trash2 size={16} aria-hidden="true" />
-                  {deleting === record.id
-                    ? t("Đang xóa…", "Removing…")
-                    : t("Bỏ theo dõi", "Remove watch")}
-                </button>
+                <div className="action-row watch-actions">
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    aria-expanded={change?.id === record.id}
+                    disabled={busy}
+                    onClick={(event) => {
+                      changeTrigger.current = event.currentTarget;
+                      if (change?.id === record.id) {
+                        cancelChange();
+                        return;
+                      }
+                      setChangeNotice(null);
+                      setChangeError(null);
+                      setChange({
+                        id: record.id,
+                        enabled: !record.enabled,
+                        consent: false,
+                      });
+                    }}
+                  >
+                    {record.enabled ? (
+                      <Pause size={16} aria-hidden="true" />
+                    ) : (
+                      <Play size={16} aria-hidden="true" />
+                    )}
+                    {record.enabled
+                      ? t("Tạm dừng", "Pause watch")
+                      : t("Tiếp tục", "Resume watch")}
+                  </button>
+                  <button
+                    type="button"
+                    className="button danger small"
+                    disabled={busy}
+                    onClick={() => void remove(record.id)}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                    {deleting === record.id
+                      ? t("Đang xóa…", "Removing…")
+                      : t("Bỏ theo dõi", "Remove watch")}
+                  </button>
+                </div>
+                {change?.id === record.id && (
+                  <div className="watch-confirm">
+                    <strong>
+                      {change.enabled
+                        ? t("Tiếp tục theo dõi?", "Resume monitoring?")
+                        : t("Tạm dừng theo dõi?", "Pause monitoring?")}
+                    </strong>
+                    <p className="muted">
+                      {change.enabled
+                        ? t(
+                            "Cho phép dịch vụ tiếp tục kiểm tra và ghi nhận thông báo trong ứng dụng khi có thay đổi được xác nhận.",
+                            "Allow the service to resume checks and store in-app notifications for confirmed changes.",
+                          )
+                        : t(
+                            "Tạm dừng theo dõi cho mục này. Thông báo đã lưu vẫn được giữ lại.",
+                            "Pause monitoring for this watch. Previously stored notifications remain.",
+                          )}
+                    </p>
+                    <label className="check-row">
+                      <input
+                        type="checkbox"
+                        checked={change.consent}
+                        disabled={busy}
+                        onChange={(e) =>
+                          setChange({ ...change, consent: e.target.checked })
+                        }
+                      />
+                      {change.enabled
+                        ? t(
+                            "Tôi đồng ý tiếp tục theo dõi.",
+                            "I consent to resume monitoring.",
+                          )
+                        : t(
+                            "Tôi đồng ý tạm dừng theo dõi.",
+                            "I consent to pause monitoring.",
+                          )}
+                    </label>
+                    {Boolean(changeError) && (
+                      <>
+                        <p className="muted">
+                          {t(
+                            "Chưa xác nhận thay đổi; trạng thái hiển thị được giữ nguyên.",
+                            "Change not confirmed; displayed state is unchanged.",
+                          )}
+                        </p>
+                        <ErrorNotice error={changeError} />
+                      </>
+                    )}
+                    <div className="action-row">
+                      <button
+                        type="button"
+                        className="button primary small"
+                        disabled={busy || !change.consent}
+                        onClick={() => void submitChange(record)}
+                      >
+                        {changing
+                          ? t("Đang lưu…", "Saving…")
+                          : changeError
+                            ? t("Thử lại thay đổi", "Retry change")
+                            : change.enabled
+                              ? t("Xác nhận tiếp tục", "Confirm resume")
+                              : t("Xác nhận tạm dừng", "Confirm pause")}
+                      </button>
+                      <button
+                        type="button"
+                        className="button secondary small"
+                        disabled={busy}
+                        onClick={() => {
+                          cancelChange();
+                          changeTrigger.current?.focus();
+                        }}
+                      >
+                        {t("Hủy", "Cancel")}
+                      </button>
+                    </div>
+                    {changing && (
+                      <p className="muted" role="status">
+                        {t(
+                          "Đang chờ xác nhận từ máy chủ…",
+                          "Waiting for server confirmation…",
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
               </article>
             ))}
           </div>

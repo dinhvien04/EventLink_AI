@@ -33,6 +33,7 @@ import {
   officialSellerUrl,
 } from "@/lib/concerts";
 import { useConcertClock } from "@/lib/concert-clock";
+import { ConcertCalendarAction } from "./concert-calendar-action";
 import { ConcertHistoryView } from "./concert-history";
 import {
   Busy,
@@ -222,6 +223,13 @@ export function EventDetail({ id }: { id: string }) {
             </span>
           </div>
         </div>
+        {concert && confirmed && (
+          <ConcertCalendarAction
+            item={{ event: e, lastSyncedAt: null }}
+            kind="performance"
+            now={now}
+          />
+        )}
         <div className="action-row">
           <SourceLink
             url={
@@ -339,7 +347,9 @@ export function EventDetail({ id }: { id: string }) {
                           disabled={!confirmed || verifying}
                           aria-pressed={selected === o.id}
                           aria-label={
-                            t("Chọn loại vé: ", "Select ticket type: ") +
+                            (selected === o.id
+                              ? t("Đã chọn loại vé: ", "Ticket type selected: ")
+                              : t("Chọn loại vé: ", "Select ticket type: ")) +
                             o.category
                           }
                           onClick={() => {

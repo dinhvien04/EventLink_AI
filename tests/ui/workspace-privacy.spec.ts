@@ -309,11 +309,9 @@ test("watchlist read state updates only on matching PATCH confirmation and can r
     });
   });
   await page.goto("/watchlist");
-  const inbox = page
-    .locator("section.panel")
-    .filter({
-      has: page.getByRole("heading", { name: "Thông báo trong ứng dụng" }),
-    });
+  const inbox = page.locator("section.panel").filter({
+    has: page.getByRole("heading", { name: "Thông báo trong ứng dụng" }),
+  });
   await expect(inbox.getByText("1 chưa đọc", { exact: true })).toBeVisible();
   const row = inbox
     .locator("article")
@@ -376,6 +374,181 @@ test("erase watchlist without reloading private workspace while confirmation is 
   await expect(success).toBeVisible();
   await expect(page.locator(".watch-card")).toHaveCount(0);
   expect(loads).toBe(1);
+  await success.getByRole("button", { name: "Về trang khám phá" }).click();
+  await expect(page).toHaveURL("/");
+  expect(loads).toBe(1);
+});
+
+test("watch pause/resume requires individual consent; pending, failed and mismatched response keep old state; notifications survive", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let calls = 0,
+    enabled = true;
+  let release!: () => void;
+  const pending = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route("**/api/watchlist", async (r) => {
+    if (r.request().method() === "GET")
+      return r.fulfill({
+        json: {
+          ok: true,
+          data: {
+            watches: [{ ...watch, enabled }],
+            notifications: [notification],
+          },
+        },
+      });
+    expect(r.request().method()).toBe("PATCH");
+    calls++;
+    const body = r.request().postDataJSON();
+    expect(body).toEqual({ id: watch.id, enabled: calls === 4, consent: true });
+    if (calls === 1) {
+      await pending;
+      return r.fulfill({
+        status: 503,
+        json: {
+          ok: false,
+          error: { code: "SERVICE_UNAVAILABLE", message: "TEST FIXTURE" },
+        },
+      });
+    }
+    if (calls === 2)
+      return r.fulfill({
+        json: {
+          ok: true,
+          data: { watch: { ...watch, enabled: false, id: "other" } },
+        },
+      });
+    enabled = body.enabled;
+    return r.fulfill({
+      json: { ok: true, data: { watch: { ...watch, enabled } } },
+    });
+  });
+  await page.goto("/watchlist");
+  const card = page.locator(".watch-card");
+  await expect(card.getByText("Đang theo dõi", { exact: true })).toBeVisible();
+  const pause = card.getByRole("button", { name: "Tạm dừng", exact: true });
+  await pause.focus();
+  await page.keyboard.press("Enter");
+  const confirm = card.getByRole("button", { name: "Xác nhận tạm dừng" });
+  await expect(confirm).toBeDisabled();
+  expect(calls).toBe(0);
+  await card.getByRole("checkbox").check();
+  await confirm.click();
+  await expect(card.getByText("Đang chờ xác nhận từ máy chủ…")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Đang lưu…" })).toBeDisabled();
+  await expect(pause).toBeDisabled();
+  await expect(
+    card.getByRole("button", { name: "Bỏ theo dõi" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Làm mới", exact: true }),
+  ).toBeDisabled();
+  await expect(card.getByText("Đang theo dõi", { exact: true })).toBeVisible();
+  release();
+  await expect(card.locator(".notice.error")).toBeVisible();
+  await expect(card.getByText("Đang theo dõi", { exact: true })).toBeVisible();
+  const retry = card.getByRole("button", { name: "Thử lại thay đổi" });
+  await retry.click();
+  await expect(card.locator(".notice.error")).toContainText("hợp đồng dữ liệu");
+  await expect(card.getByText("Đang theo dõi", { exact: true })).toBeVisible();
+  await retry.click();
+  await expect(
+    card.locator(".status-badge").filter({ hasText: "Đã tạm dừng" }),
+  ).toBeVisible();
+  await expect(page.getByText("1 chưa đọc", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  await card.getByRole("button", { name: "Resume watch" }).click();
+  await expect(
+    card.getByRole("button", { name: "Confirm resume" }),
+  ).toBeDisabled();
+  await card
+    .getByRole("checkbox", { name: "I consent to resume monitoring." })
+    .check();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    result.violations.map((v) => ({
+      id: v.id,
+      targets: v.nodes.map((n) => n.target),
+    })),
+  ).toEqual([]);
+  await card.getByRole("button", { name: "Confirm resume" }).click();
+  await expect(card.getByText("Watching", { exact: true })).toBeVisible();
+  expect(calls).toBe(4);
+  await expect(page.getByText("1 unread", { exact: true })).toBeVisible();
+});
+
+test("workspace erasure aborts pending watch change and ignores late confirmation", async ({
+  page,
+}) => {
+  let loads = 0,
+    release!: () => void,
+    sent!: () => void,
+    finished!: () => void;
+  const wait = new Promise<void>((r) => {
+    release = r;
+  });
+  const started = new Promise<void>((r) => {
+    sent = r;
+  });
+  const ended = new Promise<void>((r) => {
+    finished = r;
+  });
+  await page.route("**/api/watchlist", async (r) => {
+    if (r.request().method() === "GET") {
+      loads++;
+      return r.fulfill({
+        json: {
+          ok: true,
+          data: { watches: [watch], notifications: [notification] },
+        },
+      });
+    }
+    expect(r.request().postDataJSON()).toEqual({
+      id: watch.id,
+      enabled: false,
+      consent: true,
+    });
+    sent();
+    await wait;
+    try {
+      await r.fulfill({
+        json: { ok: true, data: { watch: { ...watch, enabled: false } } },
+      });
+    } catch {
+      /* aborted */
+    }
+    finished();
+  });
+  await page.route("**/api/impact/workspace", (r) =>
+    r.fulfill({ json: { ok: true, data: { deleted: true } } }),
+  );
+  await page.goto("/watchlist");
+  const card = page.locator(".watch-card");
+  await card.getByRole("button", { name: "Tạm dừng", exact: true }).click();
+  await card.getByRole("checkbox").check();
+  await card.getByRole("button", { name: "Xác nhận tạm dừng" }).click();
+  await started;
+  const dialog = await openPrivacy(page);
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Xóa vĩnh viễn" }).click();
+  const success = page.getByRole("dialog", {
+    name: "Đã xóa không gian làm việc",
+  });
+  await expect(success).toBeVisible();
+  release();
+  await ended;
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText(notification.title, { exact: true })).toHaveCount(
+    0,
+  );
   await success.getByRole("button", { name: "Về trang khám phá" }).click();
   await expect(page).toHaveURL("/");
   expect(loads).toBe(1);
