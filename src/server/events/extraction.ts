@@ -20,7 +20,7 @@ export interface ExtractedEvent {
   localDate: string | null;
   warnings: string[];
   /** Populated only by private concert collection. */
-  concertDetails?: { artistNames: string[]; onSaleAt: string | null; detailDeclared: boolean };
+  concertDetails?: { artistNames: string[]; onSaleAt: string | null; detailDeclared: boolean; saleWindowAmbiguous: boolean };
 }
 export interface TrustPolicy {
   sourceType: (url: string) => SourceType;
@@ -478,6 +478,17 @@ function parseDate(
 }
 /** Explicit, valid ISO clock; no implicit timezone or rolled-over date. */
 export const parseConcertInstant = (value: unknown): string | null => parseDate(value, false, true).timestamp;
+/** Missing optional boundaries are distinct from explicitly invalid clock signals.
+ * One rule for category status and event-wide sale metadata; never infer a time.
+ */
+function concertSaleWindow(offer: Record<string, unknown>) {
+  const start = parseConcertInstant(offer.availabilityStarts);
+  const end = parseConcertInstant(offer.availabilityEnds);
+  const invalidStart = offer.availabilityStarts !== undefined && start === null;
+  const invalidEnd = offer.availabilityEnds !== undefined && end === null;
+  const conflicting = start !== null && end !== null && Date.parse(end) <= Date.parse(start);
+  return { start, end, invalidStart, invalidEnd, conflicting };
+}
 function numericPrice(value: unknown): number | null {
   if (typeof value === "number")
     return Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
@@ -493,11 +504,12 @@ function extractOfferStatus(
   vietnam: boolean,
   concertMode = false,
   concertEnd: string | null = null,
-): { status: TicketStatus; reason: string; signals: string[] } {
+): { status: TicketStatus; reason: string; signals: string[]; diagnostic?: "INVALID_OFFER_SALE_BOUNDARY" } {
   const availability = list(offer.availability).map(schemaName).filter(Boolean);
   const eventState = list(event.eventStatus).map(schemaName);
-  const start = concertMode ? parseConcertInstant(offer.availabilityStarts) : parseDate(offer.availabilityStarts, vietnam).timestamp;
-  const end = concertMode ? parseConcertInstant(offer.availabilityEnds) : parseDate(offer.availabilityEnds, vietnam).timestamp;
+  const window = concertMode ? concertSaleWindow(offer) : null;
+  const start = window ? window.start : parseDate(offer.availabilityStarts, vietnam).timestamp;
+  const end = window ? window.end : parseDate(offer.availabilityEnds, vietnam).timestamp;
   const salesStart = start ? Date.parse(start) : NaN;
   const salesEnd = end ? Date.parse(end) : NaN;
   const eventEnd = concertMode ? concertEnd : parseDate(event.endDate, vietnam).timestamp;
@@ -506,14 +518,23 @@ function extractOfferStatus(
     ...eventState.filter(Boolean).map((a) => `eventStatus=${a}`),
     ...(start ? [`availabilityStarts=${start}`] : []),
     ...(end ? [`availabilityEnds=${end}`] : []),
+    ...(window?.invalidStart ? ["availabilityStarts=invalid"] : []),
+    ...(window?.invalidEnd ? ["availabilityEnds=invalid"] : []),
     ...(eventEnd ? [`endDate=${eventEnd}`] : []),
   ];
+  if (window && (window.invalidStart || window.invalidEnd))
+    return {
+      status: "UNKNOWN", reason: "Explicit sale boundary is invalid or ambiguous.",
+      signals, diagnostic: "INVALID_OFFER_SALE_BOUNDARY",
+    };
   if (!authority)
     return {
       status: "UNKNOWN",
       reason: "Source authority has not been verified.",
       signals,
     };
+  if (window?.conflicting)
+    return { status: "UNKNOWN", reason: "Conflicting availability or schedule signals.", signals };
   if (
     eventState.includes("EventPostponed") ||
     eventState.includes("EventRescheduled") ||
@@ -524,8 +545,6 @@ function extractOfferStatus(
       reason: "The event has changed; confirm the current offer.",
       signals,
     };
-  if (concertMode && Number.isFinite(salesStart) && Number.isFinite(salesEnd) && salesEnd < salesStart)
-    return { status: "UNKNOWN", reason: "Conflicting availability or schedule signals.", signals };
   const matches = new Set<TicketStatus>();
   if (
     eventState.includes("EventCancelled") ||
@@ -808,6 +827,7 @@ export function extractEvents(
       );
       let status = classification.status;
       let explanation = classification.reason;
+      if (classification.diagnostic) diagnostics?.add(classification.diagnostic);
       if (concertMetadata && classification.reason === "Conflicting availability or schedule signals.")
         diagnostics?.add("CONFLICTING_OFFER_STATUS");
       if (
@@ -1023,18 +1043,19 @@ export function extractEvents(
       // Event-wide release is only unambiguous if all reported offers specify
       // the same precise, timezone-qualified availabilityStarts. No event-date inference.
       const rawOffers = list(raw.offers);
-      const starts = rawOffers.map(o => {
+      const windows = rawOffers.slice(0, 12).map(o => {
         if (!isRecord(o)) return null;
         const types = list(o["@type"]).map(schemaName).filter(Boolean);
         if (types.length && !types.some(t => t === "Offer" || t === "AggregateOffer")) return null;
-        const start = parseConcertInstant(o.availabilityStarts);
-        const end = parseConcertInstant(o.availabilityEnds);
-        return start && end && end < start ? null : start;
+        return concertSaleWindow(o);
       });
+      const starts = windows.map(window => !window || window.invalidStart || window.invalidEnd || window.conflicting ? null : window.start);
+      const conflictingStarts = new Set(starts.filter(at => at !== null)).size > 1;
+      const saleWindowAmbiguous = conflictingStarts || windows.some(window =>
+        window && (window.invalidStart || window.invalidEnd || window.conflicting));
       const onSaleAt = rawOffers.length > 0 && rawOffers.length <= 12 &&
         starts[0] && starts.every(at => at === starts[0]) ? starts[0] : null;
-      if (new Set(starts.filter(at => at !== null)).size > 1)
-        diagnostics?.add("CONFLICTING_ON_SALE_AT");
+      if (conflictingStarts) diagnostics?.add("CONFLICTING_ON_SALE_AT");
       if (onSaleAt)
         add("ticket_sale_start", "Offer.availabilityStarts=" + onSaleAt,
           "Explicit common sales-start timestamp, not proof of remaining inventory.");
@@ -1042,6 +1063,7 @@ export function extractEvents(
         artistNames,
         onSaleAt,
         detailDeclared: offPage,
+        saleWindowAmbiguous,
       };
     }
     output.push({

@@ -146,7 +146,8 @@ test("no invented performers, sale instant or inventory from prices and imprecis
   }));
   const f = fixture({ [alpha]: p });
   const result = await collectConcertBatch(source(alpha, "event"), f.options);
-  assert.equal(result.complete, true);
+  assert.equal(result.complete, false);
+  assert.ok(result.warnings.includes("INVALID_OFFER_SALE_BOUNDARY"));
   const item = result.items[0];
   assert.deepEqual(item.artistNames, []);
   assert.equal(item.onSaleAt, null);

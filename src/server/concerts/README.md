@@ -91,10 +91,15 @@ type ConcertBatchResult = {
   (named Person/MusicGroup or explicit literal; unique, up to 12, unknown/URL
   refs/instructions omitted). `ticket_sale_start`: only when all reported
   structured Offer/AggregateOffer availabilityStarts timestamps are
-  precise with explicit timezones and agree; normalized to UTC. Missing,
-  date-only, timezone-less or conflicting values remain []/null. Excerpts
-  identify the exact structured claims, not an inferred artist from a title,
-  event start time, countdown, press announcement or price.
+  precise with explicit timezones and agree; normalized to UTC. Truly omitted
+  optional sale boundaries do not invalidate an explicit stock signal. A
+  supplied but invalid/ambiguous boundary (including date-only or timezone-less
+  values), or a reversed/zero-length sale window, makes the category UNKNOWN
+  and the batch partial; common release time and sale-start evidence are
+  suppressed, including when duplicate pages contain a conflicting window.
+  Missing starts never imply a release time. Excerpts identify the exact
+  structured claims, not an inferred artist from a title, event start time,
+  countdown, press announcement or price.
 - `AVAILABLE_VERIFIED` on a fresh direct detail means explicit category stock
   signal **at the recorded observation time**, not a promise it remains
   available. Do not present this as cached current inventory; verification is

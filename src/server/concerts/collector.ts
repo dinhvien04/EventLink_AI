@@ -141,14 +141,20 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
   );
   const primary = sorted[0], base = primary.data.event;
   const others = sorted.slice(1);
+  const saleWindowAmbiguous = sorted.some(c => c.data.concertDetails?.saleWindowAmbiguous);
   const evidence = new Map<string, Evidence>();
-  for (const e of base.evidence) evidence.set(e.id, e);
+  // An explicit invalid/conflicting window is not a mere absence of metadata.
+  // Do not resurrect a common release claim from a different duplicate page.
+  const retain = (e: Evidence) => {
+    if (!(saleWindowAmbiguous && e.claim === "ticket_sale_start")) evidence.set(e.id, e);
+  };
+  for (const e of base.evidence) retain(e);
   // Retain each known corroborating URL before adding its other claims.
   for (const item of others)
     for (const e of item.data.event.evidence.filter(e => e.claim === "official_source"))
-      evidence.set(e.id, e);
+      retain(e);
   for (const item of others)
-    for (const e of item.data.event.evidence) evidence.set(e.id, e);
+    for (const e of item.data.event.evidence) retain(e);
   const evidenceOverflow = evidence.size > MAX_EVIDENCE;
   if (evidenceOverflow) markIncomplete("DUPLICATE_EVIDENCE_LIMIT");
   const retained = [...evidence.values()].slice(0, MAX_EVIDENCE);
@@ -193,7 +199,7 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
   if (saleTimes.size > 1) markIncomplete("CONFLICTING_ON_SALE_AT");
   const artistNames = lineupKeys.size === 1 && retained.some(e => e.claim === "artist_names")
     ? lineups[0] : [];
-  const onSaleAt = saleTimes.size === 1 && retained.some(e => e.claim === "ticket_sale_start")
+  const onSaleAt = !saleWindowAmbiguous && saleTimes.size === 1 && retained.some(e => e.claim === "ticket_sale_start")
     ? [...saleTimes][0] : null;
 
   const accessibilityConflict = others.some(({ data }) =>
