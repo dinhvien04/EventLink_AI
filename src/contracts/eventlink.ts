@@ -86,6 +86,11 @@ export interface SearchEventsResponse extends CatalogPersistence {
   warnings: string[];
   freshness: Freshness;
 }
+/** Persisted concert feed; source metadata may be unknown. */
+export interface ConcertItem { event: Event; artistNames: string[]; onSaleAt: ISODateTime | null; lastSyncedAt: ISODateTime | null }
+export interface ConcertCatalogResponse { items: ConcertItem[]; nextCursor: string | null; lastSuccessfulSyncAt: ISODateTime | null }
+export interface ConcertTicketObservation { observedAt: ISODateTime; priceMin: number | null; priceMax: number | null; currency: Currency | null; status: TicketStatus; evidence: Evidence[] }
+export interface ConcertHistoryResponse { eventId: string; offerId: string; observations: ConcertTicketObservation[] }
 export interface VerifyTicketRequest {
   eventId?: string;
   officialUrl?: string;

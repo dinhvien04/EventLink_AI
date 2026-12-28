@@ -17,7 +17,7 @@ import {
 import { configuredProviders } from "../search/providers.ts";
 import { createPageReader, type PageReader } from "../search/reader.ts";
 import { SearchService } from "../search/service.ts";
-import { RetrievalError, type SearchProvider } from "../search/types.ts";
+import { isRecord, RetrievalError, type SearchProvider } from "../search/types.ts";
 import { canonicalUrl } from "../search/url.ts";
 import {
   configuredTrust,
@@ -241,6 +241,75 @@ export interface EventServiceOptions {
   trust?: TrustPolicy;
   now?: () => number;
 }
+/**
+ * SERVER ONLY: derived by the workspace gateway from a matching durable catalog
+ * record, never from public request JSON, model arguments, or page-declared links.
+ * URLs are canonical reviewed HTTPS sources, not persisted inventory evidence.
+ */
+export interface TrustedCorroborationContext {
+  eventId: string;
+  officialUrl: string;
+  offerId?: string;
+  relatedUrls: readonly string[];
+}
+const MAX_RELATED_SOURCES = 2;
+const FRESHNESS_MS = 120_000;
+const freshObservation = (value: string | null, now: number): boolean => {
+  const time = value === null ? NaN : Date.parse(value);
+  return Number.isFinite(time) && time <= now + 5000 && now - time <= FRESHNESS_MS;
+};
+function reviewedCanonical(url: unknown, trust: TrustPolicy): url is string {
+  return typeof url === "string" &&
+    url.startsWith("https://") &&
+    canonicalUrl(url) === url &&
+    trusted(trust.sourceType(url));
+}
+function matchingContext(
+  context: unknown,
+  request: VerifyTicketRequest,
+  trust: TrustPolicy,
+): context is TrustedCorroborationContext {
+  return isRecord(context) &&
+    Object.keys(context).every(k => ["eventId", "officialUrl", "offerId", "relatedUrls"].includes(k)) &&
+    !!request.eventId &&
+    context.eventId === request.eventId &&
+    context.officialUrl === request.officialUrl &&
+    context.offerId === request.offerId &&
+    reviewedCanonical(context.officialUrl, trust) &&
+    Array.isArray(context.relatedUrls) &&
+    context.relatedUrls.length <= MAX_RELATED_SOURCES &&
+    new Set(context.relatedUrls).size === context.relatedUrls.length &&
+    // Array.from also rejects sparse arrays (holes become undefined).
+    Array.from(context.relatedUrls).every(url =>
+      url !== context.officialUrl && reviewedCanonical(url, trust)
+    );
+}
+/** Corroboration must support an exact named ticket category and sourced price.
+ * Event-wide labels / unspecified stock do not identify a cross-source offer.
+ */
+function corroboratingEvidence(
+  item: ExtractedEvent,
+  offer: TicketOffer,
+  url: string,
+  now: number,
+): Evidence[] | null {
+  const category = normalizeIdentity(offer.category);
+  if (
+    item.warnings.some(w => ["STALE_SOURCE", "CONFLICTING_OFFER", "CONFLICTING_PRICE"].includes(w)) ||
+    !category || category === "unspecified ticket" ||
+    item.event.offers.filter(o => normalizeIdentity(o.category) === category).length !== 1 ||
+    offer.status === "UNKNOWN" ||
+    !freshObservation(offer.checkedAt, now)
+  ) return null;
+  const evidence = item.event.evidence.filter(e =>
+    offer.evidenceIds.includes(e.id) && e.url === url &&
+    trusted(e.sourceType) && freshObservation(e.retrievedAt, now)
+  );
+  if (!evidence.some(e => e.claim === "ticket_status")) return null;
+  if ((offer.priceMin !== null || offer.priceMax !== null || offer.currency !== null) &&
+      !evidence.some(e => e.claim === "ticket_offer" || e.claim === "free_admission")) return null;
+  return evidence;
+}
 interface DetailedVerification {
   result: VerifyTicketResponse;
   offer: TicketOffer | null;
@@ -311,15 +380,18 @@ export class EventService {
       warnings.push(...x.warnings);
       const event = x.event;
       if (event.officialUrl) {
+        const previous = this.references.get(event.id);
         const relatedUrls = [
-          ...new Set(
-            event.evidence
+          ...new Set([
+            ...(previous ? [previous.url, ...previous.relatedUrls] : []),
+            ...event.evidence
               .filter((e) => trusted(e.sourceType))
               .map((e) => e.url),
-          ),
+          ]),
         ]
           .filter((u) => u !== event.officialUrl)
-          .slice(0, 2);
+          // Keep an overflow sentinel rather than silently discard known sources.
+          .slice(0, MAX_RELATED_SOURCES + 1);
         this.references.set(event.id, {
           url: event.officialUrl,
           relatedUrls,
@@ -368,7 +440,13 @@ export class EventService {
   private async verify(
     input: VerifyTicketRequest,
     budget: RequestBudget,
+    context?: TrustedCorroborationContext,
   ): Promise<DetailedVerification> {
+    if (context !== undefined && !matchingContext(context, input, this.trust))
+      return UNKNOWN(
+        "CORROBORATION_CONTEXT_INVALID",
+        "Durable source references do not match the reviewed event and offer.",
+      );
     const reference = input.eventId
       ? this.references.get(input.eventId)
       : undefined;
@@ -393,12 +471,32 @@ export class EventService {
         "EVENT_SOURCE_MISMATCH",
         "URL does not match the discovered event reference.",
       );
+    // The durable and warm references can each know about other sources; neither
+    // can erase the other's evidence. An overfull set is not safe to truncate.
+    const relatedUrls = [...new Set([
+      ...(reference ? [reference.url, ...reference.relatedUrls] : []),
+      ...(context?.relatedUrls ?? []),
+    ])].filter(u => u !== url);
+    if (relatedUrls.length > MAX_RELATED_SOURCES ||
+        relatedUrls.some(u => !reviewedCanonical(u, this.trust)))
+      return UNKNOWN(
+        "CORROBORATION_SOURCES_INVALID",
+        "Known official sources exceed the review bound or are no longer reviewed.",
+      );
+    const strictSource = context !== undefined || relatedUrls.length > 0;
     try {
-      const page = await this.reader(url, budget);
+      if (budget.signal.aborted) throw new RetrievalError("TIMEOUT");
+      const page = await this.reader(url, budget, strictSource ? url : undefined);
+      if (budget.signal.aborted) throw new RetrievalError("TIMEOUT");
       if (!trusted(this.trust.sourceType(page.url)))
         return UNKNOWN(
           "REDIRECT_SOURCE_UNVERIFIED",
           "Redirect target is not a reviewed official source.",
+        );
+      if (strictSource && canonicalUrl(page.url) !== url)
+        return UNKNOWN(
+          "EVENT_SOURCE_MISMATCH",
+          "A different URL cannot substitute for the recorded official source.",
         );
       const all = extractEvents(page, this.trust, this.now());
       const matches = input.eventId
@@ -437,61 +535,77 @@ export class EventService {
       );
       let status = offer.status;
       const warnings = [...item.warnings];
-      // If discovery supplied multiple reviewed sources, check them too. A conflict or inaccessible corroborating source is not current verification.
-      for (const relatedUrl of reference?.relatedUrls ?? []) {
-        if (relatedUrl === url) continue;
+      // Every recorded related source must freshly corroborate the same event
+      // and unique category. No search, cached inventory or page-declared URLs.
+      const observations = [{ item, offer, url }];
+      if (relatedUrls.length && !corroboratingEvidence(item, offer, url, this.now()))
+        warnings.push("CORROBORATION_EVIDENCE_UNVERIFIED");
+      for (const relatedUrl of relatedUrls) {
+        if (budget.signal.aborted) {
+          warnings.push("SOURCE_RECHECK_FAILED");
+          break;
+        }
         try {
-          const second = await this.reader(relatedUrl, budget);
-          const secondMatches = extractEvents(
-            second,
-            this.trust,
-            this.now(),
-          ).filter((x) => x.event.id === event.id);
+          const second = await this.reader(relatedUrl, budget, relatedUrl);
+          if (budget.signal.aborted) throw new RetrievalError("TIMEOUT");
+          if (canonicalUrl(second.url) !== relatedUrl ||
+              !reviewedCanonical(relatedUrl, this.trust)) {
+            warnings.push("CONFLICTING_OR_UNAVAILABLE_SOURCE");
+            continue;
+          }
+          const secondMatches = extractEvents(second, this.trust, this.now())
+            .filter(x => x.event.id === event.id);
           const related = secondMatches.length === 1 ? secondMatches[0] : null;
-          const other =
-            related?.event.offers.filter(
-              (o) =>
-                normalizeIdentity(o.category) ===
-                normalizeIdentity(offer.category),
-            ) ?? [];
-          if (
-            !related ||
-            related.warnings.includes("STALE_SOURCE") ||
-            other.length !== 1 ||
-            !trusted(this.trust.sourceType(second.url)) ||
-            other[0].status !== status ||
-            other[0].priceMin !== offer.priceMin ||
-            other[0].priceMax !== offer.priceMax ||
-            other[0].currency !== offer.currency
-          ) {
-            status = "UNKNOWN";
+          const other = related?.event.offers.filter(o =>
+            normalizeIdentity(o.category) === normalizeIdentity(offer.category)
+          ) ?? [];
+          if (!related || other.length !== 1) {
+            warnings.push("CONFLICTING_OR_UNAVAILABLE_SOURCE");
+            continue;
+          }
+          const candidate = other[0];
+          const proof = corroboratingEvidence(related, candidate, relatedUrl, this.now());
+          if (proof) evidence.push(...proof);
+          if (!proof || candidate.status !== offer.status ||
+              candidate.priceMin !== offer.priceMin || candidate.priceMax !== offer.priceMax ||
+              candidate.currency !== offer.currency) {
             warnings.push("CONFLICTING_OR_UNAVAILABLE_SOURCE");
           }
-          if (related)
-            evidence.push(
-              ...related.event.evidence.filter((e) =>
-                other.some((o) => o.evidenceIds.includes(e.id)),
-              ),
-            );
+          observations.push({ item: related, offer: candidate, url: relatedUrl });
         } catch {
-          status = "UNKNOWN";
           warnings.push("SOURCE_RECHECK_FAILED");
         }
       }
-      const explanation =
-        status !== offer.status
-          ? "Corroborating official sources conflict or could not be refreshed."
-          : (offer.explanation ?? null);
+      // Re-evaluate freshness at completion, not merely when each read started.
+      if (budget.signal.aborted || !freshObservation(offer.checkedAt, this.now()))
+        warnings.push("SOURCE_RECHECK_FAILED");
+      if (relatedUrls.length && (observations.length !== relatedUrls.length + 1 ||
+          observations.some(o => !corroboratingEvidence(o.item, o.offer, o.url, this.now()))))
+        warnings.push("CORROBORATION_EVIDENCE_UNVERIFIED");
+      const failedCorroboration = warnings.some(w =>
+        ["SOURCE_RECHECK_FAILED", "CORROBORATION_EVIDENCE_UNVERIFIED", "CONFLICTING_OR_UNAVAILABLE_SOURCE"].includes(w)
+      );
+      if (failedCorroboration) status = "UNKNOWN";
+      const explanation = failedCorroboration
+        ? "Corroborating official sources conflict or could not be refreshed."
+        : (offer.explanation ?? null);
       return {
         result: {
           status,
           evidence: uniqueEvidence(evidence),
-          checkedAt: offer.checkedAt,
+          checkedAt: failedCorroboration ? null : offer.checkedAt,
           warnings: [...new Set(warnings)],
           offerId: offer.id,
           explanation,
         },
-        offer: { ...offer, status, explanation },
+        // Comparison must not expose a disputed price as an actionable quote.
+        offer: {
+          ...offer, status, explanation,
+          ...(failedCorroboration ? {
+            priceMin: null, priceMax: null, currency: null, checkedAt: null,
+            bookingUrl: null,
+          } : {}),
+        },
         event,
       };
     } catch (e) {
@@ -504,9 +618,10 @@ export class EventService {
   }
   async verifyTicketAvailability(
     input: unknown,
+    context?: TrustedCorroborationContext,
   ): Promise<VerifyTicketResponse> {
     const req = parseVerify(input);
-    return (await this.verify(req, this.gate.start())).result;
+    return (await this.verify(req, this.gate.start(), context)).result;
   }
   async findOfficialSource(
     input: unknown,
@@ -556,6 +671,7 @@ export class EventService {
   }
   async compareTickets(
     input: VerifyTicketRequest[],
+    contexts?: readonly (TrustedCorroborationContext | undefined)[],
   ): Promise<{
     tickets: {
       eventTitle: string | null;
@@ -569,8 +685,13 @@ export class EventService {
     const requests = input.map(parseVerify);
     const budget = this.gate.start();
     const tickets = [];
-    for (const req of requests) {
-      const v = await this.verify(req, budget);
+    const invalidContexts = contexts !== undefined &&
+      (!Array.isArray(contexts) || contexts.length !== requests.length ||
+        Array.from({ length: requests.length }, (_, i) => i).some(i => !Object.hasOwn(contexts, i)));
+    for (const [i, req] of requests.entries()) {
+      const v = invalidContexts
+        ? UNKNOWN("CORROBORATION_CONTEXT_INVALID", "Durable source references do not align with the compared tickets.")
+        : await this.verify(req, budget, contexts?.[i]);
       tickets.push({
         eventTitle: v.event?.title ?? null,
         offer: v.offer,

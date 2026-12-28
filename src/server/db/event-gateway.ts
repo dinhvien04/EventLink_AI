@@ -1,5 +1,5 @@
 import type { Event, SearchEventsRequest, SearchEventsResponse, VerifyTicketRequest, VerifyTicketResponse } from "../../contracts/eventlink.ts";
-import { eventService, type EventService } from "../events/service.ts";
+import { eventService, type EventService, type TrustedCorroborationContext } from "../events/service.ts";
 import { parseSearch,parseOfficial,parseRead,parseVerify,object } from "../events/validation.ts";
 import { canonicalUrl } from "../search/url.ts";
 import { RetrievalError } from "../search/types.ts";
@@ -41,7 +41,7 @@ async function storeResult<T extends SourceResult>(db:WorkspaceDb,result:T,now:s
  if(result.events.length>12)incomplete=true;
  return {...result,persistedEventIds:ids,warnings:[...new Set([...result.warnings,...(incomplete?["CATALOG_PERSISTENCE_INCOMPLETE"]:[])])]};
 }
-type Prepared={request:VerifyTicketRequest;relatedUrls:string[]};
+type Prepared={request:VerifyTicketRequest;relatedUrls:string[];context?:TrustedCorroborationContext};
 /** Retrieve a durable official reference on cold starts. Model URLs cannot
  * override a known catalog identity. B still applies its own allowlist/SSRF.
  */
@@ -52,11 +52,11 @@ async function prepareVerification(db:WorkspaceDb,input:VerifyTicketRequest,now:
  if(input.offerId&&!event.offers.some(o=>o.id===input.offerId))throw new WorkspaceError("OFFER_NOT_FOUND","Offer is not in the catalog.",404);
  const primary=canonicalUrl(event.officialUrl??"");
  if(input.officialUrl&&primary&&canonicalUrl(input.officialUrl)!==primary)throw new WorkspaceError("INVALID_INPUT","Official URL does not match the persisted event.",400);
- if(!primary)return {request:input,relatedUrls:[]};
- const relatedUrls=[...new Set(event.evidence.filter(e=>authoritative(e.sourceType)).map(e=>canonicalUrl(e.url)).filter((u):u is string=>!!u&&u!==primary))].slice(0,2);
- return {request:{...input,officialUrl:primary},relatedUrls};
+ if(!primary||!event.evidence.some(e=>authoritative(e.sourceType)&&canonicalUrl(e.url)===primary))return {request:input,relatedUrls:[]};
+ const relatedUrls=[...new Set(event.evidence.filter(e=>authoritative(e.sourceType)).map(e=>canonicalUrl(e.url)).filter((u):u is string=>!!u&&u!==primary))];
+ return {request:{...input,officialUrl:primary},relatedUrls,context:{eventId:input.eventId,officialUrl:primary,offerId:input.offerId,relatedUrls}};
 }
-/** B's current corroboration references are process-local. Unless B's result
+/** Defense in depth for B's durable corroboration context. Unless B's result
  * confirms every previously known related authorized source with a *fresh*
  * ticket_status observation, fail conservatively to UNKNOWN on a cold start.
  */
@@ -84,17 +84,17 @@ export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayServic
   async verifyTicketAvailability(input:unknown):Promise<VerifyTicketResponse>{
    const p=await prepareVerification(db,parseVerify(input),clock());
    await reserveRead(db,clock());
-   try{return conservativeVerification(await service.verifyTicketAvailability(p.request),p.relatedUrls,clock());}
+   try{return conservativeVerification(await service.verifyTicketAvailability(p.request,p.context),p.relatedUrls,clock());}
    catch(error){if(error instanceof RetrievalError&&(error.code==="RATE_LIMIT"||error.code==="QUOTA"))throw denyQuota();throw error;}
   },
   async compareTickets(input:VerifyTicketRequest[]){
    if(!Array.isArray(input)||input.length<2||input.length>3)throw new WorkspaceError("INVALID_INPUT","Compare two or three ticket references.");
    const prepared=await Promise.all(input.map(args=>prepareVerification(db,parseVerify(args),clock())));
    await reserveRead(db,clock(),prepared.length);
-   const result=await service.compareTickets(prepared.map(p=>p.request));
+   const result=await service.compareTickets(prepared.map(p=>p.request),prepared.map(p=>p.context));
    return {...result,tickets:result.tickets.map((t,i)=>{
     const verification=conservativeVerification(t.verification,prepared[i].relatedUrls,clock());
-    return {...t,offer:t.offer?{...t.offer,status:verification.status}:null,verification};
+    return {...t,offer:t.offer?{...t.offer,status:verification.status,...(verification.status==="UNKNOWN"?{priceMin:null,priceMax:null,currency:null,bookingUrl:null,checkedAt:null}: {})}:null,verification};
    })};
   },
   async readWebpage(input:unknown){

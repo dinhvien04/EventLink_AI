@@ -1,0 +1,117 @@
+import type { Event, Evidence, TicketStatus } from "../../../contracts/eventlink.ts";
+import { concertBatchBudget } from "../../concerts/collector.ts";
+import { canonicalUrl } from "../../search/url.ts";
+import { configuredTrust, trusted } from "../../events/extraction.ts";
+import { authoritative, evidenceInput, fresh, persistCatalogEvent, statusEvidenceMatches } from "../catalog.ts";
+import { one, sql, WorkspaceError, type WorkspaceDb, type Statement } from "../client.ts";
+import { reserveQuota } from "../session.ts";
+import { afterMs, instant, json, moneyToMinor, nowIso } from "../validation.ts";
+
+/** Interface assigned to Agent B; collection never receives model/client URLs. */
+export type ConcertSource={id:string;url:string;kind:"listing"|"event"};
+export type CollectedConcert={event:Event;artistNames:string[];onSaleAt:string|null;observedAt:string};
+export type CollectorBatch={sourceId:string;items:CollectedConcert[];warnings:string[];complete:boolean};
+export type Collector=(source:ConcertSource,options:{now:string;maxPages:number;deadlineMs:number;signal:AbortSignal})=>Promise<CollectorBatch>;
+type Claimed=ConcertSource & {lease_token:string;failures:number};
+const MAX_PAGES=6,MAX_ITEMS=12,LEASE_MS=5*60_000,DELAY_MS=6*3600_000;
+const sourceApproved=(url:string)=>canonicalUrl(url)===url&&url.startsWith("https://")&&trusted(configuredTrust().sourceType(url));
+
+async function claim(db:WorkspaceDb,now:string):Promise<Claimed|null>{
+ const token=crypto.randomUUID();
+ const claimed=await one<Claimed>(db,`UPDATE workspace_concert_sources SET lease_token=?,lease_until=? WHERE id=(
+ SELECT id FROM workspace_concert_sources WHERE enabled=1 AND next_sync_at<=? AND (lease_until IS NULL OR lease_until<=?)
+ ORDER BY next_sync_at,id LIMIT 1 ${db.dialect==="postgres"?"FOR UPDATE SKIP LOCKED":""}
+ ) AND enabled=1 AND next_sync_at<=? AND (lease_until IS NULL OR lease_until<=?)
+ RETURNING id,url,kind,lease_token,failures`,token,afterMs(now,LEASE_MS),now,now,now,now);
+ return claimed;
+}
+function liveLease(source:Claimed,now:string):[string,string,string]{return [source.id,source.lease_token,now];}
+const checkLease="EXISTS(SELECT 1 FROM workspace_concert_sources WHERE id=? AND lease_token=? AND lease_until>? AND enabled=1)";
+function safeEvidence(event:Event,observedAt:string):Evidence[]{
+ return event.evidence.filter(e=>authoritative(e.sourceType)&&sourceApproved(e.url)&&fresh(e.retrievedAt,observedAt,120_000)).slice(0,40).map(evidenceInput);
+}
+function normalizeName(name:unknown):string|null{
+ return typeof name==="string"&&name.trim().length>0&&name.length<=120&&!/[\u0000-\u001f\u007f]/u.test(name)?name.trim():null;
+}
+/** Idempotent observation rows; never infer sale, artist, inventory or price from AI guesses.
+ * Catalog ingest itself validates the normalized event, evidence and offer references.
+ */
+async function persistCollected(db:WorkspaceDb,source:Claimed,item:CollectedConcert,now:string){
+ const at=instant(item.observedAt,"observedAt");
+ if(!at||!fresh(at,now,120_000)||item.event.category!=="concert"||!/^event_[a-f0-9]{24}$/.test(item.event.id))throw new Error("invalid concert observation");
+ const evidence=safeEvidence(item.event,at);
+ const primary=canonicalUrl(item.event.officialUrl);
+ if(!primary||!evidence.some(e=>e.url===primary))throw new Error("unreviewed event");
+ if(!await one(db,"SELECT id FROM workspace_concert_sources WHERE id=? AND lease_token=? AND lease_until>? AND enabled=1",...liveLease(source,now)))throw new Error("expired lease");
+ const normalized:Event={...item.event,
+  evidence:item.event.evidence.map(e=>authoritative(e.sourceType)&&!sourceApproved(e.url)?{...e,sourceType:"unknown"}:e),
+  offers:item.event.offers.map(o=>({...o,bookingUrl:o.bookingUrl&&sourceApproved(o.bookingUrl)?o.bookingUrl:null}))
+ };
+ await persistCatalogEvent(db,normalized,now);
+ const names=evidence.some(e=>e.claim==="artist_names")&&Array.isArray(item.artistNames)?[...new Set(item.artistNames.map(normalizeName).filter((n):n is string=>n!==null))].slice(0,20):[];
+ const saleAt=evidence.some(e=>e.claim==="ticket_sale_start")?instant(item.onSaleAt,"onSaleAt"):null;
+ const metadataEvidence=evidence.filter(e=>["artist_names","ticket_sale_start"].includes(e.claim)).slice(0,12);
+ const stmts:Statement[]=[sql(`INSERT INTO workspace_concert_meta(event_id,source_id,artist_names_json,on_sale_at,evidence_json,last_synced_at)
+ SELECT ?,?,?,?,?,? WHERE ${checkLease}
+ ON CONFLICT(event_id) DO UPDATE SET source_id=excluded.source_id,artist_names_json=excluded.artist_names_json,on_sale_at=excluded.on_sale_at,evidence_json=excluded.evidence_json,last_synced_at=excluded.last_synced_at
+ WHERE workspace_concert_meta.last_synced_at<=excluded.last_synced_at`,
+ item.event.id,source.id,json(names),saleAt,json(metadataEvidence),at,...liveLease(source,now))];
+ for(const offer of item.event.offers.slice(0,20)){
+  if(!/^offer_[a-f0-9]{24}$/.test(offer.id)||!fresh(offer.checkedAt,at,120_000))continue;
+  const related=evidence.filter(e=>offer.evidenceIds.includes(e.id)).slice(0,12);
+  const status:TicketStatus=related.some(e=>statusEvidenceMatches(offer.status,e.claim))?offer.status:"UNKNOWN";
+  const price=related.some(e=>["ticket_offer","free_admission"].includes(e.claim))&&offer.currency!==null;
+  if(!related.length)continue;
+  stmts.push(sql(`INSERT INTO workspace_concert_observations(source_id,event_id,offer_id,observed_at,price_min,price_max,currency,status,evidence_json)
+  SELECT ?,?,?,?,?,?,?,?,? WHERE ${checkLease}
+  ON CONFLICT(source_id,event_id,offer_id,observed_at) DO NOTHING`,
+  source.id,item.event.id,offer.id,at,price?moneyToMinor(offer.priceMin,offer.currency!,"price"):null,
+  price?moneyToMinor(offer.priceMax,offer.currency!,"price"):null,price?offer.currency:null,status,json(related),...liveLease(source,now)));
+ }
+ await db.batch(stmts);
+}
+const safeWarning=(w:unknown)=>typeof w==="string"&&/^[A-Z][A-Z0-9_]{1,79}$/.test(w)?w:"COLLECTION_WARNING";
+async function finish(db:WorkspaceDb,source:Claimed,runId:string,now:string,status:"success"|"partial"|"failed",saved:number,warnings:string[]){
+ const delay=status==="success"?DELAY_MS:Math.min(24*3600000,2**Math.min(source.failures+1,5)*3600000);
+ await db.batch([
+ sql(`UPDATE workspace_concert_runs SET completed_at=?,status=?,events_saved=?,warnings_json=? WHERE id=? AND status='running' AND ${checkLease}`,
+ now,status,saved,json([...new Set(warnings)].slice(0,20)),runId,...liveLease(source,now)),
+ sql(`UPDATE workspace_concert_sources SET next_sync_at=?,last_success_at=CASE WHEN ?='success' THEN ? ELSE last_success_at END,failures=?,lease_token=NULL,lease_until=NULL WHERE id=? AND lease_token=? AND lease_until>?`,
+ afterMs(now,delay),status,now,status==="success"?0:source.failures+1,...liveLease(source,now))
+ ]);
+}
+/** One bounded, independently leased source per invocation; no public entrypoint. */
+export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{now?:()=>string;approved?:(url:string)=>boolean;deadlineMs?:number}={}){
+ const clock=opts.now??nowIso,started=clock(),source=await claim(db,started);
+ if(!source)return {claimed:0,saved:0,status:"idle" as const,warnings:[] as string[]};
+ const runId=crypto.randomUUID(),warnings:string[]=[];
+ let saved=0,status:"success"|"partial"|"failed"="failed";
+ await db.batch([
+ sql("UPDATE workspace_concert_runs SET status='failed',completed_at=?,warnings_json=? WHERE source_id=? AND status='running'",started,json(["ABANDONED_RUN"]),source.id),
+ sql("INSERT INTO workspace_concert_runs(id,source_id,started_at,status) VALUES(?,?,?,'running')",runId,source.id,started)
+ ]);
+ try{
+  if(!(opts.approved??sourceApproved)(source.url))throw new WorkspaceError("SOURCE_NOT_REVIEWED","Source has not been reviewed.",403);
+  const deadlineMs=Math.max(500,Math.min(opts.deadlineMs??18000,20000));
+  const budget=concertBatchBudget({maxPages:MAX_PAGES,deadlineMs});
+  if(!await reserveQuota(db,"retrieval:source-operations",80,started,budget.maxHttpReads))throw new WorkspaceError("QUOTA_EXCEEDED","Shared source budget exhausted.",429);
+  const signal=AbortSignal.timeout(deadlineMs);
+  let cancel:(()=>void)|undefined;
+  let batch:CollectorBatch;
+  try{
+   batch=await Promise.race([collector({id:source.id,url:source.url,kind:source.kind},{now:started,maxPages:MAX_PAGES,deadlineMs,signal}),new Promise<never>((_,reject)=>{cancel=()=>reject(new Error("collection deadline"));signal.addEventListener("abort",cancel,{once:true});})]);
+  }finally{if(cancel)signal.removeEventListener("abort",cancel);}
+  if(batch.sourceId!==source.id||!Array.isArray(batch.items)||!Array.isArray(batch.warnings))throw new Error("invalid collector response");
+  warnings.push(...batch.warnings.slice(0,20).map(safeWarning));
+  const seen=new Set<string>();
+  for(const item of batch.items.slice(0,MAX_ITEMS)){
+   if(seen.has(item.event.id))continue;
+   seen.add(item.event.id);
+   try{await persistCollected(db,source,item,clock());saved++;}
+   catch{warnings.push("CATALOG_PERSISTENCE_INCOMPLETE");}
+  }
+  status=batch.complete&&batch.items.length<=MAX_ITEMS&&!warnings.includes("CATALOG_PERSISTENCE_INCOMPLETE")?"success":saved?"partial":"failed";
+ }catch(error){warnings.push(error instanceof WorkspaceError?safeWarning(error.code):"COLLECTION_FAILED");}
+ await finish(db,source,runId,clock(),status,saved,warnings);
+ return {claimed:1,saved,status,warnings:[...new Set(warnings)]};
+}

@@ -1795,3 +1795,421 @@ html[data-low-data="true"] * {
   line-height: 1.5;
   border-bottom: 1px solid var(--line);
 }
+
+/* Native modal: keyboard focus is trapped by the browser; the dialog fits
+ * narrow screens and scrolls internally when translated copy is long. */
+.privacy-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+  padding: 22px;
+  width: min(550px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  box-shadow: var(--shadow);
+}
+.privacy-dialog[open] {
+  display: grid;
+  gap: 16px;
+}
+.privacy-dialog::backdrop {
+  background: rgba(14, 36, 29, 0.65);
+}
+.privacy-dialog h2 {
+  font-size: 1.35rem;
+}
+.privacy-list {
+  margin: 0;
+  padding-inline-start: 22px;
+}
+.privacy-list li + li {
+  margin-top: 6px;
+}
+.privacy-actions {
+  justify-content: flex-end;
+}
+.privacy-trigger {
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .privacy-dialog {
+    padding: 16px;
+  }
+  .privacy-actions > button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+.notification-unread {
+  color: #204c37;
+  background: #d8f399;
+  border: 1px solid #8fba58;
+}
+
+/* Concert catalog is informational; no stock, checkout or synthetic events. */
+.concert-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(240px, 0.8fr);
+  gap: 28px;
+  align-items: end;
+  background: #173e31;
+  color: #fff;
+  border: 1px solid #2c5140;
+  border-radius: 22px;
+  padding: 34px;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+}
+.concert-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d1edab;
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+  margin-bottom: 12px;
+}
+.concert-hero h1 {
+  font-size: clamp(2.1rem, 5vw, 3.5rem);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  margin-bottom: 10px;
+}
+.concert-hero-copy > p:not(.concert-kicker) {
+  color: #e1ece4;
+  max-width: 630px;
+  line-height: 1.65;
+}
+.concert-view-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.concert-view-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #9eb8a8;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 650;
+}
+.concert-view-nav a[aria-current="page"] {
+  color: #18392e;
+  background: #d8f399;
+  border-color: #d8f399;
+}
+.concert-hero-status {
+  display: grid;
+  gap: 9px;
+  padding: 20px;
+  background: #254c3d;
+  border: 1px solid #507361;
+  border-radius: 16px;
+  min-width: 0;
+}
+.concert-hero-status span,
+.concert-hero-status small {
+  color: #e1ece4;
+}
+.concert-hero-status strong {
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.concert-filters {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.5fr) minmax(130px, 1fr) repeat(
+      2,
+      minmax(134px, 1fr)
+    ) auto;
+  align-items: end;
+  gap: 12px;
+}
+.concert-filters .field {
+  min-width: 0;
+}
+.concert-filters .field input {
+  width: 100%;
+  min-width: 0;
+}
+.concert-filters .form-error {
+  grid-column: 1/-1;
+}
+.concert-clear {
+  justify-self: start;
+  grid-column: 1/-1;
+}
+.concert-results {
+  margin-top: 28px;
+  min-width: 0;
+}
+.concert-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+}
+.concert-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.concert-card-date {
+  padding: 14px 18px;
+  color: #214536;
+  background: #e5efda;
+  font-weight: 750;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+.concert-card-content {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.concert-card-content h2 {
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.concert-card-content h2 a:hover,
+.concert-agenda-event h3 a:hover {
+  text-decoration: underline;
+}
+.concert-artist {
+  font-weight: 650;
+  color: #35563f;
+  overflow-wrap: anywhere;
+}
+.concert-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.concert-sale {
+  display: grid;
+  gap: 4px;
+  background: #f4f6f0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+}
+.concert-sale span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.concert-countdown {
+  color: #265d45;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.concert-offer-preview {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.concert-offer-preview-row {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.concert-offer-preview-row > span,
+.concert-offer-preview-row > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.concert-offer-preview-row > div {
+  justify-items: end;
+  text-align: right;
+}
+.concert-offer-preview-row small,
+.concert-sync-meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.concert-sync-meta {
+  display: grid;
+  gap: 4px;
+}
+.concert-detail-link {
+  margin-top: auto;
+  justify-content: center;
+  white-space: normal;
+}
+.concert-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 22px;
+}
+.concert-agenda {
+  display: grid;
+  gap: 18px;
+}
+.concert-agenda-day {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.concert-agenda-day h2 {
+  font-size: 1.1rem;
+  color: #254b39;
+}
+.concert-agenda-rows {
+  display: grid;
+  gap: 9px;
+}
+.concert-agenda-row {
+  display: grid;
+  grid-template-columns: minmax(155px, 0.7fr) minmax(0, 1.5fr) auto;
+  gap: 18px;
+  align-items: center;
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.concert-agenda-time,
+.concert-agenda-event {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.concert-agenda-time .status-badge {
+  justify-self: start;
+}
+.concert-agenda-event h3 {
+  font-size: 1rem;
+}
+.concert-agenda-event p,
+.concert-agenda-event small {
+  color: var(--muted);
+}
+.concert-sale-badge {
+  background: #f8e9c1;
+  color: #65470c;
+  border-color: #d0a75a;
+}
+.concert-history {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+.concert-history h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.concert-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.concert-history-list li {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 12px;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.concert-history-list time {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.concert-history-value {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 1080px) {
+  .desktop-nav {
+    display: none;
+  }
+  .menu-toggle {
+    display: inline-flex;
+  }
+  .mobile-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 22px 17px;
+    border-top: 1px solid var(--line);
+  }
+  .mobile-nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    font-weight: 650;
+    color: var(--green);
+  }
+  .mobile-nav a[aria-current="page"] {
+    background: #e8f1e2;
+  }
+  .concert-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .concert-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .concert-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px;
+    gap: 17px;
+  }
+  .concert-grid,
+  .concert-filters,
+  .concert-agenda-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .concert-agenda-row {
+    gap: 10px;
+  }
+  .concert-agenda-row > a {
+    justify-self: start;
+  }
+  .concert-filters button[type="submit"] {
+    width: 100%;
+  }
+  .concert-pagination {
+    gap: 8px;
+  }
+  .concert-pagination .button {
+    padding: 8px 10px;
+  }
+}

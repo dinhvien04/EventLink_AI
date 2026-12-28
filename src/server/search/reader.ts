@@ -2,7 +2,7 @@ import { lookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { TtlCache } from "./cache.ts";
-import { publicIPv4, publicUrl } from "./url.ts";
+import { canonicalUrl, publicIPv4, publicUrl } from "./url.ts";
 import { RetrievalError } from "./types.ts";
 import type { RequestBudget } from "./limits.ts";
 export interface Page {
@@ -11,7 +11,12 @@ export interface Page {
   contentType: string;
   retrievedAt: string;
 }
-export type PageReader = (url: string, budget: RequestBudget) => Promise<Page>;
+/** For durable corroboration, bind transport to one canonical source URL. */
+export type PageReader = (
+  url: string,
+  budget: RequestBudget,
+  requiredCanonicalUrl?: string,
+) => Promise<Page>;
 export type ResolveIPv4 = (hostname: string) => Promise<string[]>;
 interface RawResponse {
   status: number;
@@ -25,7 +30,8 @@ const RESTRICTED_PATH =
   /(?:^|\/)(?:login|log-in|signin|sign-in|account|admin|checkout|payment|captcha|private)(?:\/|$)/i;
 const SENSITIVE_PARAM =
   /^(?:access_token|token|api_key|apikey|auth|session|sessionid|password|secret|signature|sig|code)$/i;
-function checkedUrl(input: string): URL {
+/** Validate a page URL without DNS/network I/O, including sensitive paths/params. */
+export function checkedUrl(input: string): URL {
   const url = publicUrl(input);
   let path: string;
   try {
@@ -40,7 +46,11 @@ function checkedUrl(input: string): URL {
     throw new RetrievalError("BLOCKED_SOURCE");
   return url;
 }
-export function validatedRedirect(from: URL, location: string): URL {
+export function validatedRedirect(
+  from: URL,
+  location: string,
+  requiredCanonicalUrl?: string,
+): URL {
   let target: URL;
   try {
     target = checkedUrl(new URL(location, from).href);
@@ -49,6 +59,8 @@ export function validatedRedirect(from: URL, location: string): URL {
   }
   if (from.protocol === "https:" && target.protocol !== "https:")
     throw new RetrievalError("UNSAFE_URL");
+  if (requiredCanonicalUrl !== undefined && canonicalUrl(target.href) !== requiredCanonicalUrl)
+    throw new RetrievalError("BLOCKED_SOURCE");
   return target;
 }
 const defaultResolve: ResolveIPv4 = async (hostname) =>
@@ -236,9 +248,11 @@ export function createPageReader(
   resolve: ResolveIPv4 = defaultResolve,
 ): PageReader {
   const robots = new TtlCache<string>(10 * 60_000, 128);
-  return async (input, budget) => {
+  return async (input, budget, requiredCanonicalUrl) => {
     const signal = AbortSignal.any([budget.signal, AbortSignal.timeout(8000)]);
     let url = checkedUrl(input);
+    if (requiredCanonicalUrl !== undefined && canonicalUrl(url.href) !== requiredCanonicalUrl)
+      throw new RetrievalError("BLOCKED_SOURCE");
     for (let redirects = 0; redirects <= 2; redirects++) {
       // Re-check every redirect target, including its robots policy and DNS, before dialing.
       let rules = robots.get(url.origin);
@@ -266,7 +280,7 @@ export function createPageReader(
       if (r.status >= 300 && r.status < 400) {
         if (!r.location || redirects === 2)
           throw new RetrievalError("BLOCKED_SOURCE");
-        url = validatedRedirect(url, r.location);
+        url = validatedRedirect(url, r.location, requiredCanonicalUrl);
         continue;
       }
       if (r.status === 429) throw new RetrievalError("RATE_LIMIT");

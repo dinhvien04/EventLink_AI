@@ -27,6 +27,14 @@ import {
 } from "@/lib/validate";
 import { dateTime, displayTicketStatus, safeUrl } from "@/lib/format";
 import {
+  currentConcertOffer,
+  currentConcertStatus,
+  officialConcertUrl,
+  officialSellerUrl,
+} from "@/lib/concerts";
+import { useConcertClock } from "@/lib/concert-clock";
+import { ConcertHistoryView } from "./concert-history";
+import {
   Busy,
   DiscoverLink,
   ErrorNotice,
@@ -39,6 +47,7 @@ import {
 } from "./common";
 export function EventDetail({ id }: { id: string }) {
   const { locale, t } = useI18n();
+  const now = useConcertClock();
   const cached = useCachedEvent(id);
   const [attempt, setAttempt] = useState(0);
   const [detail, setDetail] = useState<
@@ -102,6 +111,7 @@ export function EventDetail({ id }: { id: string }) {
       </>
     );
   const e = event;
+  const concert = e.category === "concert";
   const selectedOffer = e.offers.find((o) => o.id === selected);
   const accessEvidence = e.evidence.filter(
     (source) =>
@@ -113,17 +123,23 @@ export function EventDetail({ id }: { id: string }) {
     setVerifyError(null);
     setVerification(null);
     try {
-      setVerification(
-        await apiRequest(
-          API_PATHS.verify,
-          isVerification,
-          jsonBody({
-            eventId: e.id,
-            officialUrl: e.officialUrl ?? undefined,
-            offerId: selected || undefined,
-          }),
-        ),
+      const result = await apiRequest(
+        API_PATHS.verify,
+        isVerification,
+        jsonBody({
+          eventId: e.id,
+          officialUrl: e.officialUrl ?? undefined,
+          offerId: selected || undefined,
+        }),
       );
+      if (
+        concert &&
+        selected &&
+        result.status !== "UNKNOWN" &&
+        result.offerId !== selected
+      )
+        throw new ApiRequestError("INVALID_RESPONSE", 200);
+      setVerification(result);
     } catch (err) {
       setVerifyError(err);
     } finally {
@@ -151,9 +167,11 @@ export function EventDetail({ id }: { id: string }) {
   }
   return (
     <>
-      <Link href="/" className="back-link">
+      <Link href={concert ? "/concerts" : "/"} className="back-link">
         <ArrowLeft size={16} aria-hidden="true" />
-        {t("Quay lại khám phá", "Back to Discover")}
+        {concert
+          ? t("Quay lại Concert Hub", "Back to Concert Hub")
+          : t("Quay lại khám phá", "Back to Discover")}
       </Link>
       {!confirmed && (
         <div className="notice caution" role="status">
@@ -205,7 +223,15 @@ export function EventDetail({ id }: { id: string }) {
           </div>
         </div>
         <div className="action-row">
-          <SourceLink url={e.officialUrl}>
+          <SourceLink
+            url={
+              concert
+                ? confirmed
+                  ? officialConcertUrl(e, now)
+                  : null
+                : e.officialUrl
+            }
+          >
             {t("Website chính thức", "Official website")}
           </SourceLink>
           <Link
@@ -256,7 +282,13 @@ export function EventDetail({ id }: { id: string }) {
                     </p>
                     <strong>
                       {confirmed ? (
-                        <OfferPrice offer={o} />
+                        <OfferPrice
+                          offer={
+                            concert
+                              ? currentConcertOffer(o, e.evidence, now)
+                              : o
+                          }
+                        />
                       ) : (
                         t("Chưa rõ giá", "Price unknown")
                       )}
@@ -266,12 +298,14 @@ export function EventDetail({ id }: { id: string }) {
                     <TicketBadge
                       status={
                         confirmed
-                          ? displayTicketStatus(
-                              o.status,
-                              o.checkedAt,
-                              e.evidence,
-                              o.evidenceIds,
-                            )
+                          ? concert
+                            ? currentConcertStatus(o, e.evidence, now)
+                            : displayTicketStatus(
+                                o.status,
+                                o.checkedAt,
+                                e.evidence,
+                                o.evidenceIds,
+                              )
                           : "UNKNOWN"
                       }
                     />
@@ -280,9 +314,50 @@ export function EventDetail({ id }: { id: string }) {
                       {dateTime(o.checkedAt, locale)}
                     </small>
                     {confirmed && o.explanation && <p>{o.explanation}</p>}
-                    <SourceLink url={o.bookingUrl}>
-                      {t("Link đăng ký", "Registration link")}
-                    </SourceLink>
+                    {concert ? (
+                      <>
+                        {confirmed && officialSellerUrl(o, e.evidence, now) ? (
+                          <SourceLink
+                            url={officialSellerUrl(o, e.evidence, now)}
+                          >
+                            {t(
+                              "Đến trang bán vé chính thức",
+                              "Go to official ticket seller",
+                            )}
+                          </SourceLink>
+                        ) : (
+                          <p className="muted">
+                            {t(
+                              "Chưa xác nhận link bán vé chính thức còn hiệu lực.",
+                              "Current official seller link not confirmed.",
+                            )}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          className="button secondary small"
+                          disabled={!confirmed || verifying}
+                          aria-pressed={selected === o.id}
+                          aria-label={
+                            t("Chọn loại vé: ", "Select ticket type: ") +
+                            o.category
+                          }
+                          onClick={() => {
+                            setSelected(o.id);
+                            setVerification(null);
+                            setVerifyError(null);
+                          }}
+                        >
+                          {selected === o.id
+                            ? t("Đã chọn loại vé", "Ticket type selected")
+                            : t("Chọn loại vé", "Select ticket type")}
+                        </button>
+                      </>
+                    ) : (
+                      <SourceLink url={confirmed ? o.bookingUrl : null}>
+                        {t("Link đăng ký", "Registration link")}
+                      </SourceLink>
+                    )}
                     {o.evidenceIds.length > 0 && (
                       <Sources
                         evidence={e.evidence.filter((s) =>
@@ -311,6 +386,7 @@ export function EventDetail({ id }: { id: string }) {
                     onChange={(ev) => {
                       setSelected(ev.target.value);
                       setVerification(null);
+                      setVerifyError(null);
                     }}
                   >
                     <option value="">
@@ -347,11 +423,25 @@ export function EventDetail({ id }: { id: string }) {
                       t("Sự kiện chung", "General event")}
                   </strong>
                   <TicketBadge
-                    status={displayTicketStatus(
-                      verification.status,
-                      verification.checkedAt,
-                      verification.evidence,
-                    )}
+                    status={
+                      concert
+                        ? currentConcertStatus(
+                            {
+                              status: verification.status,
+                              checkedAt: verification.checkedAt,
+                              evidenceIds: verification.evidence.map(
+                                (e) => e.id,
+                              ),
+                            },
+                            verification.evidence,
+                            now,
+                          )
+                        : displayTicketStatus(
+                            verification.status,
+                            verification.checkedAt,
+                            verification.evidence,
+                          )
+                    }
                   />
                   <p>
                     {t("Kiểm tra", "Checked")}:{" "}
@@ -365,6 +455,22 @@ export function EventDetail({ id }: { id: string }) {
                 </div>
               )}
             </div>
+            {concert && confirmed && selectedOffer && (
+              <ConcertHistoryView
+                key={e.id + ":" + selectedOffer.id}
+                eventId={e.id}
+                offerId={selectedOffer.id}
+                category={selectedOffer.category}
+              />
+            )}
+            {concert && confirmed && e.offers.length > 0 && !selectedOffer && (
+              <p className="muted">
+                {t(
+                  "Chọn một loại vé để xem lịch sử giá. Việc chọn không giữ chỗ hoặc mua vé.",
+                  "Select a ticket type to view its price history. Selecting does not reserve or buy tickets.",
+                )}
+              </p>
+            )}
           </section>
           <section className="panel">
             <h2>

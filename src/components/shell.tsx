@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Compass,
+  Music2,
   Sparkles,
   Bookmark,
   Wallet,
@@ -16,13 +17,16 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/locale";
+import { WorkspacePrivacy } from "./workspace-privacy";
 
 export function Shell({ children }: { children: ReactNode }) {
   const { locale, t, setLocale, lowData, toggleLowData } = useI18n();
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
+  const [workspaceErased, setWorkspaceErased] = useState(false);
   const items = [
     { href: "/", icon: Compass, label: t("Khám phá", "Discover") },
+    { href: "/concerts", icon: Music2, label: "Concerts" },
     {
       href: "/assistant",
       icon: Sparkles,
@@ -61,11 +65,17 @@ export function Shell({ children }: { children: ReactNode }) {
                 href={href}
                 className={
                   pathname === href ||
-                  (href === "/" && pathname.startsWith("/events"))
+                  (href === "/" && pathname.startsWith("/events")) ||
+                  (href === "/concerts" && pathname.startsWith("/concerts/"))
                     ? "nav-link active"
                     : "nav-link"
                 }
-                aria-current={pathname === href ? "page" : undefined}
+                aria-current={
+                  pathname === href ||
+                  (href === "/concerts" && pathname.startsWith("/concerts/"))
+                    ? "page"
+                    : undefined
+                }
               >
                 <Icon size={17} aria-hidden="true" />
                 <span>{label}</span>
@@ -122,7 +132,12 @@ export function Shell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 onClick={() => setMenu(false)}
-                aria-current={pathname === href ? "page" : undefined}
+                aria-current={
+                  pathname === href ||
+                  (href === "/concerts" && pathname.startsWith("/concerts/"))
+                    ? "page"
+                    : undefined
+                }
               >
                 <Icon size={19} aria-hidden="true" />
                 {label}
@@ -132,7 +147,13 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </header>
       <main id="main-content" className="main-container" tabIndex={-1}>
-        {children}
+        {workspaceErased ? (
+          <div className="panel" role="status">
+            {t("Không gian làm việc đã được đặt lại.", "Workspace reset.")}
+          </div>
+        ) : (
+          children
+        )}
       </main>
       <footer className="footer">
         <div>
@@ -146,6 +167,7 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </span>
         </div>
+        <WorkspacePrivacy onErased={() => setWorkspaceErased(true)} />
         <Link href="/assistant">
           {t("Hỏi AI", "Ask AI")} <ArrowUpRight size={14} aria-hidden="true" />
         </Link>

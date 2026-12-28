@@ -19,6 +19,8 @@ export interface ExtractedEvent {
   sourceUrl: string;
   localDate: string | null;
   warnings: string[];
+  /** Populated only by private concert collection. */
+  concertDetails?: { artistNames: string[]; onSaleAt: string | null; detailDeclared: boolean };
 }
 export interface TrustPolicy {
   sourceType: (url: string) => SourceType;
@@ -571,6 +573,7 @@ export function extractEvents(
   page: Page,
   trust: TrustPolicy,
   now = Date.now(),
+  concertMetadata = false,
 ): ExtractedEvent[] {
   if (!canonicalUrl(page.url) || !Number.isFinite(Date.parse(page.retrievedAt)))
     return [];
@@ -920,14 +923,53 @@ export function extractEvents(
         warnings.push("CONFLICTING_OFFER");
       }
     }
+    // Only collector mode adds these claims; ordinary search and verify are unchanged.
+    const category = inferCategory(raw["@type"], title, description);
+    let concertDetails: ExtractedEvent["concertDetails"];
+    if (concertMetadata && category === "concert" && authority && fresh) {
+      const artists = new Map<string, string>();
+      for (const performer of list(raw.performer).slice(0, 24)) {
+        const rawName = isRecord(performer) ? performer.name : performer;
+        if (typeof rawName !== "string" || rawName.length > 120) continue;
+        const name = text(rawName, 120);
+        if (!name || !normalized(name) || /^(?:https?:|@|tba\b|tbd\b|unknown\b|chua cong bo\b|dang cap nhat\b)/i.test(name) ||
+            /^(?:tba|tbd|unknown|chua cong bo|dang cap nhat)$/.test(normalized(name))) continue;
+        if (!artists.has(normalized(name))) artists.set(normalized(name), name);
+        if (artists.size >= 12) break;
+      }
+      const artistNames = [...artists.values()];
+      if (artistNames.length)
+        add("artist_names", "performer.name=" + artistNames.join("; "),
+          "Explicit published performers; may not be a complete lineup.");
+      // Event-wide release is only unambiguous if all reported offers specify
+      // the same precise, timezone-qualified availabilityStarts. No event-date inference.
+      const rawOffers = list(raw.offers);
+      const starts = rawOffers.map(o => {
+        if (!isRecord(o)) return null;
+        const types = list(o["@type"]).map(schemaName).filter(Boolean);
+        if (types.length && !types.some(t => t === "Offer" || t === "AggregateOffer")) return null;
+        return parseDate(o.availabilityStarts, false).timestamp;
+      });
+      const onSaleAt = rawOffers.length > 0 && rawOffers.length <= 12 &&
+        starts[0] && starts.every(at => at === starts[0]) ? starts[0] : null;
+      if (onSaleAt)
+        add("ticket_sale_start", "Offer.availabilityStarts=" + onSaleAt,
+          "Explicit common sales-start timestamp, not proof of remaining inventory.");
+      concertDetails = {
+        artistNames,
+        onSaleAt,
+        detailDeclared: typeof raw.url === "string" && raw.url.length > 0 && eventUrl !== url,
+      };
+    }
     output.push({
       sourceUrl: url,
       localDate: start.localDate,
       warnings,
+      ...(concertDetails ? { concertDetails } : {}),
       event: {
         id,
         title,
-        category: inferCategory(raw["@type"], title, description),
+        category,
         organizer,
         startsAt: start.timestamp,
         endsAt: end.timestamp,
@@ -949,6 +991,79 @@ export function extractEvents(
     });
   }
   return output;
+}
+/** One-hop listing candidates; never dereference JSON-LD @context/@id or scripts.
+ * The collector applies the reviewed-origin/path/transport policy before reads.
+ */
+export function concertListingLinks(page: Page): { urls: string[]; truncated: boolean; unsafe: boolean } {
+  const urls = new Set<string>();
+  let truncated = false;
+  let unsafe = false;
+  const rawEvents = pageEvents(page);
+  if (rawEvents.length >= 12) truncated = true;
+  const MAX_LINKS = 32;
+  const detailPath = (url: string): boolean => {
+    const path = new URL(url).pathname;
+    // Narrow HTML/plain ItemList hints; explicit Event.url need not follow this convention.
+    return /(?:^|\/)(?:events?|concerts?|shows?|su-kien|hoa-nhac)\/[^/]+/i.test(path) &&
+      !/(?:^|\/)(?:page|pages|pagination|calendar|category|categories|search|tags?|filter|archive)(?:\/|$)/i.test(path);
+  };
+  function addLink(value: unknown, explicitEvent: boolean) {
+    const url = relativeUrl(value, page.url);
+    if (!url) {
+      if (explicitEvent && typeof value === "string" && value.length > 0) unsafe = true;
+      return;
+    }
+    if (url === canonicalUrl(page.url) || (!explicitEvent && !detailPath(url))) return;
+    if (urls.has(url)) return;
+    if (urls.size >= MAX_LINKS) { truncated = true; return; }
+    urls.add(url);
+  }
+  for (const event of rawEvents) addLink(event.url, true);
+  // Schema.org ItemList/ListItem URLs are useful even when a listing omits full Event data.
+  // Do not follow arbitrary object links or remote graph references.
+  function listLinks(value: unknown) {
+    let nodes = 0;
+    function visit(v: unknown, depth: number, inList = false) {
+      if (depth > 12 || ++nodes > 300) { truncated = true; return; }
+      if (Array.isArray(v)) {
+        if (v.length > 80) truncated = true;
+        for (const child of v.slice(0, 80)) visit(child, depth + 1, inList);
+        return;
+      }
+      if (typeof v === "string" && inList) { addLink(v, false); return; }
+      if (!isRecord(v)) return;
+      const types = list(v["@type"]).map(schemaName);
+      const isEvent = types.some(t => eventTypes.has(t) && t !== "EventSeries");
+      if (isEvent) { addLink(v.url, true); return; }
+      const itemList = inList || types.includes("ItemList") || types.includes("ListItem");
+      if (itemList) addLink(v.url, false);
+      for (const key of ["@graph", "mainEntity", "itemListElement", "item"]) {
+        if (key in v) visit(v[key], depth + 1, itemList || key === "itemListElement");
+      }
+    }
+    visit(value, 0);
+  }
+  if (["application/json", "application/ld+json"].includes(page.contentType)) {
+    try { listLinks(JSON.parse(page.content)); } catch { /* malformed data is not evidence */ }
+  } else if (["text/html", "application/xhtml+xml"].includes(page.contentType)) {
+    let ignored: string | null = null;
+    for (const tag of htmlTokens(page.content)) {
+      if (ignored) {
+        if (tag.name === "/" + ignored) ignored = null;
+        continue;
+      }
+      if (["nav", "footer", "header"].includes(tag.name)) { ignored = tag.name; continue; }
+      if (tag.name === "script" && tag.body &&
+          /\btype\s*=\s*(?:["']application\/ld\+json["']|application\/ld\+json(?:\s|$))/i.test(tag.attrs)) {
+        try { listLinks(JSON.parse(tag.body)); } catch { /* malformed data is not evidence */ }
+      }
+      if (tag.name !== "a") continue;
+      const href = tag.attrs.match(/(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+))/i);
+      if (href) addLink(decode(href[1] ?? href[2] ?? href[3]), false);
+    }
+  }
+  return { urls: [...urls], truncated, unsafe };
 }
 export function safePageExcerpt(page: Page, query?: string): string | null {
   const words = normalizeIdentity(query ?? "")

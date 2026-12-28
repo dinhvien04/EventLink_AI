@@ -1,0 +1,103 @@
+import type { ConcertCatalogResponse, ConcertHistoryResponse, ConcertItem, Evidence, TicketStatus } from "../../../contracts/eventlink.ts";
+import { getCatalogEvents } from "../catalog.ts";
+import { getWorkspaceDb, one, rows, WorkspaceError, type SqlValue, type WorkspaceDb } from "../client.ts";
+import { configuredTrust,trusted } from "../../events/extraction.ts";
+import { publicCatalogEvent } from "../../events/catalog-view.ts";
+import { canonicalUrl } from "../../search/url.ts";
+import { authoritative } from "../catalog.ts";
+import { failure, success } from "../session.ts";
+import { instant, minorToMoney, nowIso } from "../validation.ts";
+
+const invalid=()=>new WorkspaceError("BAD_REQUEST","Invalid concert catalog query.",400);
+const eventId=(v:unknown):v is string=>typeof v==="string"&&/^event_[0-9a-f]{24}$/.test(v);
+const offerId=(v:unknown):v is string=>typeof v==="string"&&/^offer_[0-9a-f]{24}$/.test(v);
+function dateBoundary(v:string,end=false){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v))throw invalid();
+ const d=new Date(v+"T00:00:00.000Z");
+ if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==v)throw invalid();
+ // EventLink Concert MVP uses Vietnam civil dates (UTC+07).
+ return new Date(d.getTime()-7*3600000+(end?86400000:0)).toISOString();
+}
+function params(req:Request,allowed:string[]){
+ const p=new URL(req.url).searchParams;
+ for(const key of p.keys())if(!allowed.includes(key)||p.getAll(key).length!==1)throw invalid();
+ return p;
+}
+function term(p:URLSearchParams,k:string){
+ const v=p.get(k)?.trim()??"";
+ if(v.length>120||/[\u0000-\u001f\u007f]/u.test(v))throw invalid();
+ return v;
+}
+const like=(s:string)=>"%"+s.replace(/[!%_]/g,m=>"!"+m)+"%";
+type Cursor={start:string|null;id:string};
+function parseCursor(raw:string):Cursor{
+ try{
+  if(raw.length>300||!(/^[\w-]+$/).test(raw))throw invalid();
+  const c=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Cursor;
+  if(!c||Object.keys(c).length!==2||!eventId(c.id)||!(c.start===null||typeof c.start==="string"))throw invalid();
+  return {id:c.id,start:instant(c.start,"cursor")};
+ }catch{throw invalid();}
+}
+function encodeCursor(c:Cursor){return Buffer.from(JSON.stringify(c)).toString("base64url");}
+type CatalogRow={id:string;starts_at:string|null;artist_names_json:string|null;on_sale_at:string|null;last_synced_at:string|null;evidence_json:string|null};
+function parsedEvidence(value:string|null,now:string):Evidence[]{
+ if(!value)return [];
+ try{
+  const list=JSON.parse(value) as Evidence[];
+  if(!Array.isArray(list))return [];
+  return list.filter(e=>!!e&&typeof e.id==="string"&&typeof e.title==="string"&&typeof e.claim==="string"&&authoritative(e.sourceType)&&typeof e.retrievedAt==="string"&&Number.isFinite(Date.parse(e.retrievedAt))&&Date.parse(e.retrievedAt)<=Date.parse(now)&&typeof e.url==="string"&&canonicalUrl(e.url)?.startsWith("https://")).slice(0,12).map(e=>({id:e.id,title:e.title,url:e.url,sourceType:e.sourceType,claim:e.claim,retrievedAt:e.retrievedAt,excerpt:e.excerpt??null,limitations:e.limitations??null}));
+ }catch{return [];}
+}
+export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Promise<ConcertCatalogResponse>{
+ const p=params(req,["keyword","city","from","to","cursor","limit"]);
+ const keyword=term(p,"keyword"),city=term(p,"city"),from=p.get("from"),to=p.get("to");
+ const rawLimit=p.get("limit")??"20";
+ if(!/^\d{1,2}$/.test(rawLimit))throw invalid();
+ const limit=Number(rawLimit);if(limit<1||limit>40)throw invalid();
+ const start=from?dateBoundary(from):null,end=to?dateBoundary(to,true):null;
+ if(start&&end&&start>=end)throw invalid();
+ const rawCursor=p.get("cursor"),cursor=rawCursor?parseCursor(rawCursor):null;
+ const where=["e.category='concert'"],args:SqlValue[]=[];
+ if(keyword){where.push("(lower(e.title) LIKE lower(?) ESCAPE '!' OR lower(COALESCE(m.artist_names_json,'')) LIKE lower(?) ESCAPE '!')");args.push(like(keyword),like(keyword));}
+ if(city){where.push("lower(e.city)=lower(?)");args.push(city);}
+ if(start){where.push("e.starts_at>=?");args.push(start);}
+ if(end){where.push("e.starts_at<?");args.push(end);}
+ if(!start&&!end){where.push("(e.starts_at IS NULL OR e.starts_at>=?)");args.push(dateBoundary(new Date(Date.parse(now)+7*3600000).toISOString().slice(0,10)));}
+ if(cursor){
+  if(cursor.start===null){where.push("(e.starts_at IS NULL AND e.id>?)");args.push(cursor.id);}
+  else{where.push("(e.starts_at IS NULL OR e.starts_at>? OR (e.starts_at=? AND e.id>?))");args.push(cursor.start,cursor.start,cursor.id);}
+ }
+ const result=await rows<CatalogRow>(db,`SELECT e.id,e.starts_at,m.artist_names_json,m.on_sale_at,m.last_synced_at,m.evidence_json
+ FROM workspace_events e LEFT JOIN workspace_concert_meta m ON m.event_id=e.id
+ WHERE ${where.join(" AND ")} ORDER BY CASE WHEN e.starts_at IS NULL THEN 1 ELSE 0 END,e.starts_at,e.id LIMIT ?`,...args,limit+1);
+ const selected=result.slice(0,limit), catalog=await getCatalogEvents(db,selected.map(e=>e.id),now);
+ const byId=new Map(catalog.map(e=>[e.id,e]));
+ const items:ConcertItem[]=selected.flatMap(row=>{
+  const event=byId.get(row.id);if(!event)return [];
+  const evidence=parsedEvidence(row.evidence_json,now);
+  const names:unknown=JSON.parse(row.artist_names_json??"[]");
+  const artistNames=evidence.some(e=>e.claim==="artist_names")&&Array.isArray(names)?names.filter((x):x is string=>typeof x==="string").slice(0,20):[];
+  const projected=publicCatalogEvent(event,now),trust=configuredTrust();
+  projected.offers=projected.offers.map(o=>({...o,bookingUrl:o.bookingUrl&&trusted(trust.sourceType(o.bookingUrl))&&o.evidenceIds.some(id=>projected.evidence.some(e=>e.id===id&&authoritative(e.sourceType)))?o.bookingUrl:null}));
+  if(projected.officialUrl&&!trusted(trust.sourceType(projected.officialUrl)))projected.officialUrl=null;
+  return [{event:projected,artistNames,onSaleAt:evidence.some(e=>e.claim==="ticket_sale_start")?row.on_sale_at:null,lastSyncedAt:row.last_synced_at}];
+ });
+ const last=selected.at(-1);
+ const sync=await one<{last_success_at:string|null}>(db,"SELECT MAX(last_success_at) AS last_success_at FROM workspace_concert_sources");
+ return {items,nextCursor:result.length>limit&&last?encodeCursor({id:last.id,start:last.starts_at}):null,lastSuccessfulSyncAt:sync?.last_success_at??null};
+}
+type ObservationRow={observed_at:string;price_min:number|null;price_max:number|null;currency:string|null;status:TicketStatus;evidence_json:string};
+export async function concertHistory(db:WorkspaceDb,req:Request,id:string,now=nowIso()):Promise<ConcertHistoryResponse>{
+ const p=params(req,["offerId"]),offer=p.get("offerId");
+ if(!eventId(id)||!offerId(offer))throw invalid();
+ if(!await one(db,"SELECT o.id FROM workspace_offers o JOIN workspace_events e ON e.id=o.event_id WHERE e.category='concert' AND e.id=? AND o.id=?",id,offer))throw new WorkspaceError("NOT_FOUND","Concert or ticket offer not found.",404);
+ const result=await rows<ObservationRow>(db,"SELECT observed_at,price_min,price_max,currency,status,evidence_json FROM workspace_concert_observations WHERE event_id=? AND offer_id=? AND observed_at<=? ORDER BY observed_at DESC,source_id LIMIT 60",id,offer,now);
+ return {eventId:id,offerId:offer,observations:result.reverse().map(row=>{
+  const evidence=parsedEvidence(row.evidence_json,now),price=evidence.some(e=>["ticket_offer","free_admission"].includes(e.claim)),status=evidence.some(e=>["ticket_status","registration_status","event_closed"].includes(e.claim));
+  return {observedAt:row.observed_at,priceMin:price?minorToMoney(row.price_min,row.currency??"VND"):null,priceMax:price?minorToMoney(row.price_max,row.currency??"VND"):null,currency:price?row.currency:null,status:status?row.status:"UNKNOWN",evidence};
+ })};
+}
+export function createConcertControllers(getDb= getWorkspaceDb){
+ return {list:async(req:Request)=>{try{return success(await listConcerts(getDb(),req));}catch(e){return failure(e);}},history:async(req:Request,id:string)=>{try{return success(await concertHistory(getDb(),req,id));}catch(e){return failure(e);}}};
+}
+export const concertControllers=createConcertControllers();

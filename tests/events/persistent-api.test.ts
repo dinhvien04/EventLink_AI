@@ -293,8 +293,8 @@ test("cold-start verification preserves C's corroboration guard and source quota
   const verified = await cold.verify(request("verify", { eventId: event.id }));
   assert.equal(verified.status, 200);
   const data = (await verified.json()).data;
-  assert.equal(data.status, "UNKNOWN");
-  assert.ok(data.warnings.includes("PERSISTED_CORROBORATION_NOT_REFRESHED"));
+  assert.equal(data.status, "SOLD_OUT");
+  assert.ok(data.evidence.some((e: {url:string;claim:string}) => e.url === seller && e.claim === "ticket_status"));
   assert.equal(
     await reserveQuota(db, "retrieval:source-operations", 80, FIXTURE_TIME, 78),
     true,

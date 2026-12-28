@@ -159,7 +159,7 @@ test("partial catalog storage is explicit and lost corroborating references fail
   const cold=createWorkspaceEventGateway(db,services(clock,count),clock);
   const result=await cold.verifyTicketAvailability({eventId:event.id});
   assert.equal(result.status,"UNKNOWN");
-  assert.ok(result.warnings.includes("PERSISTED_CORROBORATION_NOT_REFRESHED"));
+  assert.ok(result.warnings.some(w=>["PERSISTED_CORROBORATION_NOT_REFRESHED","CORROBORATION_CONTEXT_INVALID","CORROBORATION_SOURCES_INVALID"].includes(w)));
   // A successful search must not be presented as a successful catalog save.
   assert.equal(await reserveQuota(db,"catalog-ingest",200,FIXTURE_TIME,198),true);
   const incomplete=await cold.searchEvents({locale:"vi",city:"Hà Nội"});

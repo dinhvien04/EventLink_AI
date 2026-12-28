@@ -1,0 +1,541 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  CalendarDays,
+  Clock3,
+  MapPin,
+  Music2,
+  Search,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  ListMusic,
+} from "lucide-react";
+import { useI18n } from "@/i18n/locale";
+import { apiRequest } from "@/lib/api";
+import {
+  concertPath,
+  isConcertPage,
+  concertAgenda,
+  vietnamDay,
+  currentConcertOffer,
+  type ConcertItem,
+  type ConcertPage,
+  type ConcertFilters,
+  type AgendaEntry,
+} from "@/lib/concerts";
+import { useConcertClock } from "@/lib/concert-clock";
+import { dateTime } from "@/lib/format";
+import {
+  Busy,
+  Empty,
+  ErrorNotice,
+  OfferPrice,
+  Sources,
+  TicketBadge,
+} from "./common";
+
+const emptyFilters: ConcertFilters = {
+  keyword: "",
+  city: "",
+  from: "",
+  to: "",
+};
+type RequestState = {
+  filters: ConcertFilters;
+  cursors: (string | null)[];
+  revision: number;
+};
+type LoadState =
+  | { kind: "loading" }
+  | { kind: "error"; error: unknown }
+  | { kind: "success"; data: ConcertPage };
+
+function Countdown({ at, now }: { at: string | null; now: number }) {
+  const { t } = useI18n();
+  if (!at || !now) return null;
+  const remaining = Date.parse(at) - now;
+  if (remaining <= 0)
+    return (
+      <small>
+        {t(
+          "Đã qua mốc thời gian ghi nhận; không xác nhận còn vé.",
+          "Recorded time has passed; availability is not confirmed.",
+        )}
+      </small>
+    );
+  const hours = Math.floor(remaining / 3600000),
+    days = Math.floor(hours / 24),
+    minutes = Math.floor((remaining % 3600000) / 60000);
+  return (
+    <small className="concert-countdown">
+      {days > 0 ? days + " " + t("ngày", "d") + " · " : ""}
+      {hours % 24} {t("giờ", "h")} · {minutes} {t("phút", "min")}
+    </small>
+  );
+}
+function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
+  const { t, locale } = useI18n(),
+    e = item.event;
+  const date = e.startsAt
+    ? dateTime(e.startsAt, locale, e.timezone ?? "Asia/Ho_Chi_Minh")
+    : t("Chưa rõ lịch diễn", "Performance date unknown");
+  const latestObservation = e.evidence
+    .map((source) => source.retrievedAt)
+    .filter((at) => Number.isFinite(Date.parse(at)) && Date.parse(at) <= now)
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+  return (
+    <article className="concert-card">
+      <div className="concert-card-date">
+        <CalendarDays size={19} aria-hidden="true" />
+        <span>{date}</span>
+      </div>
+      <div className="concert-card-content">
+        <h2>
+          <Link href={"/events/" + encodeURIComponent(e.id)}>{e.title}</Link>
+        </h2>
+        <p className="concert-artist">
+          {item.artistNames?.length
+            ? item.artistNames.join(" · ")
+            : t("Chưa có nghệ sĩ được xác nhận", "Artist names not confirmed")}
+        </p>
+        <p className="concert-location">
+          <MapPin size={16} aria-hidden="true" />
+          {[e.venue, e.city].filter(Boolean).join(" · ") ||
+            t("Địa điểm chưa rõ", "Venue unknown")}
+        </p>
+        <div className="concert-sale">
+          <span>{t("Mốc mở bán", "Sale launch")}</span>
+          <strong>{dateTime(item.onSaleAt, locale)}</strong>
+          <Countdown at={item.onSaleAt ?? null} now={now} />
+        </div>
+        {e.offers.length ? (
+          <div className="concert-offer-preview">
+            {e.offers.map((o) => {
+              const current = currentConcertOffer(o, e.evidence, now);
+              return (
+                <div key={o.id} className="concert-offer-preview-row">
+                  <span>
+                    {o.category}
+                    <small>{dateTime(o.checkedAt, locale)}</small>
+                  </span>
+                  <div>
+                    <strong>
+                      <OfferPrice offer={current} />
+                    </strong>
+                    <TicketBadge status={current.status} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="muted">
+            {t(
+              "Chưa có loại vé được ghi nhận",
+              "No ticket categories recorded",
+            )}
+          </p>
+        )}
+        <div className="concert-sync-meta">
+          <span>
+            {t("Đồng bộ sự kiện", "Event synced")}:{" "}
+            {dateTime(item.lastSyncedAt, locale)}
+          </span>
+          <span>
+            {t("Quan sát nguồn gần nhất", "Latest source observation")}:{" "}
+            {dateTime(latestObservation, locale)} · {e.evidence.length}{" "}
+            {t("nguồn", "sources")}
+          </span>
+        </div>
+        <details className="trace">
+          <summary>
+            {t(
+              "Xem nguồn và thời điểm quan sát",
+              "View sources and observation times",
+            )}
+          </summary>
+          <Sources evidence={e.evidence} />
+        </details>
+        <Link
+          className="button primary concert-detail-link"
+          href={"/events/" + encodeURIComponent(e.id)}
+        >
+          {t("Xem vé & nguồn chính thức", "Tickets & official sources")}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
+  const { t, locale } = useI18n();
+  const groups = new Map<string, AgendaEntry[]>();
+  for (const entry of concertAgenda(items)) {
+    const key = entry.at ? vietnamDay(entry.at) : "unknown";
+    const group = groups.get(key) ?? [];
+    group.push(entry);
+    groups.set(key, group);
+  }
+  return (
+    <div className="concert-agenda">
+      <p className="muted">
+        {t(
+          "Lịch theo giờ Việt Nam · Các mốc trên trang kết quả hiện tại.",
+          "Vietnam time · Dates from the current result page.",
+        )}
+      </p>
+      {[...groups].map(([day, entries]) => (
+        <section key={day} className="concert-agenda-day">
+          <h2>
+            {day === "unknown"
+              ? t("Chưa rõ ngày", "Unknown dates")
+              : new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", {
+                  dateStyle: "full",
+                  timeZone: "Asia/Ho_Chi_Minh",
+                }).format(new Date(day + "T00:00:00+07:00"))}
+          </h2>
+          <div className="concert-agenda-rows">
+            {entries.map(({ item, kind, at }) => (
+              <article
+                key={item.event.id + ":" + kind}
+                className="concert-agenda-row"
+              >
+                <div className="concert-agenda-time">
+                  <span
+                    className={
+                      "status-badge " +
+                      (kind === "sale" ? "concert-sale-badge" : "")
+                    }
+                  >
+                    {kind === "sale"
+                      ? t("Mở bán", "Sale launch")
+                      : t("Biểu diễn", "Performance")}
+                  </span>
+                  <strong>
+                    {at ? dateTime(at, locale) : t("Chưa rõ", "Unknown")}
+                  </strong>
+                  <Countdown at={at} now={now} />
+                </div>
+                <div className="concert-agenda-event">
+                  <h3>
+                    <Link href={"/events/" + encodeURIComponent(item.event.id)}>
+                      {item.event.title}
+                    </Link>
+                  </h3>
+                  <p>
+                    {item.artistNames?.length
+                      ? item.artistNames.join(" · ")
+                      : t("Nghệ sĩ chưa xác nhận", "Artist not confirmed")}
+                  </p>
+                  <small>
+                    {item.event.city ?? t("Thành phố chưa rõ", "City unknown")}{" "}
+                    · {t("Đồng bộ", "Synced")}:{" "}
+                    {dateTime(item.lastSyncedAt, locale)}
+                  </small>
+                </div>
+                <Link
+                  className="button secondary small"
+                  href={"/events/" + encodeURIComponent(item.event.id)}
+                >
+                  {t("Chi tiết vé", "Ticket details")}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
+  const { t, locale } = useI18n(),
+    now = useConcertClock();
+  const [draft, setDraft] = useState<ConcertFilters>(emptyFilters);
+  const [request, setRequest] = useState<RequestState>({
+    filters: emptyFilters,
+    cursors: [null],
+    revision: 0,
+  });
+  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [validation, setValidation] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest(
+      concertPath(request.filters, request.cursors.at(-1) ?? null),
+      isConcertPage,
+      { signal: controller.signal },
+    )
+      .then((data) => {
+        if (!controller.signal.aborted) setState({ kind: "success", data });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setState({ kind: "error", error });
+      });
+    return () => controller.abort();
+  }, [request]);
+  function load(next: RequestState) {
+    setState({ kind: "loading" });
+    setRequest(next);
+  }
+  function apply(e: FormEvent) {
+    e.preventDefault();
+    if (draft.from && draft.to && draft.from > draft.to) {
+      setValidation(
+        t(
+          "Ngày kết thúc phải từ ngày bắt đầu trở đi.",
+          "End date must be on or after start date.",
+        ),
+      );
+      return;
+    }
+    setValidation("");
+    load({ filters: draft, cursors: [null], revision: request.revision + 1 });
+  }
+  function refresh() {
+    load({ ...request, revision: request.revision + 1 });
+  }
+  const data = state.kind === "success" ? state.data : null;
+  const cursorLoop =
+    data?.nextCursor != null && request.cursors.includes(data.nextCursor);
+  return (
+    <>
+      <section className="concert-hero">
+        <div className="concert-hero-copy">
+          <p className="concert-kicker">
+            <Music2 size={17} aria-hidden="true" /> EVENTLINK ·{" "}
+            {t("Âm nhạc Việt Nam", "Vietnam live music")}
+          </p>
+          <h1>
+            {mode === "hub"
+              ? t("Concert Hub", "Concert Hub")
+              : t("Lịch concert", "Concert calendar")}
+          </h1>
+          <p>
+            {mode === "hub"
+              ? t(
+                  "Tìm nghệ sĩ, lịch diễn và thông tin vé từ danh mục đã đồng bộ. Không cần hỏi AI để bắt đầu.",
+                  "Find artists, show dates and ticket information from the synchronized catalog. No AI chat needed.",
+                )
+              : t(
+                  "Theo dõi lịch biểu diễn và mốc mở bán đã biết. Xem thời gian tại Việt Nam và nguồn trước khi đăng ký.",
+                  "Browse known performance and sale dates. Check Vietnam times and sources before booking.",
+                )}
+          </p>
+          <nav
+            className="concert-view-nav"
+            aria-label={t("Chế độ khám phá concert", "Concert discovery views")}
+          >
+            <Link
+              aria-current={mode === "hub" ? "page" : undefined}
+              href="/concerts"
+            >
+              <ListMusic size={18} aria-hidden="true" />
+              {t("Khám phá", "Discover")}
+            </Link>
+            <Link
+              aria-current={mode === "calendar" ? "page" : undefined}
+              href="/concerts/calendar"
+            >
+              <CalendarDays size={18} aria-hidden="true" />
+              {t("Lịch concert", "Calendar")}
+            </Link>
+          </nav>
+        </div>
+        <div className="concert-hero-status">
+          <Clock3 size={23} aria-hidden="true" />
+          <span>
+            {t(
+              "Lần đồng bộ thành công gần nhất",
+              "Last successful catalog sync",
+            )}
+          </span>
+          <strong>
+            {data
+              ? dateTime(data.lastSuccessfulSyncAt, locale)
+              : t("Chưa rõ", "Unknown")}
+          </strong>
+          <small>
+            {t(
+              "Đồng bộ không phải kiểm tra tồn vé trực tiếp.",
+              "Sync is not a live inventory check.",
+            )}
+          </small>
+        </div>
+      </section>
+      <form className="panel concert-filters" onSubmit={apply}>
+        <label className="field concert-keyword">
+          {t("Nghệ sĩ hoặc tên concert", "Artist or concert title")}
+          <input
+            value={draft.keyword}
+            maxLength={160}
+            placeholder={t(
+              "Nhập tên nghệ sĩ hoặc concert",
+              "Search artist or title",
+            )}
+            onChange={(e) => setDraft({ ...draft, keyword: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          {t("Thành phố", "City")}
+          <input
+            value={draft.city}
+            maxLength={100}
+            placeholder={t("Tất cả thành phố", "All cities")}
+            onChange={(e) => setDraft({ ...draft, city: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          {t("Từ ngày", "From date")}
+          <input
+            type="date"
+            value={draft.from}
+            onChange={(e) => setDraft({ ...draft, from: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          {t("Đến ngày", "To date")}
+          <input
+            type="date"
+            value={draft.to}
+            onChange={(e) => setDraft({ ...draft, to: e.target.value })}
+          />
+        </label>
+        <button className="button primary" type="submit">
+          <Search size={18} aria-hidden="true" />
+          {t("Lọc concert", "Filter concerts")}
+        </button>
+        <button
+          className="text-button concert-clear"
+          type="button"
+          onClick={() => {
+            setDraft(emptyFilters);
+            setValidation("");
+            load({
+              filters: emptyFilters,
+              cursors: [null],
+              revision: request.revision + 1,
+            });
+          }}
+        >
+          {t("Xóa bộ lọc", "Clear filters")}
+        </button>
+        {validation && (
+          <p className="form-error" role="alert">
+            {validation}
+          </p>
+        )}
+      </form>
+      <section
+        className="concert-results"
+        aria-label={t("Kết quả concert", "Concert results")}
+      >
+        <div className="section-heading">
+          <div>
+            <h2>
+              {mode === "hub"
+                ? t("Concert sắp tới", "Upcoming concerts")
+                : t("Lịch theo ngày", "Schedule by date")}
+            </h2>
+            <p role="status">
+              {data
+                ? data.items.length +
+                  " " +
+                  t("sự kiện trên trang ", "events on page ") +
+                  request.cursors.length
+                : t("Đọc từ danh mục máy chủ", "Read from server catalog")}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="button secondary small"
+            disabled={state.kind === "loading"}
+            onClick={refresh}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {t("Làm mới", "Refresh")}
+          </button>
+        </div>
+        {state.kind === "loading" ? (
+          <div className="panel">
+            <Busy
+              label={t(
+                "Đang tải danh mục concert…",
+                "Loading concert catalog…",
+              )}
+            />
+          </div>
+        ) : state.kind === "error" ? (
+          <ErrorNotice error={state.error} onRetry={refresh} />
+        ) : data && data.items.length === 0 ? (
+          <div className="panel">
+            <Empty
+              title={t("Không có concert phù hợp", "No matching concerts")}
+              description={t(
+                "Danh mục không có kết quả theo bộ lọc này. Thử đổi bộ lọc hoặc làm mới sau.",
+                "No catalog results match these filters. Change filters or refresh later.",
+              )}
+            />
+          </div>
+        ) : (
+          data &&
+          (mode === "hub" ? (
+            <div className="concert-grid">
+              {data.items.map((item) => (
+                <ConcertCard key={item.event.id} item={item} now={now} />
+              ))}
+            </div>
+          ) : (
+            <CalendarAgenda items={data.items} now={now} />
+          ))
+        )}
+        {data && (
+          <div className="concert-pagination">
+            <button
+              type="button"
+              className="button secondary"
+              disabled={request.cursors.length === 1}
+              onClick={() =>
+                load({ ...request, cursors: request.cursors.slice(0, -1) })
+              }
+            >
+              <ChevronLeft size={18} aria-hidden="true" />
+              {t("Trang trước", "Previous")}
+            </button>
+            <span>
+              {t("Trang", "Page")} {request.cursors.length}
+            </span>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={data.nextCursor === null || cursorLoop}
+              onClick={() => {
+                if (data.nextCursor !== null && !cursorLoop)
+                  load({
+                    ...request,
+                    cursors: [...request.cursors, data.nextCursor],
+                  });
+              }}
+            >
+              {t("Trang tiếp", "Next")}
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {cursorLoop && (
+          <p className="notice caution" role="status">
+            {t(
+              "Máy chủ trả về con trỏ đã sử dụng. Hãy làm mới danh mục.",
+              "The server returned a repeated cursor. Refresh the catalog.",
+            )}
+          </p>
+        )}
+      </section>
+    </>
+  );
+}

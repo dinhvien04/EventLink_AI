@@ -5,7 +5,7 @@ import type { WorkspaceDb, Statement, QueryResult } from "../../src/server/db/cl
 export class SqliteWorkspace implements WorkspaceDb {
  readonly sqlite=new DatabaseSync(":memory:",{enableForeignKeyConstraints:true});
  constructor(){
-  this.sqlite.exec(readFileSync(new URL("../../migrations/0001_workspace.sql",import.meta.url),"utf8"));
+  for (const migration of ["0001_workspace.sql","0002_concerts.sql"]) this.sqlite.exec(readFileSync(new URL("../../migrations/"+migration,import.meta.url),"utf8"));
  }
  private run<T>(s:Statement):QueryResult<T>{
   const result=this.sqlite.prepare(s.sql).all(...(s.params??[])) as T[];

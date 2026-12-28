@@ -129,10 +129,12 @@ export async function getCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()
  const [eventResult,offerResult,evidenceResult]=await db.batch([sql("SELECT * FROM workspace_events WHERE id=?",eventId),sql("SELECT * FROM workspace_offers WHERE event_id=? ORDER BY id LIMIT 20",eventId),
  sql("SELECT * FROM workspace_evidence WHERE event_id=? ORDER BY retrieved_at DESC LIMIT 100",eventId)]);
  const e=eventResult.rows[0] as EventRow|undefined;
- if(!e)return null;
- const evidence=(evidenceResult.rows as unknown as EvidenceRow[]).map(decodeEvidence);
+ return e?decodeCatalog(e,offerResult.rows as unknown as OfferRow[],evidenceResult.rows as unknown as EvidenceRow[],now):null;
+}
+function decodeCatalog(e:EventRow,offerRows:OfferRow[],evidenceRows:EvidenceRow[],now:string):CatalogEvent{
+ const evidence=evidenceRows.map(decodeEvidence);
  const evidenceMap=new Map(evidence.map(x=>[x.id,x]));
- const offers=(offerResult.rows as unknown as OfferRow[]).map(o=>{
+ const offers=offerRows.map(o=>{
    const evidenceIds=JSON.parse(o.evidence_ids_json) as string[];
    const trusted=fresh(o.checked_at,now,2*60_000)&&evidenceIds.some(key=>{const ev=evidenceMap.get(key);return ev&&authoritative(ev.sourceType)&&statusEvidenceMatches(o.status,ev.claim)&&fresh(ev.retrievedAt,now,2*60_000);});
    const priceSourceAvailable=fresh(o.checked_at,now)&&evidenceIds.some(key=>{const ev=evidenceMap.get(key);return ev&&authoritative(ev.sourceType)&&fresh(ev.retrievedAt,now)&&["ticket_offer","free_admission"].includes(ev.claim);});
@@ -147,6 +149,21 @@ export async function getCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()
  return {id:e.id,title:e.title,category:e.category,organizer:e.organizer,startsAt:e.starts_at,endsAt:e.ends_at,timezone:e.timezone,
  venue:e.venue,city:e.city,country:e.country,officialUrl:e.official_url,accessibility,
  offers,evidence};
+}
+/** One indexed bulk read for the bounded public concert listing (no N+1 network queries). */
+export async function getCatalogEvents(db:WorkspaceDb,ids:readonly string[],now=nowIso()):Promise<CatalogEvent[]>{
+ if(!ids.length)return [];
+ if(ids.length>40)throw new WorkspaceError("INVALID_INPUT","Too many catalog events.");
+ const placeholders=ids.map(()=>"?").join(",");
+ const [events,offers,evidence]=await db.batch([
+  sql("SELECT * FROM workspace_events WHERE id IN ("+placeholders+")",...ids),
+  sql("SELECT * FROM (SELECT o.*,row_number() OVER(PARTITION BY event_id ORDER BY id) AS n FROM workspace_offers o WHERE event_id IN ("+placeholders+")) ranked WHERE n<=20 ORDER BY event_id,id",...ids),
+  sql("SELECT * FROM (SELECT e.*,row_number() OVER(PARTITION BY event_id ORDER BY retrieved_at DESC,id) AS n FROM workspace_evidence e WHERE event_id IN ("+placeholders+")) ranked WHERE n<=100 ORDER BY event_id,retrieved_at DESC,id",...ids),
+ ]);
+ const byId=new Map((events.rows as unknown as EventRow[]).map(e=>[e.id,e]));
+ const offerRows=offers.rows as unknown as (OfferRow & {event_id:string})[];
+ const evidenceRows=evidence.rows as unknown as (EvidenceRow & {event_id:string})[];
+ return ids.flatMap(id=>{const e=byId.get(id);return e?[decodeCatalog(e,offerRows.filter(o=>o.event_id===id),evidenceRows.filter(o=>o.event_id===id),now)]:[];});
 }
 export async function requireCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()){
  const event=await getCatalogEvent(db,eventId,now);

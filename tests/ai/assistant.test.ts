@@ -45,7 +45,7 @@ test("only tool results reach public response, no invented model events, private
   const event = eventFixture();
   const executed: string[] = [];
   const tools = { definitions:["search_events","get_watchlist"].map(name=>({function:{name}})),
-    async execute(name:string){executed.push(name);return {events:[event],evidence:event.evidence,warnings:[]};}};
+    async execute(name:string){executed.push(name);return {events:[event],evidence:event.evidence,warnings:[],persistedEventIds:[event.id,"never-returned"]};}};
   let rounds = 0, reservations = 0;
   const model: Model = async (messages, definitions) => {
     assert.ok(!JSON.stringify(definitions).includes("get_watchlist"));
@@ -56,6 +56,7 @@ test("only tool results reach public response, no invented model events, private
   assert.deepEqual(executed,["search_events"]);
   assert.equal(reservations,2);
   assert.deepEqual(result.events,[event]);
+  assert.deepEqual(result.persistedEventIds,[event.id]);
   assert.equal(result.toolTrace[1].status,"skipped");
   assert.equal(result.evidence.length,1);
   assert.match(result.answer,/Tìm thấy 1/);
