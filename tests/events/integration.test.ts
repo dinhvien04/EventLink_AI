@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { SqliteWorkspace } from "../workspace/sqlite-adapter.ts";
 import { EventService } from "../../src/server/events/service.ts";
 import { createEventControllers } from "../../src/server/events/controller.ts";
 import {
@@ -141,9 +142,15 @@ test("verify unknown source and mismatched event/offer; never requests unreviewe
     "UNKNOWN",
   );
 });
-test("API contract status, envelope, no-provider failure, strict input validation", async () => {
+test("API contract status, envelope, no-provider failure, strict input validation", async (t) => {
+  const db = new SqliteWorkspace();
+  t.after(() => db.close());
   const f = fixtureService(),
-    api = createEventControllers(f.service);
+    api = createEventControllers({
+      service: f.service,
+      db: () => db,
+      clock: () => FIXTURE_TIME,
+    });
   const request = (body: unknown) =>
     new Request("https://fixture.example.org/api/events/search", {
       method: "POST",
@@ -165,7 +172,11 @@ test("API contract status, envelope, no-provider failure, strict input validatio
     assert.equal(bad.status, 400);
     assert.equal((await bad.json()).error.code, "BAD_REQUEST");
   }
-  const empty = createEventControllers(new EventService({ providers: [] }));
+  const empty = createEventControllers({
+    service: new EventService({ providers: [] }),
+    db: () => db,
+    clock: () => FIXTURE_TIME,
+  });
   const failure = await empty.search(request({ locale: "vi" }));
   assert.equal(failure.status, 503);
   assert.equal((await failure.json()).error.code, "SERVICE_UNAVAILABLE");

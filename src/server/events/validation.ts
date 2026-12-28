@@ -123,6 +123,12 @@ export function parseSearch(value: unknown): SearchEventsRequest {
     accessibilityPreferences,
   };
 }
+/** B's deterministic public event IDs; reject malformed route segments before DB access. */
+export function parseEventId(value: unknown): string {
+  if (typeof value !== "string" || !/^event_[a-f0-9]{24}$/.test(value))
+    throw new InputError("Invalid event identifier.");
+  return value;
+}
 export function parseVerify(value: unknown): VerifyTicketRequest {
   const v = object(value, ["eventId", "officialUrl", "offerId"]);
   const eventId = optionalString(v.eventId, 80, "eventId"),

@@ -1,10 +1,26 @@
 import type { ApiResponse, ApiErrorCode } from "../../contracts/eventlink.ts";
 import { RetrievalError } from "../search/types.ts";
+import { getCatalogEvent } from "../db/catalog.ts";
+import {
+  getWorkspaceDb,
+  WorkspaceError,
+  type WorkspaceDb,
+  type Statement,
+} from "../db/client.ts";
+import { createWorkspaceEventGateway } from "../db/event-gateway.ts";
 import { eventService, type EventService } from "./service.ts";
-import { InputError } from "./validation.ts";
+import {
+  InputError,
+  parseSearch,
+  parseVerify,
+  parseEventId,
+} from "./validation.ts";
+import { publicCatalogEvent } from "./catalog-view.ts";
 const MAX_BODY = 16_384;
 async function requestJson(req: Request): Promise<unknown> {
-  if (!/^application\/json\b/i.test(req.headers.get("content-type") ?? ""))
+  if (
+    !/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") ?? "")
+  )
     throw new InputError("Expected application/json.");
   if (Number(req.headers.get("content-length")) > MAX_BODY)
     throw new InputError("Request is too large.");
@@ -38,7 +54,12 @@ function response<T>(data: ApiResponse<T>, status = 200): Response {
     headers: {
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
-      ...(status === 429 ? { "Retry-After": "60" } : {}),
+      ...(status === 429
+        ? {
+            "Retry-After":
+              !data.ok && data.error.code === "QUOTA_EXCEEDED" ? "3600" : "60",
+          }
+        : {}),
     },
   });
 }
@@ -50,6 +71,24 @@ function failure(err: unknown): Response {
     status = 400;
     code = "BAD_REQUEST";
     message = err.message;
+  } else if (err instanceof WorkspaceError) {
+    if (err.code === "QUOTA_EXCEEDED" || err.status === 429) {
+      status = 429;
+      code = err.code === "RATE_LIMITED" ? "RATE_LIMITED" : "QUOTA_EXCEEDED";
+      message = "Event retrieval budget reached.";
+    } else if (err.code === "WORKSPACE_UNAVAILABLE" || err.status >= 500) {
+      status = 503;
+      code = "SERVICE_UNAVAILABLE";
+      message = "Persistent event storage is temporarily unavailable.";
+    } else if (err.status === 404) {
+      status = 404;
+      code = "NOT_FOUND";
+      message = "Event or requested offer is not in the catalog.";
+    } else if (err.status === 400) {
+      status = 400;
+      code = "BAD_REQUEST";
+      message = "Invalid event or source reference.";
+    }
   } else if (err instanceof RetrievalError) {
     switch (err.code) {
       case "RATE_LIMIT":
@@ -81,11 +120,57 @@ function failure(err: unknown): Response {
   }
   return response({ ok: false, error: { code, message } }, status);
 }
-export function createEventControllers(service: EventService = eventService) {
+interface EventControllerOptions {
+  db?: () => WorkspaceDb;
+  service?: EventService;
+  clock?: () => string;
+}
+const storageUnavailable = () =>
+  new WorkspaceError(
+    "WORKSPACE_UNAVAILABLE",
+    "Persistent event storage is temporarily unavailable.",
+    503,
+  );
+/** C adapters may throw raw connection/SQL errors. Normalize at the DB boundary
+ * (never surface connection details). Gateway still owns partial-write semantics.
+ */
+function requestDb(getDb: () => WorkspaceDb): WorkspaceDb {
+  let db: WorkspaceDb;
+  try {
+    db = getDb();
+  } catch (error) {
+    throw error instanceof WorkspaceError ? error : storageUnavailable();
+  }
+  return {
+    dialect: db.dialect,
+    async query<T>(statement: Statement) {
+      try {
+        return await db.query<T>(statement);
+      } catch (error) {
+        throw error instanceof WorkspaceError ? error : storageUnavailable();
+      }
+    },
+    async batch(statements: Statement[]) {
+      try {
+        return await db.batch(statements);
+      } catch (error) {
+        throw error instanceof WorkspaceError ? error : storageUnavailable();
+      }
+    },
+  };
+}
+export function createEventControllers(options: EventControllerOptions = {}) {
+  const getDb = options.db ?? getWorkspaceDb;
+  const service = options.service ?? eventService;
+  const clock = options.clock ?? (() => new Date().toISOString());
+  // Lazy, per-request shared quota + persistence boundary. No direct fallback.
+  const gateway = () =>
+    createWorkspaceEventGateway(requestDb(getDb), service, clock);
   return {
     async search(req: Request): Promise<Response> {
       try {
-        const data = await service.searchEvents(await requestJson(req));
+        const input = parseSearch(await requestJson(req));
+        const data = await gateway().searchEvents(input);
         if (
           !data.events.length &&
           (data.warnings.includes("SEARCH_UNAVAILABLE") ||
@@ -96,6 +181,7 @@ export function createEventControllers(service: EventService = eventService) {
           );
           return failure(new RetrievalError(quota ? "QUOTA" : "UNAVAILABLE"));
         }
+        // Keep persistedEventIds and CATALOG_PERSISTENCE_INCOMPLETE, even on partial saves.
         return response({ ok: true, data });
       } catch (e) {
         return failure(e);
@@ -103,9 +189,25 @@ export function createEventControllers(service: EventService = eventService) {
     },
     async verify(req: Request): Promise<Response> {
       try {
+        const input = parseVerify(await requestJson(req));
         return response({
           ok: true,
-          data: await service.verifyTicketAvailability(await requestJson(req)),
+          data: await gateway().verifyTicketAvailability(input),
+        });
+      } catch (e) {
+        return failure(e);
+      }
+    },
+    async detail(value: unknown): Promise<Response> {
+      try {
+        const eventId = parseEventId(value);
+        const now = clock();
+        const event = await getCatalogEvent(requestDb(getDb), eventId, now);
+        if (!event)
+          throw new WorkspaceError("EVENT_NOT_FOUND", "Event not found.", 404);
+        return response({
+          ok: true,
+          data: { event: publicCatalogEvent(event, now) },
         });
       } catch (e) {
         return failure(e);
