@@ -16,7 +16,7 @@ function concert(c:string,at=T0,price=50000):CollectedConcert{
  e.category="concert";e.officialUrl=url;e.title="SYNTHETIC CONCERT "+c;
  e.evidence=e.evidence.map(v=>({...v,url}));
  e.evidence.push({...e.evidence[0],id:"artist-"+c,claim:"artist_names",excerpt:"Synthetic Artist"});
- e.evidence.push({...e.evidence[0],id:"sale-"+c,claim:"ticket_sale_start",excerpt:tick(24)});
+ e.evidence.push({...e.evidence[0],id:"sale-"+c,claim:"ticket_sale_start",excerpt:"Offer.availabilityStarts="+tick(24)});
  e.offers=e.offers.map(o=>({...o,id:offer,bookingUrl:url,evidenceIds:o.evidenceIds}));
  return {event:e,artistNames:["Synthetic Artist"],onSaleAt:tick(24),observedAt:at};
 }
@@ -96,7 +96,73 @@ test("real collector adapter and catalog persistence share stable event and offe
  assert.equal(result.status,"success");assert.equal(result.saved,1);
  const page=await listConcerts(db,req(),FIXTURE_TIME);
  assert.equal(page.items.length,1);assert.deepEqual(page.items[0].artistNames,["Synthetic Artist"]);
+ assert.equal(page.items[0].onSaleAt,"2026-12-27T05:00:00.000Z");
+ assert.ok(page.items[0].event.evidence.some(e=>e.claim==="ticket_sale_start"&&e.excerpt==="Offer.availabilityStarts=2026-12-27T05:00:00.000Z"));
  const e=page.items[0].event;
  const history=await concertHistory(db,req("?offerId="+e.offers[0].id),e.id,FIXTURE_TIME);
  assert.equal(history.observations[0].priceMin,100000);
+});
+
+test("sync and public catalog require the same unambiguous canonical sale instant in source evidence",async t=>{
+ const db=new SqliteWorkspace();t.after(()=>db.close());
+ const env=process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;
+ process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS="organizer.fixture.example.org";
+ t.after(()=>{if(env===undefined)delete process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;else process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS=env;});
+ await db.query(sql("INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,?,1,?)","source",url,"event",T0));
+ const good=concert("a"), mismatch=concert("b"), missing=concert("c"), conflict=concert("d"), malformed=concert("e"), unreviewed=concert("f"), stale=concert("0");
+ mismatch.onSaleAt=tick(25);
+ missing.event.evidence.find(e=>e.claim==="ticket_sale_start")!.excerpt=null;
+ conflict.event.evidence.push({...conflict.event.evidence.find(e=>e.claim==="ticket_sale_start")!,id:"other-sale",excerpt:"Offer.availabilityStarts="+tick(25)});
+ malformed.onSaleAt="2026-02-30T12:00:00.000Z";
+ unreviewed.event.evidence.find(e=>e.claim==="ticket_sale_start")!.url="https://unreviewed.example.org/event";
+ stale.event.evidence.find(e=>e.claim==="ticket_sale_start")!.retrievedAt=tick(-3);
+ const items=[good,mismatch,missing,conflict,malformed,unreviewed,stale];
+ const report=await runConcertSync(db,async()=>({sourceId:"source",items,warnings:[],complete:true}),{now:()=>T0});
+ assert.equal(report.saved,items.length,"an invalid optional sale time must not lose the concert");
+ assert.equal(report.status,"partial");assert.ok(report.warnings.includes("SALE_EVIDENCE_INCOMPLETE"));
+ const result=await listConcerts(db,req(),T0);
+ assert.equal(result.items.length,items.length);
+ assert.equal(result.lastSuccessfulSyncAt,null,"partial source run is not a successful sync");
+ for(const item of result.items){
+  assert.equal(item.onSaleAt,item.event.id===good.event.id?tick(24):null,item.event.id);
+  assert.equal(item.event.evidence.some(e=>e.claim==="ticket_sale_start"),item.event.id===good.event.id);
+ }
+ // Checking the persisted boundary as well as API output protects all readers.
+ const rows=(await db.query<{event_id:string;on_sale_at:string|null}>(sql("SELECT event_id,on_sale_at FROM workspace_concert_meta"))).rows;
+ assert.equal(rows.length,items.length);
+ for(const row of rows)assert.equal(row.on_sale_at,row.event_id===good.event.id?tick(24):null);
+ // A legacy/inconsistent stored timestamp cannot be surfaced by an API read.
+ await db.query(sql("UPDATE workspace_concert_meta SET on_sale_at=? WHERE event_id=?",tick(26),good.event.id));
+ const legacy=(await listConcerts(db,req("?keyword=SYNTHETIC%20CONCERT%20a"),T0)).items[0];
+ assert.equal(legacy.onSaleAt,null);
+ assert.equal(legacy.event.evidence.some(e=>e.claim==="ticket_sale_start"),false);
+});
+
+test("public sale projection uses the matching latest metadata snapshot, not older sale evidence",async t=>{
+ const db=new SqliteWorkspace();t.after(()=>db.close());
+ const env=process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;
+ process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS="organizer.fixture.example.org";
+ t.after(()=>{if(env===undefined)delete process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;else process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS=env;});
+ await db.query(sql("INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,?,1,?)","source",url,"event",T0));
+ let clock=T0;
+ const collect=async()=>{
+  const item=concert("a",clock);
+  if(clock!==T0){
+   item.onSaleAt=tick(25);
+   const proof=item.event.evidence.find(e=>e.claim==="ticket_sale_start")!;
+   proof.id="sale-new";proof.excerpt="Offer.availabilityStarts="+tick(25);
+  }
+  return {sourceId:"source",items:[item],warnings:[],complete:true};
+ };
+ await runConcertSync(db,collect,{now:()=>clock});
+ clock=tick(6);
+ await runConcertSync(db,collect,{now:()=>clock});
+ const item=(await listConcerts(db,req(),clock)).items[0];
+ assert.equal(item.onSaleAt,tick(25));
+ assert.deepEqual(item.event.evidence.filter(e=>e.claim==="ticket_sale_start").map(e=>e.excerpt),["Offer.availabilityStarts="+tick(25)]);
+ // Metadata alone is not sufficient if the source proof is no longer public.
+ await db.query(sql("UPDATE workspace_evidence SET excerpt=? WHERE event_id=? AND id=?","Offer.availabilityStarts="+tick(26),item.event.id,"sale-new"));
+ const invalid=(await listConcerts(db,req(),clock)).items[0];
+ assert.equal(invalid.onSaleAt,null);
+ assert.equal(invalid.event.evidence.some(e=>e.claim==="ticket_sale_start"),false);
 });

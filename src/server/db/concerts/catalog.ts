@@ -7,6 +7,7 @@ import { canonicalUrl } from "../../search/url.ts";
 import { authoritative } from "../catalog.ts";
 import { failure, success } from "../session.ts";
 import { instant, minorToMoney, nowIso } from "../validation.ts";
+import { sameSaleProof, verifiedSaleStart } from "./sale-evidence.ts";
 
 const invalid=()=>new WorkspaceError("BAD_REQUEST","Invalid concert catalog query.",400);
 const eventId=(v:unknown):v is string=>typeof v==="string"&&/^event_[0-9a-f]{24}$/.test(v);
@@ -40,12 +41,13 @@ function parseCursor(raw:string):Cursor{
 }
 function encodeCursor(c:Cursor){return Buffer.from(JSON.stringify(c)).toString("base64url");}
 type CatalogRow={id:string;starts_at:string|null;artist_names_json:string|null;on_sale_at:string|null;last_synced_at:string|null;evidence_json:string|null};
-function parsedEvidence(value:string|null,now:string):Evidence[]{
+function parsedEvidence(value:string|null,now:string,strict=false):Evidence[]{
  if(!value)return [];
  try{
   const list=JSON.parse(value) as Evidence[];
   if(!Array.isArray(list))return [];
-  return list.filter(e=>!!e&&typeof e.id==="string"&&typeof e.title==="string"&&typeof e.claim==="string"&&authoritative(e.sourceType)&&typeof e.retrievedAt==="string"&&Number.isFinite(Date.parse(e.retrievedAt))&&Date.parse(e.retrievedAt)<=Date.parse(now)&&typeof e.url==="string"&&canonicalUrl(e.url)?.startsWith("https://")).slice(0,12).map(e=>({id:e.id,title:e.title,url:e.url,sourceType:e.sourceType,claim:e.claim,retrievedAt:e.retrievedAt,excerpt:e.excerpt??null,limitations:e.limitations??null}));
+  const valid=list.filter(e=>!!e&&typeof e.id==="string"&&typeof e.title==="string"&&typeof e.claim==="string"&&authoritative(e.sourceType)&&typeof e.retrievedAt==="string"&&Number.isFinite(Date.parse(e.retrievedAt))&&Date.parse(e.retrievedAt)<=Date.parse(now)&&typeof e.url==="string"&&canonicalUrl(e.url)?.startsWith("https://")).slice(0,12).map(e=>({id:e.id,title:e.title,url:e.url,sourceType:e.sourceType,claim:e.claim,retrievedAt:e.retrievedAt,excerpt:e.excerpt??null,limitations:e.limitations??null}));
+  return strict&&valid.length!==list.length?[]:valid;
  }catch{return [];}
 }
 export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Promise<ConcertCatalogResponse>{
@@ -74,13 +76,21 @@ export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Prom
  const byId=new Map(catalog.map(e=>[e.id,e]));
  const items:ConcertItem[]=selected.flatMap(row=>{
   const event=byId.get(row.id);if(!event)return [];
-  const evidence=parsedEvidence(row.evidence_json,now);
+  const evidence=parsedEvidence(row.evidence_json,now,true);
   const names:unknown=JSON.parse(row.artist_names_json??"[]");
   const artistNames=evidence.some(e=>e.claim==="artist_names")&&Array.isArray(names)?names.filter((x):x is string=>typeof x==="string").slice(0,20):[];
   const projected=publicCatalogEvent(event,now),trust=configuredTrust();
-  projected.offers=projected.offers.map(o=>({...o,bookingUrl:o.bookingUrl&&trusted(trust.sourceType(o.bookingUrl))&&o.evidenceIds.some(id=>projected.evidence.some(e=>e.id===id&&authoritative(e.sourceType)))?o.bookingUrl:null}));
+  const sale=verifiedSaleStart(row.on_sale_at,evidence,row.last_synced_at);
+  // Only the reviewed matching metadata snapshot can support a reminder.
+  // Older stored claims remain in the database but are not current sale evidence.
+  const currentSale=sale&&sale.proof.every(p=>projected.evidence.some(e=>sameSaleProof(p,e)))?sale:null;
+  projected.evidence=projected.evidence.filter(e=>e.claim!=="ticket_sale_start"||
+   currentSale?.proof.some(p=>sameSaleProof(p,e)));
+  const retainedIds=new Set(projected.evidence.map(e=>e.id));
+  projected.offers=projected.offers.map(o=>({...o,evidenceIds:o.evidenceIds.filter(id=>retainedIds.has(id)),
+   bookingUrl:o.bookingUrl&&trusted(trust.sourceType(o.bookingUrl))&&o.evidenceIds.some(id=>projected.evidence.some(e=>e.id===id&&authoritative(e.sourceType)))?o.bookingUrl:null}));
   if(projected.officialUrl&&!trusted(trust.sourceType(projected.officialUrl)))projected.officialUrl=null;
-  return [{event:projected,artistNames,onSaleAt:evidence.some(e=>e.claim==="ticket_sale_start")?row.on_sale_at:null,lastSyncedAt:row.last_synced_at}];
+  return [{event:projected,artistNames,onSaleAt:currentSale?.at??null,lastSyncedAt:row.last_synced_at}];
  });
  const last=selected.at(-1);
  const sync=await one<{last_success_at:string|null}>(db,"SELECT MAX(last_success_at) AS last_success_at FROM workspace_concert_sources");
