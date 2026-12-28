@@ -29,13 +29,14 @@ export class SearchService {
     minimum = 3,
     quota?: SequentialSearchQuota,
     concurrency = 1,
-  ): Promise<{ warnings: string[]; attempted: number; accepted: number; hits: SearchHit[] }> {
+  ): Promise<{ warnings: string[]; attempted: number; accepted: number; hits: SearchHit[]; retryAfterMs?: number }> {
     const warnings: string[] = [];
     const seen = new Set<string>();
     const discoveryHits: SearchHit[] = [];
     let accepted = 0;
     let attempted = 0;
     let succeeded = 0;
+    let retryAfterMs: number | undefined;
     if (!this.providers.length)
       return {
         warnings: ["NO_SEARCH_PROVIDER_CONFIGURED"],
@@ -89,8 +90,10 @@ export class SearchService {
             err instanceof RetrievalError
               ? err
               : new RetrievalError("UNAVAILABLE");
-          if (e.code === "RATE_LIMIT" && e.retryAfterMs !== undefined)
+          if (e.code === "RATE_LIMIT" && e.retryAfterMs !== undefined) {
+            retryAfterMs = Math.max(retryAfterMs ?? 0, e.retryAfterMs);
             this.gate.backoff(provider.name, e.retryAfterMs);
+          }
           else if (e.code === "QUOTA" && !quota) this.gate.backoff(provider.name, 60_000);
           warnings.push(`${provider.name.toUpperCase()}_${e.code}`);
           if (quota && preferred) {
@@ -126,6 +129,6 @@ export class SearchService {
     if (!succeeded) warnings.push("SEARCH_UNAVAILABLE");
     else if (!accepted) warnings.push("NO_VERIFIABLE_EVENT_FOUND");
     if (budget.signal.aborted) warnings.push("REQUEST_TIMEOUT");
-    return { warnings: [...new Set(warnings)], attempted, accepted, hits: discoveryHits };
+    return { warnings: [...new Set(warnings)], attempted, accepted, hits: discoveryHits, ...(retryAfterMs!==undefined?{retryAfterMs}:{}) };
   }
 }

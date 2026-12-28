@@ -133,3 +133,41 @@ test("terminal Exa authentication failure after primary cap maps to service outa
  assert.equal(body.error.code,"SERVICE_UNAVAILABLE");
  assert.ok(!JSON.stringify(body).includes("AUTHENTICATION"));
 });
+
+test("automatic reservations share global/provider caps and stop atomically at 600 without blocking manual search",async t=>{
+ const {createSequentialSearchQuota,AUTO_DISCOVERY_BUCKET}=await import("../../src/server/db/search-quota.ts");
+ const db=new SqliteWorkspace();t.after(()=>db.close());
+ await reserveQuota(db,AUTO_DISCOVERY_BUCKET,600,month,599);
+ const automatic=createSequentialSearchQuota(db,configuredLimits({}),()=>at,"automatic");
+ const interactive=createSequentialSearchQuota(db,configuredLimits({}),()=>at);
+ const outcomes=await Promise.allSettled([automatic.reserve("tavily"),automatic.reserve("tavily"),automatic.reserve("tavily")]);
+ assert.equal(outcomes.filter(r=>r.status==="fulfilled").length,1);
+ assert.equal(await used(db,AUTO_DISCOVERY_BUCKET),600);
+ assert.equal(await used(db,"retrieval:provider-month"),1);
+ assert.equal(await used(db,"retrieval:provider-month:tavily"),1);
+ await assert.rejects(automatic.reserve("exa"),{code:"AUTO_DISCOVERY_QUOTA_EXCEEDED"});
+ assert.equal(await used(db,"retrieval:provider-month:exa"),0);
+ assert.equal((await interactive.reserve("tavily")).status,"reserved");
+ assert.equal(await used(db,"retrieval:provider-month"),2);
+ assert.equal(await used(db,AUTO_DISCOVERY_BUCKET),600);
+ await cleanExpiredWorkspace(db,at);
+ assert.equal(await used(db,AUTO_DISCOVERY_BUCKET),600);
+ const next=createSequentialSearchQuota(db,configuredLimits({}),()=>"2027-01-01T00:00:00.000Z","automatic");
+ assert.equal((await next.reserve("tavily")).status,"reserved");
+ assert.equal(await used(db,AUTO_DISCOVERY_BUCKET,"2027-01-01"),1);
+});
+
+test("automatic Exa uses the same caps only after verified Tavily exhaustion",async t=>{
+ const {createSequentialSearchQuota,AUTO_DISCOVERY_BUCKET}=await import("../../src/server/db/search-quota.ts");
+ const db=new SqliteWorkspace();t.after(()=>db.close());
+ const q=createSequentialSearchQuota(db,configuredLimits({}),()=>at,"automatic");
+ assert.equal((await q.reserve("exa")).status,"primary_not_exhausted");
+ assert.equal(await used(db,AUTO_DISCOVERY_BUCKET),0);
+ await reserveQuota(db,"retrieval:provider-month:tavily",1000,month,1000);
+ await reserveQuota(db,"retrieval:provider-month",3000,month,1000);
+ assert.equal((await q.reserve("tavily")).status,"exhausted");
+ assert.equal((await q.reserve("exa")).status,"reserved");
+ assert.equal(await used(db,AUTO_DISCOVERY_BUCKET),1);
+ assert.equal(await used(db,"retrieval:provider-month:exa"),1);
+ assert.equal(await used(db,"retrieval:provider-month"),1001);
+});
