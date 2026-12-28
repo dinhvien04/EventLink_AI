@@ -118,3 +118,27 @@ test("redirect targets are checked again before DNS and reject credential, priva
     "https://fixture.example.org/public/event",
   );
 });
+
+test("durable source URL binding blocks redirect substitution before DNS", async () => {
+  const canonical = "https://fixture.example.org/event";
+  const base = new URL(canonical);
+  // A tracking parameter does not change the canonical source.
+  assert.equal(
+    validatedRedirect(base, "/event?utm_source=tracking", canonical).href,
+    canonical + "?utm_source=tracking",
+  );
+  for (const target of ["/other-event", "https://different.example.org/event"])
+    assert.throws(() => validatedRedirect(base, target, canonical), {
+      message: "BLOCKED_SOURCE",
+    });
+  let resolved = 0;
+  const reader = createPageReader(async () => {
+    resolved++;
+    return ["127.0.0.1"];
+  });
+  await assert.rejects(
+    reader("https://different.example.org/event", new LimitGate(configuredLimits({})).start(), canonical),
+    { message: "BLOCKED_SOURCE" },
+  );
+  assert.equal(resolved, 0);
+});
