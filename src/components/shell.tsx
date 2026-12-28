@@ -1,0 +1,155 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Compass,
+  Sparkles,
+  Bookmark,
+  Wallet,
+  ChartNoAxesCombined,
+  Leaf,
+  Globe2,
+  Menu,
+  X,
+  Zap,
+  ArrowUpRight,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { useI18n } from "@/i18n/locale";
+
+export function Shell({ children }: { children: ReactNode }) {
+  const { locale, t, setLocale, lowData, toggleLowData } = useI18n();
+  const pathname = usePathname();
+  const [menu, setMenu] = useState(false);
+  const items = [
+    { href: "/", icon: Compass, label: t("Khám phá", "Discover") },
+    {
+      href: "/assistant",
+      icon: Sparkles,
+      label: t("Trợ lý AI", "AI Assistant"),
+    },
+    { href: "/watchlist", icon: Bookmark, label: t("Theo dõi", "Watchlist") },
+    { href: "/planner", icon: Wallet, label: t("Ngân sách", "Budget planner") },
+    {
+      href: "/impact",
+      icon: ChartNoAxesCombined,
+      label: t("Tác động", "Resource impact"),
+    },
+  ];
+  return (
+    <div className="app-frame">
+      <a className="skip-link" href="#main-content">
+        {t("Bỏ qua điều hướng", "Skip to content")}
+      </a>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link href="/" className="brand" aria-label="EventLink AI">
+            <span className="brand-mark">
+              <Leaf size={22} strokeWidth={2.5} aria-hidden="true" />
+            </span>
+            <span>
+              EventLink<span className="brand-ai"> AI</span>
+            </span>
+          </Link>
+          <nav
+            className="desktop-nav"
+            aria-label={t("Điều hướng chính", "Main navigation")}
+          >
+            {items.map(({ href, icon: Icon, label }) => (
+              <Link
+                key={href}
+                href={href}
+                className={
+                  pathname === href ||
+                  (href === "/" && pathname.startsWith("/events"))
+                    ? "nav-link active"
+                    : "nav-link"
+                }
+                aria-current={pathname === href ? "page" : undefined}
+              >
+                <Icon size={17} aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            ))}
+          </nav>
+          <div className="top-actions">
+            <button
+              type="button"
+              className="icon-action"
+              aria-pressed={lowData}
+              title={t("Chế độ tiết kiệm dữ liệu", "Data saver")}
+              onClick={toggleLowData}
+            >
+              <Zap size={17} aria-hidden="true" />
+              <span className="sr-only">
+                {t("Tiết kiệm dữ liệu", "Data saver")}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="language-button"
+              onClick={() => setLocale(locale === "vi" ? "en" : "vi")}
+              aria-label={t(
+                "VI — Chuyển sang tiếng Anh",
+                "EN — Switch to Vietnamese",
+              )}
+            >
+              <Globe2 size={17} aria-hidden="true" />{" "}
+              {locale === "vi" ? "VI" : "EN"}
+            </button>
+            <button
+              type="button"
+              className="menu-toggle icon-action"
+              onClick={() => setMenu(!menu)}
+              aria-expanded={menu}
+              aria-controls="mobile-nav"
+              aria-label={
+                menu ? t("Đóng menu", "Close menu") : t("Mở menu", "Open menu")
+              }
+            >
+              {menu ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+        {menu && (
+          <nav
+            id="mobile-nav"
+            className="mobile-nav"
+            aria-label={t("Điều hướng chính", "Main navigation")}
+          >
+            {items.map(({ href, icon: Icon, label }) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setMenu(false)}
+                aria-current={pathname === href ? "page" : undefined}
+              >
+                <Icon size={19} aria-hidden="true" />
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </header>
+      <main id="main-content" className="main-container" tabIndex={-1}>
+        {children}
+      </main>
+      <footer className="footer">
+        <div>
+          <Link href="/" className="footer-brand">
+            EventLink AI
+          </Link>
+          <span>
+            {t(
+              "Cơ hội dễ tiếp cận hơn, mỗi chuyến đi đáng giá hơn.",
+              "More accessible opportunities, every trip counts.",
+            )}
+          </span>
+        </div>
+        <Link href="/assistant">
+          {t("Hỏi AI", "Ask AI")} <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
+      </footer>
+    </div>
+  );
+}

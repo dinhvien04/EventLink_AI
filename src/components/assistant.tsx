@@ -1,0 +1,324 @@
+"use client";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import {
+  Sparkles,
+  Send,
+  ShieldCheck,
+  Search,
+  Wallet,
+  Accessibility,
+  CircleHelp,
+  ChevronRight,
+  Trash2,
+} from "lucide-react";
+import {
+  API_PATHS,
+  type AssistantResponse,
+  type ChatMessage,
+} from "@/contracts/eventlink";
+import { useI18n } from "@/i18n/locale";
+import { apiRequest, jsonBody } from "@/lib/api";
+import { cacheEvents } from "@/lib/event-cache";
+import { isAssistant } from "@/lib/validate";
+import {
+  Busy,
+  ErrorNotice,
+  EventCard,
+  PageHeading,
+  Sources,
+  Warnings,
+} from "./common";
+interface Turn {
+  question: string;
+  response: AssistantResponse;
+}
+export function Assistant() {
+  const { locale, t } = useI18n();
+  const [message, setMessage] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [pending, setPending] = useState(false);
+  const [pendingQuestion, setPendingQuestion] = useState("");
+  const [error, setError] = useState<unknown>(null);
+  const prompts = [
+    {
+      icon: Search,
+      label: t("Workshop miễn phí", "Free workshops"),
+      text: t(
+        "Tìm workshop công nghệ miễn phí tại Hà Nội trong tuần tới.",
+        "Find free technology workshops in Hanoi next week.",
+      ),
+    },
+    {
+      icon: Wallet,
+      label: t("Ngân sách 100k", "100k VND budget"),
+      text: t(
+        "Tìm hội chợ việc làm ở Hà Nội, tổng ngân sách gồm đi lại không quá 100.000 đồng.",
+        "Find career fairs in Hanoi with a total budget including transport under VND 100,000.",
+      ),
+    },
+    {
+      icon: Accessibility,
+      label: t("Tiếp cận xe lăn", "Wheelchair access"),
+      text: t(
+        "Tìm hoạt động cộng đồng ở Hà Nội có thông tin tiếp cận xe lăn được xác minh.",
+        "Find community events in Hanoi with sourced wheelchair accessibility information.",
+      ),
+    },
+  ];
+  async function send(text: string) {
+    const question = text.trim();
+    if (!question || pending) return;
+    setPending(true);
+    setPendingQuestion(question);
+    setMessage("");
+    setError(null);
+    const history: ChatMessage[] = turns
+      .flatMap((turn) => [
+        { role: "user" as const, content: turn.question },
+        { role: "assistant" as const, content: turn.response.answer },
+      ])
+      .slice(-12);
+    try {
+      const response = await apiRequest(
+        API_PATHS.assistant,
+        isAssistant,
+        jsonBody({ message: question, history, locale }),
+      );
+      cacheEvents(response.events);
+      setTurns((old) => [...old, { question, response }]);
+      setPendingQuestion("");
+    } catch (e) {
+      setError(e);
+      setMessage(question);
+    } finally {
+      setPending(false);
+    }
+  }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void send(message);
+  }
+  return (
+    <>
+      <PageHeading
+        label={t("Khám phá thông minh", "Intelligent discovery")}
+        title={t("Trợ lý AI", "AI Assistant")}
+        description={t(
+          "Hỏi về sự kiện, đăng ký, chi phí và khả năng tiếp cận. Câu trả lời cần có nguồn.",
+          "Ask about events, registration, costs and accessibility. Answers need evidence.",
+        )}
+        action={
+          <button
+            disabled={pending || turns.length === 0}
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              setTurns([]);
+              setError(null);
+              setPendingQuestion("");
+            }}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            {t("Xóa hội thoại", "Clear chat")}
+          </button>
+        }
+      />
+      <div className="assistant-grid">
+        <section
+          className="panel chat-panel"
+          aria-label={t("Hội thoại", "Conversation")}
+        >
+          <div className="chat-header">
+            <span className="chat-avatar">
+              <Sparkles size={22} aria-hidden="true" />
+            </span>
+            <div>
+              <strong>EventLink AI</strong>
+              <small>
+                {t(
+                  "Trợ lý tìm kiếm có nguồn",
+                  "Source-backed discovery assistant",
+                )}
+              </small>
+            </div>
+          </div>
+          <div className="chat-history" aria-live="polite">
+            {!turns.length && !pending && !error && (
+              <div className="chat-welcome">
+                <div className="welcome-mark">
+                  <Sparkles size={32} aria-hidden="true" />
+                </div>
+                <h2>
+                  {t(
+                    "Bạn đang tìm cơ hội gì?",
+                    "What opportunity are you looking for?",
+                  )}
+                </h2>
+                <p>
+                  {t(
+                    "Cho tao biết thành phố, thời gian, ngân sách và điều kiện tiếp cận của bạn.",
+                    "Tell me your city, dates, budget and access needs.",
+                  )}
+                </p>
+                <div className="prompt-grid">
+                  {prompts.map(({ icon: Icon, label, text }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="prompt-card"
+                      onClick={() => void send(text)}
+                    >
+                      <Icon size={19} aria-hidden="true" />
+                      <span>{label}</span>
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {turns.map(({ question, response }, index) => (
+              <div className="chat-turn" key={index}>
+                <div className="user-bubble">{question}</div>
+                <div className="assistant-bubble">
+                  <div className="message-author">
+                    <Sparkles size={17} aria-hidden="true" /> EventLink AI
+                  </div>
+                  <p className="answer-text">{response.answer}</p>
+                  <Warnings warnings={response.warnings} />
+                  {response.toolTrace.length > 0 && (
+                    <details className="trace">
+                      <summary>
+                        {t(
+                          "Các bước công cụ được báo cáo",
+                          "Reported tool steps",
+                        )}
+                      </summary>
+                      <ul>
+                        {response.toolTrace.map((step, i) => (
+                          <li key={i}>
+                            <strong>{step.name}</strong> · {step.status}
+                            {step.detail && <p>{step.detail}</p>}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  {response.events.length > 0 && (
+                    <div className="event-grid chat-events">
+                      {response.events.map((e) => (
+                        <EventCard key={e.id} event={e} />
+                      ))}
+                    </div>
+                  )}
+                  <Sources evidence={response.evidence} />
+                  {response.suggestedActions.length > 0 && (
+                    <div className="action-row">
+                      {response.suggestedActions.map((a, i) =>
+                        a.eventId &&
+                        ["view_event", "watch_event", "plan_trip"].includes(
+                          a.type,
+                        ) ? (
+                          <Link
+                            className="button secondary small"
+                            key={i}
+                            href={
+                              a.type === "plan_trip"
+                                ? "/planner?eventId=" +
+                                  encodeURIComponent(a.eventId)
+                                : "/events/" + encodeURIComponent(a.eventId)
+                            }
+                          >
+                            {a.label}
+                          </Link>
+                        ) : a.type === "search" ? (
+                          <button
+                            type="button"
+                            className="button secondary small"
+                            key={i}
+                            disabled={pending}
+                            onClick={() => void send(a.keyword ?? a.label)}
+                          >
+                            {a.label}
+                          </button>
+                        ) : null,
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {(pending || Boolean(error)) && pendingQuestion && (
+              <div className="user-bubble">{pendingQuestion}</div>
+            )}
+            {pending && (
+              <Busy
+                label={t(
+                  "Đang chờ phản hồi AI…",
+                  "Waiting for the AI response…",
+                )}
+              />
+            )}
+            {Boolean(error) && (
+              <ErrorNotice
+                error={error}
+                onRetry={() => void send(pendingQuestion)}
+              />
+            )}
+          </div>
+          <form className="chat-composer" onSubmit={submit}>
+            <label className="sr-only" htmlFor="message">
+              {t("Tin nhắn cho AI", "Message to AI")}
+            </label>
+            <textarea
+              id="message"
+              rows={2}
+              maxLength={3000}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={t(
+                "Ví dụ: Workshop miễn phí ở Hà Nội cuối tuần này…",
+                "Example: Free workshops in Hanoi this weekend…",
+              )}
+            />
+            <button
+              className="button primary send-button"
+              type="submit"
+              disabled={pending || !message.trim()}
+            >
+              <Send size={19} aria-hidden="true" />
+              <span>{t("Gửi", "Send")}</span>
+            </button>
+          </form>
+          <p className="chat-disclaimer">
+            {t(
+              "AI có thể thiếu dữ liệu. Xác minh nguồn trước khi ra quyết định.",
+              "AI may have incomplete data. Verify sources before making a decision.",
+            )}
+          </p>
+        </section>
+        <aside className="aside-stack">
+          <div className="panel">
+            <ShieldCheck className="accent-icon" size={29} aria-hidden="true" />
+            <h3>{t("Thông tin có căn cứ", "Evidence first")}</h3>
+            <p className="muted">
+              {t(
+                "Thông tin vé và khả năng tiếp cận được trình bày cùng nguồn, thời điểm kiểm tra hoặc trạng thái chưa xác minh.",
+                "Ticket and accessibility information includes sources, timestamps or an unverified state.",
+              )}
+            </p>
+          </div>
+          <div className="panel">
+            <CircleHelp className="accent-icon" size={26} aria-hidden="true" />
+            <h3>{t("Hỏi cụ thể hơn", "Ask a better question")}</h3>
+            <ul className="tips">
+              <li>{t("Thành phố và thời gian", "City and date range")}</li>
+              <li>{t("Ngân sách tối đa", "Maximum budget")}</li>
+              <li>{t("Nhu cầu tiếp cận", "Accessibility needs")}</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}

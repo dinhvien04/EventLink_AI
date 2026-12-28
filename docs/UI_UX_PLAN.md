@@ -1,4 +1,6 @@
-# EventLink AI — Frontend & UI/UX Plan
+# EventLink AI — Frontend & UI/UX Plan (archived proposal)
+
+> **Superseded on 2026-12-28:** Code for Humanity is the active competition. See [PROJECT_PLAN.md](../PROJECT_PLAN.md), [API_CONTRACT.md](API_CONTRACT.md), and [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md). The original United Hacks V8 planning constraints below no longer govern the active build.
 
 > **Status:** PRE-HACKATHON / PLANNING ONLY  
 > Updated: 2026-12-28 (Asia/Ho_Chi_Minh)  
