@@ -8,9 +8,8 @@ and reporting. Source host review alone is not proof of current inventory.
 
 ## Integration
 
-This branch intentionally stacks on PR #8 (commit
-`8740885059960a68824e17412e1885fc773f2e09`) for its exact canonical URL reader
-binding. Merge/review that PR first or review both changes together. This module
+The Round 2 implementation used PR #8 for its exact canonical URL reader
+binding; that dependency is already on the Round 3 main baseline. This module
 does not alter the workspace gateway, existing search/verify contracts or
 normal extraction mode.
 
@@ -99,7 +98,7 @@ type ConcertBatchResult = {
 - `AVAILABLE_VERIFIED` on a fresh direct detail means explicit category stock
   signal **at the recorded observation time**, not a promise it remains
   available. Do not present this as cached current inventory; verification is
-  still needed before recommending action. Inline listing/feed availability is
+  still needed before recommending action. Inline listing/feed positive and negative stock signals are
   downgraded to UNKNOWN (historical claim retained for audit).
   Never infer inventory from price, CTA, stale/unsafe data, omission or model text.
   The existing classifier distinguishes sales open, explicit inventory,
@@ -170,3 +169,15 @@ No specific real organizer has been tested or approved by this change; the
 supported source shapes above must be validated by Lead before enabling.
 Ticketbox MCP is a possible future reviewed provider, not an adapter in this
 sprint and not permission to bulk collect its data.
+
+## Round 3 / Issue #16 — compliant source readiness
+
+See [source research, decision and onboarding/smoke gates](../../../docs/AGENT_B_SOURCE_READINESS_2026-12-28.md).
+The primary VNSO candidate and alternative Ticketbox MCP remain unapproved;
+no live source has been registered or enabled. The documented Schema.org
+EventSeries/subEvent/MusicEvent adapter accepts bounded explicit children in
+JSON/JSON-LD with no parent-field inheritance or recurrence expansion.
+Container pages (even when misclassified as direct detail) cannot certify
+category stock. Malformed structure, date or offer conflicts are surfaced as
+partial results. Existing exact URL binding and quota contracts remain intact.
+Synthetic tests: `tests/events/concert-source-readiness.test.ts`.

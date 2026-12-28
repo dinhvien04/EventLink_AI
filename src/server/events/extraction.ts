@@ -116,19 +116,41 @@ const eventTypes = new Set([
   "VisualArtsEvent",
   "BroadcastEvent",
 ]);
-function collectEvents(value: unknown): Record<string, unknown>[] {
+/** Concert-only diagnostics are bounded codes; never expose source text/errors. */
+function collectEvents(value: unknown, concertMode = false, diagnostics?: Set<string>): Record<string, unknown>[] {
   const output: Record<string, unknown>[] = [];
   let nodes = 0;
   function visit(v: unknown, depth: number) {
-    if (depth > 12 || ++nodes > 300 || output.length >= 12) return;
+    if (depth > 12 || ++nodes > 300 || output.length >= 12) {
+      if (concertMode) diagnostics?.add("STRUCTURED_TRAVERSAL_LIMIT");
+      return;
+    }
     if (Array.isArray(v)) {
+      if (concertMode && v.length > 80) diagnostics?.add("STRUCTURED_TRAVERSAL_LIMIT");
       for (const item of v.slice(0, 80)) visit(item, depth + 1);
       return;
     }
     if (!isRecord(v)) return;
     const types = list(v["@type"]).map(schemaName);
+    if (concertMode && types.some(t => ["EventSeries", "ItemList", "ListItem"].includes(t)))
+      diagnostics?.add("STRUCTURED_LIST_CONTAINER");
     if (types.some((t) => eventTypes.has(t))) {
       if (!types.includes("EventSeries")) output.push(v);
+      else if (concertMode) {
+        // Schema.org EventSeries/subEvent: only explicitly materialized child
+        // Event objects. Never synthesize occurrences from schedules, expand
+        // @id/remote graphs, or inherit the series' dates, artists or offers.
+        const children = list(v.subEvent);
+        if (children.length > 80) diagnostics?.add("STRUCTURED_TRAVERSAL_LIMIT");
+        for (const child of children.slice(0, 80)) {
+          if (!isRecord(child) || !list(child["@type"]).map(schemaName).some(t => eventTypes.has(t))) {
+            diagnostics?.add("SERIES_UNSUPPORTED_CHILD");
+            continue;
+          }
+          visit(child, depth + 1);
+        }
+        if (!children.length) diagnostics?.add("SERIES_UNSUPPORTED_CHILD");
+      }
       return;
     }
     for (const key of [
@@ -143,12 +165,14 @@ function collectEvents(value: unknown): Record<string, unknown>[] {
   visit(value, 0);
   return output;
 }
-function pageEvents(page: Page): Record<string, unknown>[] {
+function pageEvents(page: Page, concertMode = false, diagnostics?: Set<string>): Record<string, unknown>[] {
   const output: Record<string, unknown>[] = [];
+  if (concertMode) diagnostics ??= new Set<string>();
   if (["application/json", "application/ld+json"].includes(page.contentType)) {
     try {
-      return collectEvents(JSON.parse(page.content));
+      return collectEvents(JSON.parse(page.content), concertMode, diagnostics);
     } catch {
+      if (concertMode) diagnostics?.add("MALFORMED_STRUCTURED_DATA");
       return [];
     }
   }
@@ -162,14 +186,17 @@ function pageEvents(page: Page): Record<string, unknown>[] {
     )
       continue;
     try {
-      output.push(...collectEvents(JSON.parse(tag.body)));
+      const events = collectEvents(JSON.parse(tag.body), concertMode, diagnostics);
+      if (concertMode && output.length + events.length > 12) diagnostics?.add("STRUCTURED_TRAVERSAL_LIMIT");
+      output.push(...(concertMode ? events.slice(0, 12 - output.length) : events));
     } catch {
+      if (concertMode) diagnostics?.add("MALFORMED_STRUCTURED_DATA");
       /* malformed structured data is not evidence */
     }
     if (output.length >= 12) break;
   }
   // Some event pages report only the event-specific OpenGraph timestamp. Never use publication date as event date.
-  if (!output.length) {
+  if (!output.length && !(concertMode && (diagnostics?.has("STRUCTURED_LIST_CONTAINER") || diagnostics?.has("MALFORMED_STRUCTURED_DATA")))) {
     const meta = new Map<string, string>();
     for (const tag of htmlTokens(page.content)) {
       if (tag.name !== "meta") continue;
@@ -335,6 +362,8 @@ const normalized = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 export const normalizeIdentity = normalized;
+/** Preserve diacritics and punctuation for distinct explicit performer names. */
+export const concertArtistIdentity = (s: string) => s.normalize("NFC").toLocaleLowerCase("vi").replace(/\s+/gu, " ").trim();
 function inferCategory(
   type: unknown,
   title: string,
@@ -398,13 +427,15 @@ function vnLocation(city: string | null, country: string | null): boolean {
 function parseDate(
   value: unknown,
   vietnam: boolean,
+  strict = false,
 ): {
   timestamp: string | null;
   localDate: string | null;
   timezone: string | null;
 } {
   const v = text(value, 80);
-  if (!v) return { timestamp: null, localDate: null, timezone: null };
+  if (!v || (strict && (typeof value !== "string" || value.trim() !== v)))
+    return { timestamp: null, localDate: null, timezone: null };
   const match = v.match(
     /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/,
   );
@@ -416,21 +447,24 @@ function parseDate(
     new Date(stamp).toISOString().slice(0, 10) !== day
   )
     return { timestamp: null, localDate: null, timezone: null };
-  if (
-    !match[2] ||
-    Number(match[2]) > 23 ||
-    Number(match[3]) > 59 ||
-    Number(match[4] ?? 0) > 59
-  )
+  const invalidTime = Number(match[2]) > 23 || Number(match[3]) > 59 || Number(match[4] ?? 0) > 59;
+  if (strict && invalidTime) return { timestamp: null, localDate: null, timezone: null };
+  if (!match[2] || invalidTime)
     return {
       timestamp: null,
       localDate: day,
       timezone: vietnam ? "Asia/Ho_Chi_Minh" : null,
     };
   const offset = match[5];
+  if (strict && offset && offset !== "Z") {
+    const hours = Number(offset.slice(1, 3)), minutes = Number(offset.slice(4));
+    if (hours > 14 || minutes > 59 || (hours === 14 && minutes !== 0) || offset === "-00:00")
+      return { timestamp: null, localDate: null, timezone: null };
+  }
   if (!offset && !vietnam)
     return { timestamp: null, localDate: day, timezone: null };
   const date = Date.parse(v + (offset ? "" : "+07:00"));
+  if (strict && !Number.isFinite(date)) return { timestamp: null, localDate: null, timezone: null };
   return {
     timestamp: Number.isFinite(date) ? new Date(date).toISOString() : null,
     localDate: day,
@@ -442,6 +476,8 @@ function parseDate(
           : (offset ?? null),
   };
 }
+/** Explicit, valid ISO clock; no implicit timezone or rolled-over date. */
+export const parseConcertInstant = (value: unknown): string | null => parseDate(value, false, true).timestamp;
 function numericPrice(value: unknown): number | null {
   if (typeof value === "number")
     return Number.isFinite(value) && value >= 0 && value <= 1e12 ? value : null;
@@ -455,14 +491,16 @@ function extractOfferStatus(
   authority: boolean,
   checked: number,
   vietnam: boolean,
+  concertMode = false,
+  concertEnd: string | null = null,
 ): { status: TicketStatus; reason: string; signals: string[] } {
   const availability = list(offer.availability).map(schemaName).filter(Boolean);
   const eventState = list(event.eventStatus).map(schemaName);
-  const start = parseDate(offer.availabilityStarts, vietnam).timestamp;
-  const end = parseDate(offer.availabilityEnds, vietnam).timestamp;
+  const start = concertMode ? parseConcertInstant(offer.availabilityStarts) : parseDate(offer.availabilityStarts, vietnam).timestamp;
+  const end = concertMode ? parseConcertInstant(offer.availabilityEnds) : parseDate(offer.availabilityEnds, vietnam).timestamp;
   const salesStart = start ? Date.parse(start) : NaN;
   const salesEnd = end ? Date.parse(end) : NaN;
-  const eventEnd = parseDate(event.endDate, vietnam).timestamp;
+  const eventEnd = concertMode ? concertEnd : parseDate(event.endDate, vietnam).timestamp;
   const signals = [
     ...availability.map((a) => `availability=${a}`),
     ...eventState.filter(Boolean).map((a) => `eventStatus=${a}`),
@@ -486,6 +524,8 @@ function extractOfferStatus(
       reason: "The event has changed; confirm the current offer.",
       signals,
     };
+  if (concertMode && Number.isFinite(salesStart) && Number.isFinite(salesEnd) && salesEnd < salesStart)
+    return { status: "UNKNOWN", reason: "Conflicting availability or schedule signals.", signals };
   const matches = new Set<TicketStatus>();
   if (
     eventState.includes("EventCancelled") ||
@@ -574,6 +614,7 @@ export function extractEvents(
   trust: TrustPolicy,
   now = Date.now(),
   concertMetadata = false,
+  diagnostics?: Set<string>,
 ): ExtractedEvent[] {
   if (!canonicalUrl(page.url) || !Number.isFinite(Date.parse(page.retrievedAt)))
     return [];
@@ -584,7 +625,10 @@ export function extractEvents(
   const visible = visibleText(page);
   const injection = suspiciousText(visible);
   const output: ExtractedEvent[] = [];
-  const rawEvents = pageEvents(page);
+  if (concertMetadata) diagnostics ??= new Set<string>();
+  const rawEvents = pageEvents(page, concertMetadata, diagnostics);
+  if (concertMetadata && rawEvents.length > 1) diagnostics?.add("STRUCTURED_LIST_CONTAINER");
+  const eventWideLabels = rawEvents.length === 1 && !diagnostics?.has("STRUCTURED_LIST_CONTAINER");
   // An obviously malicious or challenge page is not reliable evidence, even if it contains plausible markup.
   if (
     injection ||
@@ -595,7 +639,18 @@ export function extractEvents(
     return [];
   for (const raw of rawEvents) {
     const title = text(raw.name, 220);
-    if (!title) continue;
+    const url = canonicalUrl(page.url)!;
+    const eventUrl = relativeUrl(raw.url, page.url);
+    const invalidDeclaredUrl = concertMetadata && raw.url != null && !eventUrl;
+    const offPage = invalidDeclaredUrl || (typeof raw.url === "string" && raw.url.length > 0 && eventUrl !== url);
+    // Link-only listing stubs are expected; the collector validates and reads
+    // the exact detail URL. Missing identity on an inline concert is partial.
+    const isConcert = inferCategory(raw["@type"], title ?? "", text(raw.description, 400)) === "concert";
+    if (invalidDeclaredUrl && isConcert) diagnostics?.add("CONCERT_EVENT_URL_INVALID");
+    if (!title) {
+      if (concertMetadata && isConcert && !offPage) diagnostics?.add("CONCERT_IDENTITY_MISSING");
+      continue;
+    }
     const loc = record(raw.location);
     const addr = record(loc.address);
     const city = text(addr.addressLocality, 100);
@@ -607,14 +662,23 @@ export function extractEvents(
     );
     const venue = text(loc.name, 180) ?? text(raw.location, 180);
     const vietnam = vnLocation(city, country);
-    const start = parseDate(raw.startDate, vietnam),
-      end = parseDate(raw.endDate, vietnam);
+    const start = parseDate(raw.startDate, vietnam, concertMetadata);
+    let end = parseDate(raw.endDate, vietnam, concertMetadata);
     // Do not invent event dates from search results. Date-only values remain explicitly un-timed.
-    if (!start.localDate) continue;
+    if (!start.localDate) {
+      if (concertMetadata && isConcert && !offPage) diagnostics?.add("CONCERT_DATE_INVALID");
+      continue;
+    }
+    if (concertMetadata && isConcert && !offPage && raw.endDate != null && !end.localDate)
+      diagnostics?.add("CONCERT_END_DATE_INVALID");
+    if (concertMetadata && isConcert && end.localDate &&
+        ((start.timestamp && end.timestamp && end.timestamp < start.timestamp) ||
+          (!(start.timestamp && end.timestamp) && end.localDate < start.localDate))) {
+      diagnostics?.add("CONFLICTING_EVENT_TIME");
+      end = { timestamp: null, localDate: null, timezone: null };
+    }
     const organizer =
       text(record(raw.organizer).name, 180) ?? text(raw.organizer, 180);
-    const url = canonicalUrl(page.url)!;
-    const eventUrl = relativeUrl(raw.url, page.url);
     const officialUrl = authority ? url : null;
     const id = stableId(
       "event",
@@ -674,7 +738,7 @@ export function extractEvents(
       const access = text(r.accessibilitySummary, 300);
       if (access) accessibilityParts.push(access);
     }
-    if (rawEvents.length === 1) {
+    if (eventWideLabels) {
       const label = visible.match(
         /(?:wheelchair accessibility|tiếp cận xe lăn|hỗ trợ xe lăn)\s*[:–-]\s*(yes|no|có|không|wheelchair accessible|not wheelchair accessible)(?=\s|[.!;,]|$)/iu,
       );
@@ -692,6 +756,7 @@ export function extractEvents(
       text(raw.attendeeRequirements, 300);
     if (conditions) add("registration_conditions", conditions);
     const offers: TicketOffer[] = [];
+    if (concertMetadata && list(raw.offers).length > 12) diagnostics?.add("CONCERT_OFFER_LIMIT");
     for (const candidate of list(raw.offers).slice(0, 12)) {
       if (!isRecord(candidate)) continue;
       const offerType = list(candidate["@type"]).map(schemaName);
@@ -717,7 +782,8 @@ export function extractEvents(
         high = numericPrice(candidate.highPrice);
       let priceMin = authority && currency ? (price ?? low) : null,
         priceMax = authority && currency ? (price ?? high) : null;
-      if (priceMin !== null && priceMax !== null && priceMin > priceMax) {
+      if ((priceMin !== null && priceMax !== null && priceMin > priceMax) ||
+          (concertMetadata && price !== null && ((low !== null && price !== low) || (high !== null && price !== high)))) {
         priceMin = null;
         priceMax = null;
         warnings.push("CONFLICTING_PRICE");
@@ -737,11 +803,15 @@ export function extractEvents(
         authority && fresh,
         checked,
         vietnam,
+        concertMetadata,
+        end.timestamp,
       );
       let status = classification.status;
       let explanation = classification.reason;
+      if (concertMetadata && classification.reason === "Conflicting availability or schedule signals.")
+        diagnostics?.add("CONFLICTING_OFFER_STATUS");
       if (
-        status === "AVAILABLE_VERIFIED" &&
+        (status === "AVAILABLE_VERIFIED" || (concertMetadata && status === "SOLD_OUT")) &&
         (!text(candidate.name, 120) || offerType.includes("AggregateOffer"))
       ) {
         status = "UNKNOWN";
@@ -788,12 +858,12 @@ export function extractEvents(
     // Only a single event identity and an explicitly labelled status on a reviewed source can support event-wide registration status.
     // A button, generic CTA, search snippet, or other event's text never establishes remaining capacity.
     const freeLabel =
-      rawEvents.length === 1
+      eventWideLabels
         ? visible.match(
             /(?:registration fee|admission fee|ticket price|phí đăng ký|phí tham gia|giá vé)\s*[:–-]\s*(free of charge|free|miễn phí)(?=\s|[.!;,]|$)/iu,
           )?.[0]
         : undefined;
-    if (!offers.length && authority && fresh && rawEvents.length === 1) {
+    if (!offers.length && authority && fresh && eventWideLabels) {
       const statuses = [
         ...visible.matchAll(
           /(?:trạng thái đăng ký|tình trạng đăng ký|registration status|ticket status|tình trạng vé)\s*[:–-]\s*(đang mở đăng ký|đang mở bán|đã đóng đăng ký|hết vé|sold out|registration closed|closed|registration open|open for registration|on sale|open)(?=\s|[.!;,]|$)/giu,
@@ -909,7 +979,8 @@ export function extractEvents(
         old.status !== offer.status ||
         old.priceMin !== offer.priceMin ||
         old.priceMax !== offer.priceMax ||
-        old.currency !== offer.currency
+        old.currency !== offer.currency ||
+        (concertMetadata && concertArtistIdentity(old.category) !== concertArtistIdentity(offer.category))
       ) {
         merged.set(offer.id, {
           ...old,
@@ -917,6 +988,7 @@ export function extractEvents(
           priceMin: null,
           priceMax: null,
           currency: null,
+          ...(concertMetadata ? { bookingUrl: null, checkedAt: null } : {}),
           evidenceIds: [...new Set([...old.evidenceIds, ...offer.evidenceIds])],
           explanation: "Conflicting duplicate offer data.",
         });
@@ -928,14 +1000,21 @@ export function extractEvents(
     let concertDetails: ExtractedEvent["concertDetails"];
     if (concertMetadata && category === "concert" && authority && fresh) {
       const artists = new Map<string, string>();
+      if (list(raw.performer).length > 24) diagnostics?.add("CONCERT_PERFORMER_LIMIT");
       for (const performer of list(raw.performer).slice(0, 24)) {
+        if (isRecord(performer) && performer["@type"] !== undefined &&
+            !list(performer["@type"]).map(schemaName).some(t => ["Person", "MusicGroup", "PerformingGroup", "Organization"].includes(t)))
+          continue;
         const rawName = isRecord(performer) ? performer.name : performer;
         if (typeof rawName !== "string" || rawName.length > 120) continue;
         const name = text(rawName, 120);
         if (!name || !normalized(name) || /^(?:https?:|@|tba\b|tbd\b|unknown\b|chua cong bo\b|dang cap nhat\b)/i.test(name) ||
             /^(?:tba|tbd|unknown|chua cong bo|dang cap nhat)$/.test(normalized(name))) continue;
-        if (!artists.has(normalized(name))) artists.set(normalized(name), name);
-        if (artists.size >= 12) break;
+        const identity = concertArtistIdentity(name);
+        if (!artists.has(identity)) {
+          if (artists.size >= 12) { diagnostics?.add("CONCERT_PERFORMER_LIMIT"); break; }
+          artists.set(identity, name);
+        }
       }
       const artistNames = [...artists.values()];
       if (artistNames.length)
@@ -948,17 +1027,21 @@ export function extractEvents(
         if (!isRecord(o)) return null;
         const types = list(o["@type"]).map(schemaName).filter(Boolean);
         if (types.length && !types.some(t => t === "Offer" || t === "AggregateOffer")) return null;
-        return parseDate(o.availabilityStarts, false).timestamp;
+        const start = parseConcertInstant(o.availabilityStarts);
+        const end = parseConcertInstant(o.availabilityEnds);
+        return start && end && end < start ? null : start;
       });
       const onSaleAt = rawOffers.length > 0 && rawOffers.length <= 12 &&
         starts[0] && starts.every(at => at === starts[0]) ? starts[0] : null;
+      if (new Set(starts.filter(at => at !== null)).size > 1)
+        diagnostics?.add("CONFLICTING_ON_SALE_AT");
       if (onSaleAt)
         add("ticket_sale_start", "Offer.availabilityStarts=" + onSaleAt,
           "Explicit common sales-start timestamp, not proof of remaining inventory.");
       concertDetails = {
         artistNames,
         onSaleAt,
-        detailDeclared: typeof raw.url === "string" && raw.url.length > 0 && eventUrl !== url,
+        detailDeclared: offPage,
       };
     }
     output.push({
@@ -999,7 +1082,7 @@ export function concertListingLinks(page: Page): { urls: string[]; truncated: bo
   const urls = new Set<string>();
   let truncated = false;
   let unsafe = false;
-  const rawEvents = pageEvents(page);
+  const rawEvents = pageEvents(page, true);
   if (rawEvents.length >= 12) truncated = true;
   const MAX_LINKS = 32;
   const detailPath = (url: string): boolean => {
@@ -1034,7 +1117,14 @@ export function concertListingLinks(page: Page): { urls: string[]; truncated: bo
       if (typeof v === "string" && inList) { addLink(v, false); return; }
       if (!isRecord(v)) return;
       const types = list(v["@type"]).map(schemaName);
-      const isEvent = types.some(t => eventTypes.has(t) && t !== "EventSeries");
+      if (types.includes("EventSeries")) {
+        for (const child of list(v.subEvent).slice(0, 80)) {
+          if (isRecord(child) && list(child["@type"]).map(schemaName).some(t => eventTypes.has(t)))
+            visit(child, depth + 1, false);
+        }
+        return;
+      }
+      const isEvent = types.some(t => eventTypes.has(t));
       if (isEvent) { addLink(v.url, true); return; }
       const itemList = inList || types.includes("ItemList") || types.includes("ListItem");
       if (itemList) addLink(v.url, false);
