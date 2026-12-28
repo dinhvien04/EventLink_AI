@@ -30,7 +30,8 @@ const RESTRICTED_PATH =
   /(?:^|\/)(?:login|log-in|signin|sign-in|account|admin|checkout|payment|captcha|private)(?:\/|$)/i;
 const SENSITIVE_PARAM =
   /^(?:access_token|token|api_key|apikey|auth|session|sessionid|password|secret|signature|sig|code)$/i;
-function checkedUrl(input: string): URL {
+/** Validate a page URL without DNS/network I/O, including sensitive paths/params. */
+export function checkedUrl(input: string): URL {
   const url = publicUrl(input);
   let path: string;
   try {
