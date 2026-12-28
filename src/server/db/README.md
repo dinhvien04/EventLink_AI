@@ -4,6 +4,13 @@ Scope: Neon Postgres and D1 migrations, repository/access policy, planner, impac
 in-app notifications, API routes and workspace tests. This is implementation, not a
 claim of live D1, provider verification, external notification delivery or deployment.
 
+## Current readiness (2026-12-28)
+
+See [dated C handoff](HANDOFF_2026-12-28.md) for the metadata comparison,
+isolated real Neon checks, erasure regression, B controller integration,
+privilege checklist and Lead deployment gates. Production configuration and
+cron remain Lead-owned.
+
 ## Shared contract and storage
 
 ### Neon (primary for the new deployment)
@@ -140,7 +147,10 @@ claim of live D1, provider verification, external notification delivery or deplo
   correlated by planId. No population-level social-impact analytics.
 - `DELETE /api/impact/workspace` body `{"consent":true}`: deletes all of the
   requesting session's measurements, watches, inbox notifications, session
-  and session quota. Clears cookie. Public catalog and shared event-level
+  and session quotas (including the Lead-compatible daily assistant
+  pseudonyms). Erasure bypasses ordinary request quotas, requires consent,
+  never creates a new session, and clears the cookie only on success.
+  Global anonymous/provider/model quotas remain intact. Public catalog and shared event-level
   observations do not contain owner identities.
 
 ## Access / quota / lifecycle
@@ -207,6 +217,10 @@ file after testing.
 ## Integration handoff — Agent B and Lead (ready to wire, not deployed)
 
 ### Agent B: discovery/verify HTTP controllers
+
+Implemented by B in `66ae9ad0638d9242d73e744efcfd4d82d9a1e010`; verified with
+actual controllers on isolated Neon. The following contract remains for
+maintenance. Public GET detail uses B’s safe catalog view.
 
 Use the same configured DB for public discovery and verification. In B-owned
 controllers, replace the direct service calls with the C-owned gateway, using
@@ -279,10 +293,10 @@ all providers**, not each provider; current month retained during maintenance.
 Source operation ceiling 80/day (compare charges each reference; B separately
 bounds reads within each operation). Cron uses the same gateway without
 search calls. Reservations are conservative and not refunded; provider
-dashboard limits and Lead's model limits remain necessary. Public B routes
-and Lead must both adopt this gateway for its limits to be truly global —
-until then B's original direct entrypoints use their existing process-local
-limits only. No paid provider or model key was invoked during fixture tests.
+dashboard limits and Lead's model limits remain necessary. B HTTP controllers and Lead’s integrated runtime now call this gateway,
+which is required for the shared limits to be global. Do not add
+new direct entrypoints. Lead should adopt `reserveAssistantInference` to
+serialize its owner-specific quota write with workspace erasure. No paid provider or model key was invoked during fixture tests.
 
 ### Lead: cron job activation (free-tier-safe)
 
@@ -324,7 +338,7 @@ Vercel docs: https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs
 ### Verification commands
 
 Run full unit/fixture contract suite:
-`node --experimental-strip-types --test tests/workspace/*.test.ts tests/events/*.test.ts tests/search/*.test.ts tests/ui/*.test.ts`.
+`node --experimental-strip-types --test tests/ai/*.test.ts tests/workspace/*.test.ts tests/events/*.test.ts tests/search/*.test.ts tests/ui/*.test.ts`.
 
 With the isolated guard-equipped Neon branch, run live tests serially:
 `EVENTLINK_NEON_TEST_URL_FILE=/restricted/test-url node --experimental-strip-types --test --test-concurrency=1 tests/workspace/gateway-cron.test.ts tests/workspace/neon.integration.test.ts`.

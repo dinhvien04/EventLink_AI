@@ -1,6 +1,6 @@
 import { getWorkspaceDb, one, sql, WorkspaceError } from "./client.ts";
 import type { WorkspaceDb } from "./client.ts";
-import { afterMs, nowIso } from "./validation.ts";
+import { afterMs, nowIso, obj, consent } from "./validation.ts";
 
 const LOCAL_COOKIE="eventlink_workspace";
 const SECURE_COOKIE="__Host-eventlink_workspace";
@@ -19,6 +19,28 @@ export async function reserveQuota(db:WorkspaceDb,bucket:string,limit:number,now
 const hex=(bytes:Uint8Array)=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
 async function digest(token:string):Promise<string>{
   return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))));
+}
+/** Matches Lead's day-scoped pseudonym; never expose it in responses.
+ * Keep global assistant counters separate so erasure cannot refund them. */
+export async function assistantQuotaBucket(ownerId:string,day:string):Promise<string>{
+ return "assistant:session:"+await digest("assistant:"+day.slice(0,10)+":"+ownerId);
+}
+/** Atomic owner-bound reservation. The session row is locked against deletion
+ * in PostgreSQL; SQLite serializes the single write. No orphan owner counter
+ * can be recreated after erasure by a late request using this boundary. */
+export async function reserveOwnerQuota(db:WorkspaceDb,ownerId:string,bucket:string,limit:number,now=nowIso()):Promise<boolean>{
+ if(!Number.isSafeInteger(limit)||limit<1)return false;
+ const row=await one<{used:number}>(db,`INSERT INTO workspace_quota(bucket,period,used)
+ SELECT ?,?,1 FROM workspace_sessions WHERE id=? AND expires_at>? ${db.dialect==="postgres"?"FOR KEY SHARE":""}
+ ON CONFLICT(bucket,period) DO UPDATE SET used=workspace_quota.used+1 WHERE workspace_quota.used<?
+ RETURNING used`,bucket,now.slice(0,10),ownerId,now,limit);
+ return row!==null;
+}
+/** Lead can use this instead of its duplicated hash/quota code. Charges the
+ * global inference cap first, then an active owner. Neither is refunded. */
+export async function reserveAssistantInference(db:WorkspaceDb,ownerId:string,now=nowIso()):Promise<boolean>{
+ if(!await reserveQuota(db,"assistant:day",20,now))return false;
+ return reserveOwnerQuota(db,ownerId,await assistantQuotaBucket(ownerId,now),6,now);
 }
 function getCookie(req:Request):string|null {
   const name=cookieName(req);
@@ -51,7 +73,7 @@ export async function sessionFor(req:Request,db:WorkspaceDb,now=nowIso()):Promis
   if(token){
     const ownerId=await digest(token);
     if(await one(db,"SELECT id FROM workspace_sessions WHERE id=? AND expires_at>?",ownerId,now)){
-      if(!await reserveQuota(db,"session:"+ownerId,100,now))
+      if(!await reserveOwnerQuota(db,ownerId,"session:"+ownerId,100,now))
         throw new WorkspaceError("RATE_LIMITED","Session daily request budget exhausted.",429);
       return {ownerId};
     }
@@ -60,18 +82,47 @@ export async function sessionFor(req:Request,db:WorkspaceDb,now=nowIso()):Promis
     throw new WorkspaceError("RATE_LIMITED","New session daily budget exhausted.",429);
   const nextToken=hex(crypto.getRandomValues(new Uint8Array(32)));
   const ownerId=await digest(nextToken);
-  await db.query(sql("INSERT INTO workspace_sessions(id,created_at,expires_at) VALUES(?,?,?)",ownerId,now,afterMs(now,TTL)));
+  await db.batch([sql("INSERT INTO workspace_sessions(id,created_at,expires_at) VALUES(?,?,?)",ownerId,now,afterMs(now,TTL)),
+    sql("INSERT INTO workspace_quota(bucket,period,used) VALUES(?,?,1)","session:"+ownerId,now.slice(0,10))]);
   const secure=secureRequest(req);
   return {ownerId,setCookie:`${cookieName(req)}=${nextToken}; Path=/; Max-Age=${TTL/1000}; HttpOnly; SameSite=Lax${secure?"; Secure":""}`};
 }
-export async function deleteWorkspace(db:WorkspaceDb,ownerId:string):Promise<void>{
-  // Cascading foreign keys remove all user-owned watches, alerts, and measurements.
-  // Public catalog and shared change history contain no owner identifiers.
+export async function deleteWorkspace(db:WorkspaceDb,ownerId:string,now=nowIso()):Promise<void>{
+  // Derive the pseudonyms for the complete bounded 30-day session lifetime.
+  // Include recent days even on an idempotent retry after the session vanished.
+  const session=await one<{created_at:string;expires_at:string}>(db,"SELECT created_at,expires_at FROM workspace_sessions WHERE id=?",ownerId);
+  const days=new Set<string>();
+  for(let offset=0;offset<=3;offset++)days.add(afterMs(now,-offset*86400000).slice(0,10));
+  if(session){
+   const start=session.created_at.slice(0,10)+"T00:00:00.000Z";
+   for(let offset=0;offset<=30;offset++)days.add(afterMs(start,offset*86400000).slice(0,10));
+  }
+  const buckets=["session:"+ownerId,...await Promise.all([...days].map(day=>assistantQuotaBucket(ownerId,day)))];
+  // Lock/delete session before its counters (same order as owner-bound reservation).
+  // Global anonymous request/retrieval/inference caps must never be refunded.
   await db.batch([
-    sql("DELETE FROM workspace_quota WHERE bucket=?","session:"+ownerId),
-    sql("DELETE FROM workspace_sessions WHERE id=?",ownerId)
+    sql("DELETE FROM workspace_sessions WHERE id=?",ownerId),
+    sql("DELETE FROM workspace_quota WHERE bucket IN ("+buckets.map(()=>"?").join(",")+")",...buckets)
   ]);
 }
+/** Erase even when ordinary quotas are exhausted, and never create a new
+ * session for an anonymous/expired/invalid-cookie erasure request. */
+export async function eraseWorkspaceRequest(req:Request,getDb:()=>WorkspaceDb=getWorkspaceDb):Promise<Response>{
+ try{
+  guardOrigin(req);consent(obj(await readJson(req)).consent);
+  const token=getCookie(req);
+  if(token){
+   // Avoid allowing an anonymous attack to create new sessions. Bounded
+   // per-instance erasure attempts; ordinary shared quotas do not block removal.
+   const now=Date.now();
+   if(now-eraseWindow>=60_000){eraseWindow=now;eraseRequests=0;}
+   if(++eraseRequests>180)throw new WorkspaceError("RATE_LIMITED","Please retry workspace erasure shortly.",429);
+   await deleteWorkspace(getDb(),await digest(token));
+  }
+  return success({deleted:true},{ownerId:"",setCookie:expiredCookie(req)});
+ }catch(error){return failure(error);}
+}
+let eraseWindow=0,eraseRequests=0;
 export function expiredCookie(req:Request):string{
   return `${cookieName(req)}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secureRequest(req)?"; Secure":""}`;
 }

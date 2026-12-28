@@ -6,14 +6,16 @@ export const tick=(hours:number)=>new Date(Date.parse(T0)+hours*3600000).toISOSt
 /** Explicit synthetic test fixture; never used in production or public results. */
 export function officialEvidence(at=T0,key="evidence-fixture"):Evidence{
  return {id:key,url:"https://example.test/fixture",title:"Synthetic official-source fixture",sourceType:"official_organizer",retrievedAt:at,
- claim:"ticket_offer",excerpt:"Fixture, not a real event.",limitations:"Test only."};
+ claim:"ticket_status",excerpt:"Fixture, not a real event.",limitations:"Test only."};
 }
 export function eventFixture(opts:{id?:string;at?:string;status?:TicketStatus;price?:number;venue?:string;sourceType?:Evidence["sourceType"]}={}):Event{
  const eventId=opts.id??"event-fixture",at=opts.at??T0;
- const e={...officialEvidence(at,eventId+"-evidence"),sourceType:opts.sourceType??"official_organizer"};
+ const e={...officialEvidence(at,eventId+"-evidence"),sourceType:opts.sourceType??"official_organizer",claim:"ticket_offer"};
+ const status={...e,id:eventId+"-status",claim:"ticket_status"};
+ const evidence=opts.status&&opts.status!=="UNKNOWN"?[e,status]:[e];
  return {id:eventId,title:"Synthetic "+eventId,category:"education",organizer:"Fixture organizer",startsAt:tick(48),endsAt:tick(50),timezone:"Asia/Ho_Chi_Minh",
- city:"Hà Nội",country:"VN",venue:opts.venue??"Fixture venue",officialUrl:e.url,evidence:[e],accessibility:{status:"unknown",details:null,evidenceIds:[]},
- offers:[{id:"offer-fixture",category:"General",seatingType:"unknown",priceMin:opts.price??50000,priceMax:opts.price??50000,currency:"VND",status:opts.status??"ON_SALE_UNVERIFIED",bookingUrl:e.url,checkedAt:at,evidenceIds:[e.id]}]};
+ city:"Hà Nội",country:"VN",venue:opts.venue??"Fixture venue",officialUrl:e.url,evidence,accessibility:{status:"unknown",details:null,evidenceIds:[]},
+ offers:[{id:"offer-fixture",category:"General",seatingType:"unknown",priceMin:opts.price??50000,priceMax:opts.price??50000,currency:"VND",status:opts.status??"ON_SALE_UNVERIFIED",bookingUrl:e.url,checkedAt:at,evidenceIds:evidence.map(v=>v.id)}]};
 }
 export async function addSession(db:WorkspaceDb,owner:string,now=T0){
  await db.query(sql("INSERT INTO workspace_sessions(id,created_at,expires_at) VALUES(?,?,?)",owner,now,tick(24*30)));

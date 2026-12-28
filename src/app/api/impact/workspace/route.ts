@@ -1,10 +1,5 @@
-import { workspaceRoute,readJson,success,deleteWorkspace,expiredCookie } from "../../../../server/db/session.ts";
-import { obj,consent } from "../../../../server/db/validation.ts";
+import { eraseWorkspaceRequest } from "../../../../server/db/session.ts";
 export const dynamic="force-dynamic";
 export async function DELETE(req:Request){
- return workspaceRoute(req,async(db,session)=>{
-  consent(obj(await readJson(req)).consent);
-  await deleteWorkspace(db,session.ownerId);
-  return success({deleted:true},{ownerId:session.ownerId,setCookie:expiredCookie(req)});
- });
+ return eraseWorkspaceRequest(req);
 }

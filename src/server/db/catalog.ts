@@ -11,6 +11,13 @@ export function ticketStatus(value:unknown):CatalogStatus {
   if(typeof value!=="string"||!TICKET_STATUSES.includes(value as CatalogStatus)) return bad("Invalid ticket status.");
   return value as CatalogStatus;
 }
+/** Match B's normalized explicit status claims. A price, identity or
+ * accessibility observation alone never proves ticket availability. */
+export function statusEvidenceMatches(status:TicketStatus,claim:string):boolean{
+ if(claim==="ticket_status")return status!=="UNKNOWN";
+ if(claim==="registration_status")return ["ON_SALE_UNVERIFIED","SOLD_OUT","CLOSED_OR_ENDED"].includes(status);
+ return claim==="event_closed"&&status==="CLOSED_OR_ENDED";
+}
 export function authoritative(sourceType:unknown):boolean {
   return sourceType==="official_organizer"||sourceType==="authorized_seller";
 }
@@ -45,7 +52,7 @@ function parseOffer(input:unknown,evidence:Map<string,EvidenceRecord>,now:string
  const checkedAt=instant(x.checkedAt,"checkedAt");
  let status=ticketStatus(x.status);
  if(status!=="UNKNOWN"&&(!fresh(checkedAt,now)||!evidenceIds.some(key=>{
-   const e=evidence.get(key)!;return authoritative(e.sourceType)&&fresh(e.retrievedAt,now);
+   const e=evidence.get(key)!;return authoritative(e.sourceType)&&statusEvidenceMatches(status,e.claim)&&fresh(e.retrievedAt,now);
  }))) status="UNKNOWN";
  const c=x.currency==null?null:currency(x.currency);
  if(c===null&&(x.priceMin!=null||x.priceMax!=null)&&!(x.priceMin===0&&x.priceMax===0))return bad("Nonzero ticket prices require currency.");
@@ -72,7 +79,7 @@ export async function persistCatalogEvent(db:WorkspaceDb,input:unknown,now=nowIs
  const supplied=x.accessibility==null?{}:obj(x.accessibility,"accessibility");
  const details=optionalString(supplied.details,"accessibility details",2000);
  const accessEvidence=array(supplied.evidenceIds??[],"accessibility evidenceIds",12).map(v=>id(v));
- const accessVerified=supplied.status==="verified"&&details!==null&&accessEvidence.some(key=>{const e=evidenceMap.get(key);return e&&authoritative(e.sourceType);});
+ const accessVerified=supplied.status==="verified"&&details!==null&&accessEvidence.some(key=>{const e=evidenceMap.get(key);return e&&authoritative(e.sourceType)&&e.claim==="accessibility"&&fresh(e.retrievedAt,now);});
  const accessibility:AccessibilityInfo=accessVerified?{status:"verified",details,evidenceIds:accessEvidence.filter(key=>evidenceMap.has(key))}:{status:"unknown",details:null,evidenceIds:[]};
  if(!await reserveQuota(db,"catalog-ingest",200,now))throw new WorkspaceError("QUOTA_EXCEEDED","Catalog persistence daily budget exhausted.",429);
  const observedAt=evidence.map(e=>e.retrievedAt).filter(t=>t<=now).sort().at(-1)??now;
@@ -127,14 +134,18 @@ export async function getCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()
  const evidenceMap=new Map(evidence.map(x=>[x.id,x]));
  const offers=(offerResult.rows as unknown as OfferRow[]).map(o=>{
    const evidenceIds=JSON.parse(o.evidence_ids_json) as string[];
-   const trusted=fresh(o.checked_at,now,2*60_000)&&evidenceIds.some(key=>{const ev=evidenceMap.get(key);return ev&&authoritative(ev.sourceType)&&fresh(ev.retrievedAt,now,2*60_000);});
+   const trusted=fresh(o.checked_at,now,2*60_000)&&evidenceIds.some(key=>{const ev=evidenceMap.get(key);return ev&&authoritative(ev.sourceType)&&statusEvidenceMatches(o.status,ev.claim)&&fresh(ev.retrievedAt,now,2*60_000);});
    const priceSourceAvailable=fresh(o.checked_at,now)&&evidenceIds.some(key=>{const ev=evidenceMap.get(key);return ev&&authoritative(ev.sourceType)&&fresh(ev.retrievedAt,now)&&["ticket_offer","free_admission"].includes(ev.claim);});
    return {id:o.id,category:o.category,seatingType:o.seating_type as SeatingType,priceMin:minorToMoney(o.price_min,o.currency??"VND"),priceMax:minorToMoney(o.price_max,o.currency??"VND"),currency:o.currency,
      status:trusted?o.status:"UNKNOWN" as const,bookingUrl:o.booking_url,checkedAt:o.checked_at,evidenceIds,
      priceSourceAvailable,lastObservedStatus:o.status};
  });
+ const rawAccess=JSON.parse(e.accessibility_json) as AccessibilityInfo;
+ const accessIds=rawAccess.evidenceIds.filter(key=>evidenceMap.has(key));
+ const accessFresh=rawAccess.status==="verified"&&rawAccess.details!==null&&accessIds.some(key=>{const ev=evidenceMap.get(key)!;return authoritative(ev.sourceType)&&ev.claim==="accessibility"&&fresh(ev.retrievedAt,now);});
+ const accessibility:AccessibilityInfo=accessFresh?{status:"verified",details:rawAccess.details,evidenceIds:accessIds}:{status:"unknown",details:null,evidenceIds:[]};
  return {id:e.id,title:e.title,category:e.category,organizer:e.organizer,startsAt:e.starts_at,endsAt:e.ends_at,timezone:e.timezone,
- venue:e.venue,city:e.city,country:e.country,officialUrl:e.official_url,accessibility:JSON.parse(e.accessibility_json) as AccessibilityInfo,
+ venue:e.venue,city:e.city,country:e.country,officialUrl:e.official_url,accessibility,
  offers,evidence};
 }
 export async function requireCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()){
