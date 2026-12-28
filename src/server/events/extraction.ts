@@ -21,7 +21,7 @@ export interface ExtractedEvent {
   localDate: string | null;
   warnings: string[];
   /** Populated only by private concert collection. */
-  concertDetails?: { artistNames: string[]; onSaleAt: string | null; detailDeclared: boolean; saleWindowAmbiguous: boolean };
+  concertDetails?: { artistNames: string[]; onSaleAt: string | null; detailDeclared: boolean; saleWindowAmbiguous: boolean; occurrenceCandidate?: string };
 }
 export interface TrustPolicy {
   sourceType: (url: string) => SourceType;
@@ -758,18 +758,22 @@ export function extractEvents(
     );
     const lifecycle = concertMetadata && isConcert ? concertLifecycle(raw.eventStatus) : null;
     if (lifecycle?.invalid) diagnostics?.add("CONFLICTING_EVENT_LIFECYCLE");
+    // Internal collision hint only, even for listing records. It is not
+    // direct evidence or a provider-approved immutable showing identifier.
+    const ids = concertMetadata && isConcert && authority && fresh ? list(raw.identifier) : [];
+    const candidate = ids.length === 1 ? ids[0] : null;
+    const occurrenceCandidate = isRecord(candidate) && list(candidate["@type"]).map(schemaName).includes("PropertyValue") &&
+      occurrencePropertyId(candidate.propertyID) && occurrenceValue(candidate.value)
+      ? "identifier.propertyID=" + candidate.propertyID + "; value=" + candidate.value : undefined;
     if (concertMetadata && isConcert && authority && fresh && eventWideLabels && !offPage) {
       if (lifecycle?.state)
         add("event_lifecycle", "eventStatus=" + lifecycle.state,
           "Explicit event lifecycle; not a ticket stock claim.");
       // A publisher identifier is only a candidate. Lead must separately approve
       // this exact property as a durable individual occurrence identifier.
-      const identifiers = list(raw.identifier);
-      const identifier = identifiers.length === 1 ? identifiers[0] : null;
-      if (isRecord(identifier) && list(identifier["@type"]).map(schemaName).includes("PropertyValue") &&
-          occurrencePropertyId(identifier.propertyID) && occurrenceValue(identifier.value))
+      if (occurrenceCandidate)
         add("concert_occurrence_identifier",
-          "identifier.propertyID=" + identifier.propertyID + "; value=" + identifier.value,
+          occurrenceCandidate,
           "Publisher-declared identifier; durability and individual showing scope require source-specific approval.");
     }
     if (venue || city || country)
@@ -1108,6 +1112,7 @@ export function extractEvents(
         onSaleAt,
         detailDeclared: offPage,
         saleWindowAmbiguous,
+        ...(occurrenceCandidate ? { occurrenceCandidate } : {}),
       };
     }
     output.push({

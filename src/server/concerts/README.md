@@ -197,3 +197,16 @@ addition to a reviewed enabled registry entry. It is **disabled by default**;
 no verified Vietnam coverage or persistent-access approval. One HTTP read,
 up to 12 events, no pagination/redirects/retries, no stock verification.
 The public contract and database schema are unchanged.
+
+## Sprint 4 continuation — collection permission boundary
+
+The authenticated cron composition separately requires a current operator
+attestation of recurring collection rights (`EVENTLINK_CONCERT_COLLECTION_PERMISSIONS`),
+not just host trust, enabled registry or an approved occurrence property. Exact
+root/detail URL allowlists gate reads before the reader. A missing, expired or
+malformed attestation fails closed. No approved provider or config is shipped.
+The attestation is not a provider license; scope and operational compatibility
+must be verified in writing. See [Vietnam source permissions and rollout gates](../../../docs/LEAD2_SPRINT4_VIETNAM_SOURCE_PERMISSIONS_2026-12-28.md).
+Distinct publisher occurrence candidates colliding on a legacy catalog event ID
+are quarantined in the current collection batch; neither listing hints nor
+collisions can certify a smart-notice identity.

@@ -2,6 +2,7 @@ import { sql, type Statement, type WorkspaceDb, type SqlValue } from "../db/clie
 import { afterMs, nowIso } from "../db/validation.ts";
 import { configuredTrust, trusted } from "../events/extraction.ts";
 import { canonicalUrl } from "../search/url.ts";
+import type { CollectionAuthorization } from "../concerts/collection-permission.ts";
 import { occurrencePropertyId } from "../concerts/identity-primitives.ts";
 import type { ApprovedOccurrenceContract } from "../concerts/notice-identity.ts";
 import type { NotificationCandidate, SmartNotificationStore } from "./port.ts";
@@ -15,7 +16,7 @@ export function noticeRetryDelay(attempt:number):number {
  return Math.min(3600_000,NOTICE_RECOMMENDED_CADENCE_MS*2**Math.max(0,Math.min(attempt-1,7)));
 }
 type Source = {id:string;url:string;kind:"listing"|"event"};
-type Job = {candidate_key:string;candidate_json:string;observed_at:string;attempts:number;lease_token:string;expires_at:string};
+type Job = {source_id:string;source_url:string;candidate_key:string;candidate_json:string;observed_at:string;attempts:number;lease_token:string;expires_at:string};
 
 function approvals(): ApprovedOccurrenceContract[] {
  if(process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED!=="1")return [];
@@ -75,8 +76,11 @@ async function expireJobs(db:WorkspaceDb,now:string) {
   now,now,now,now,NOTICE_MAX_ATTEMPTS,now,now,NOTICE_MAX_ATTEMPTS));
  return result.changes;
 }
-async function claim(db:WorkspaceDb,now:string):Promise<Job|null> {
- const entries=approvals();
+function dispatchApprovals(now:string,authorize?:CollectionAuthorization){
+ return approvals().filter(a=>!authorize||authorize({id:a.sourceId,url:a.sourceUrl,kind:"event"},now));
+}
+async function claim(db:WorkspaceDb,now:string,authorize?:CollectionAuthorization):Promise<Job|null> {
+ const entries=dispatchApprovals(now,authorize);
  if(!entries.length)return null;
  const params:SqlValue[]=entries.flatMap(a=>[a.sourceId,a.sourceUrl,a.propertyId]);
  const allowed=entries.map(()=>"(q.source_id=? AND q.source_url=? AND q.property_id=?)").join(" OR ");
@@ -89,7 +93,7 @@ async function claim(db:WorkspaceDb,now:string):Promise<Job|null> {
    ORDER BY q.available_at,q.candidate_key LIMIT 1 ${db.dialect==="postgres"?"FOR UPDATE OF q SKIP LOCKED":""})
   AND status IN('pending','leased') AND available_at<=? AND expires_at>? AND attempts<?
   AND (lease_until IS NULL OR lease_until<=?)
-  RETURNING candidate_key,candidate_json,observed_at,attempts,lease_token,expires_at`,
+  RETURNING source_id,source_url,candidate_key,candidate_json,observed_at,attempts,lease_token,expires_at`,
   token,afterMs(now,LEASE_MS),now,now,NOTICE_MAX_ATTEMPTS,now,...params,now,now,NOTICE_MAX_ATTEMPTS,now));
  return result.rows[0]??null;
 }
@@ -101,8 +105,8 @@ export interface NoticeQueueHealth {
 /** Aggregate only: the authenticated cron/operations monitor receives no
  * candidate keys, source URLs, payloads, recipients or untrusted errors.
  * A dead letter remains visible across invocations until operator retention. */
-export async function noticeQueueHealth(db:WorkspaceDb,now:string):Promise<NoticeQueueHealth>{
- const entries=approvals();
+export async function noticeQueueHealth(db:WorkspaceDb,now:string,authorize?:CollectionAuthorization):Promise<NoticeQueueHealth>{
+ const entries=dispatchApprovals(now,authorize);
  const params:SqlValue[]=entries.flatMap(a=>[a.sourceId,a.sourceUrl,a.propertyId]);
  const allowed=entries.length?entries.map(()=>"(q.source_id=? AND q.source_url=? AND q.property_id=?)").join(" OR "):"1=0";
  const ts=db.dialect==="postgres"?"?::timestamptz":"?";
@@ -131,18 +135,21 @@ export async function noticeQueueHealth(db:WorkspaceDb,now:string):Promise<Notic
  * or artist and unique owner/candidate key. A crash after insertion and before
  * acknowledgement therefore retries the same candidate without duplication. */
 export async function drainConcertNoticeQueue(db:WorkspaceDb,store:Pick<SmartNotificationStore,"enqueueEligible">,
- clock=nowIso,max=MAX_PER_DRAIN) {
+ clock=nowIso,max=MAX_PER_DRAIN,authorize?:CollectionAuthorization) {
  const result={done:0,retry:0,dead:0};
  if(process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED!=="1")return result;
  result.dead=await expireJobs(db,clock());
  const deadlineAt=Date.now()+DRAIN_BUDGET_MS;
  for(let i=0;i<Math.min(MAX_PER_DRAIN,Math.max(0,max))&&Date.now()<deadlineAt;i++){
-  const job=await claim(db,clock());
+  const job=await claim(db,clock(),authorize);
   if(!job)break;
   try{
    const candidate=JSON.parse(job.candidate_json) as NotificationCandidate;
    if(candidate.key!==job.candidate_key||candidate.observedAt!==job.observed_at)throw new Error("NOTICE_QUEUE_PAYLOAD_INVALID");
-   await store.enqueueEligible(candidate,clock(),{token:job.lease_token,deadlineAt});
+   const atDispatch=clock();
+   const permission=authorize?.({id:job.source_id,url:job.source_url,kind:"event"},atDispatch);
+   if(authorize&&!permission)throw new Error("SOURCE_COLLECTION_PERMISSION_MISSING");
+   await store.enqueueEligible(candidate,atDispatch,{token:job.lease_token,deadlineAt:permission?Math.min(deadlineAt,Date.parse(permission.expiresAt)):deadlineAt});
    const at=clock();
    const ack=await db.query(sql(`UPDATE workspace_concert_notice_queue SET status='done',lease_token=NULL,lease_until=NULL,last_error=NULL,finished_at=?
     WHERE candidate_key=? AND status='leased' AND lease_token=? AND lease_until>? AND expires_at>?`,at,job.candidate_key,job.lease_token,at,at));

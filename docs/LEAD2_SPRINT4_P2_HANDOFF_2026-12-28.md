@@ -27,3 +27,7 @@
 - Follow-up [PR #26 comment](https://github.com/dinhvien04/EventLink_AI/pull/26#issuecomment-8149509418): source-rights matrix, recurring collection & retention/republication consent, documented individual-show identifier across reschedule/multi-show, exact seller/offer proof, provider contact draft and explicit blocker, no live read or merge. Prior research confirmed no explicit permission; no approval/source contract invented here. Keep #12 open and no source activation.
 - Security scope and medium concerns: see `LEAD2_SPRINT4_P2_SECURITY_2026-12-28.md`.
 - Principal release gates: exact head CI + preview; source approvals and exact occurrence authority; verified real-source smoke on separately approved environment; representative cadence/load/monitor and retention approval; production role/migrations/rollback plan reviewed. No automatic enablement or dependency merge. If disabled-only release considered, explicitly approve scope and keep flags, sources, cron and production DB as-is.
+
+### Agent B takeover — source rights and showing identity
+
+Follow-up: [Vietnam source permissions and individual showing review](LEAD2_SPRINT4_VIETNAM_SOURCE_PERMISSIONS_2026-12-28.md). Public first-party Ticketbox/VNSO/HBSO docs rechecked; no independent provider grant. New cron-only current rights attestation and exact allowed URL gate plus conservative same-batch occurrence-ID collision quarantine; leave all production controls off. No change to Principal HOLD.

@@ -192,6 +192,12 @@ test("durable handoff survives stop before fanout, retries partial writes withou
   process.env.EVENTLINK_SMART_NOTICE_SOURCE_APPROVALS=JSON.stringify([{sourceId:source,sourceUrl:url,propertyId:"different"}]);
   assert.equal((await drainConcertNoticeQueue(db,store,()=>retryAt)).done,0);
   process.env.EVENTLINK_SMART_NOTICE_SOURCE_APPROVALS=approval;
+  // An occurrence approval cannot substitute for recurring collection rights.
+  const deny=()=>null;
+  const blocked=await runConcertSync(db,async()=>{throw Error("idle must not fetch");},{now:()=>retryAt,authorizeCollection:deny});
+  assert.equal(blocked.noticeQueue?.blocked,1);
+  assert.equal((await store.list("eligible")).unreadCount,0);
+  assert.deepEqual({...await one<Record<string,unknown>>(db,"SELECT status,attempts FROM workspace_concert_notice_queue")},{status:"pending",attempts:0});
   const failure=await drainConcertNoticeQueue(db,{async enqueueEligible(c,now,fence){
    await store.enqueueEligible(c,now,fence);
    throw new Error("synthetic interruption after durable inbox insert");

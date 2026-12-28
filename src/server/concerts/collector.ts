@@ -31,6 +31,8 @@ export interface ConcertCollectionOptions {
   /** Trusted server-side dependencies only; never accept via request/model JSON. */
   reader?: PageReader;
   trust?: TrustPolicy;
+  /** Exact root/detail URLs separately approved for recurring collection. */
+  allowedUrls?: readonly string[];
 }
 export interface ConcertObservation {
   event: Event;
@@ -258,6 +260,10 @@ export async function collectConcertBatch(
     markIncomplete("SOURCE_CONFIG_UNREVIEWED");
     return result;
   }
+  if (options.allowedUrls && !options.allowedUrls.includes(source.url)) {
+    markIncomplete("SOURCE_COLLECTION_PERMISSION_MISSING");
+    return result;
+  }
   // A reviewed registry entry alone cannot authorize the opt-in API. No
   // generic reader fallback for alternate paths/queries on the API host.
   const isTicketmaster = new URL(source.url).hostname === "app.ticketmaster.com";
@@ -304,6 +310,10 @@ export async function collectConcertBatch(
     }
     if (!reviewedUrl(url, trust) || new URL(url).origin !== origin) {
       markIncomplete(phase + "_UNREVIEWED_URL");
+      return null;
+    }
+    if (options.allowedUrls && !options.allowedUrls.includes(url)) {
+      markIncomplete(phase + "_COLLECTION_PERMISSION_MISSING");
       return null;
     }
     result.cost.pagesAttempted++;
@@ -423,6 +433,11 @@ export async function collectConcertBatch(
     for (const group of candidates.values()) {
       const current = group.filter(c => fresh(c.observedAt, now()));
       if (current.length !== group.length) markIncomplete("BATCH_STALE_OBSERVATION");
+      // Legacy catalog IDs intentionally stay unchanged. If a publisher
+      // explicitly distinguishes showings that collide on that ID, quarantine
+      // the group instead of overwriting/combining unrelated ticket history.
+      const identities = new Set(current.map(c => c.data.concertDetails?.occurrenceCandidate).filter(Boolean));
+      if (identities.size > 1) { markIncomplete("CONFLICTING_CONCERT_OCCURRENCE_ID"); continue; }
       if (current.length) result.items.push(mergeObservations(current, markIncomplete));
     }
     if (!result.items.length) markIncomplete("NO_CONCERT_DATA");

@@ -198,3 +198,33 @@ test("multiple embedded graph documents respect the 12-event page and reserved i
   assert.ok(r.warnings.includes("STRUCTURED_TRAVERSAL_LIMIT"));
   assert.ok(r.items.length <= concertBatchBudget(f.options).maxItems);
 });
+
+test('different explicit showing IDs with identical catalog title/time/venue are not merged or persisted as one', async()=>{
+ const id=(value:string)=>({'@type':'PropertyValue',propertyID:'synthetic-showing-id',value});
+ const f=fixture({[feed]:jsonPage(feed,series([{ '@type':'MusicEvent',url:a },{ '@type':'MusicEvent',url:b }])),
+  [a]:fixturePage(concert({identifier:id('show-001')}),a),
+  [b]:fixturePage(concert({identifier:id('show-002')}),b)});
+ const result=await collectConcertBatch(source,f.options);
+ assert.equal(result.complete,false);
+ assert.deepEqual(result.items,[]);
+ assert.ok(result.warnings.includes('CONFLICTING_CONCERT_OCCURRENCE_ID'));
+ // Even a container without direct identity evidence must not conflate siblings.
+ const inline=fixture({[feed]:jsonPage(feed,series([concert({identifier:id('show-001')}),concert({identifier:id('show-002')})]))});
+ const inResult=await collectConcertBatch(source,inline.options);
+ assert.equal(inResult.complete,false);
+ assert.deepEqual(inResult.items,[]);
+ assert.ok(inResult.warnings.includes('CONFLICTING_CONCERT_OCCURRENCE_ID'));
+});
+
+test('recurring collection permission limits exact same-origin reads before the reader is called',async()=>{
+ const f=fixture({[feed]:jsonPage(feed,series([{ '@type':'MusicEvent',url:a },{ '@type':'MusicEvent',url:b }])),
+  [a]:fixturePage(concert(),a),[b]:fixturePage(concert({name:'SYNTHETIC unapproved'}),b)}, {allowedUrls:[feed,a]});
+ const r=await collectConcertBatch(source,f.options);
+ assert.deepEqual(f.calls,[feed,a]);
+ assert.equal(r.items.length,1);assert.equal(r.complete,false);
+ assert.ok(r.warnings.includes('DETAIL_COLLECTION_PERMISSION_MISSING'));
+ const denied=fixture({[feed]:jsonPage(feed,series([]))},{allowedUrls:[a]});
+ const blocked=await collectConcertBatch(source,denied.options);
+ assert.deepEqual(denied.calls,[]);assert.equal(blocked.cost.httpReads,0);
+ assert.ok(blocked.warnings.includes('SOURCE_COLLECTION_PERMISSION_MISSING'));
+});

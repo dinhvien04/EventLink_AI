@@ -1,5 +1,6 @@
 import type { Event, Evidence, TicketStatus } from "../../../contracts/eventlink.ts";
 import { concertBatchBudget, type ConcertObservation } from "../../concerts/collector.ts";
+import type { CollectionAuthorization } from "../../concerts/collection-permission.ts";
 import { canonicalUrl } from "../../search/url.ts";
 import { configuredTrust, trusted } from "../../events/extraction.ts";
 import { authoritative, evidenceInput, fresh, catalogEventStatements, reserveCatalogIngest, statusEvidenceMatches } from "../catalog.ts";
@@ -15,7 +16,7 @@ import { noticeSourceEnabled, invalidateNoticeContinuity, prepareAtomicConcertNo
 export type ConcertSource={id:string;url:string;kind:"listing"|"event"};
 export type CollectedConcert=ConcertObservation;
 export type CollectorBatch={sourceId:string;items:CollectedConcert[];warnings:string[];complete:boolean};
-export type Collector=(source:ConcertSource,options:{now:string;maxPages:number;deadlineMs:number;signal:AbortSignal})=>Promise<CollectorBatch>;
+export type Collector=(source:ConcertSource,options:{now:string;maxPages:number;deadlineMs:number;signal:AbortSignal;allowedUrls?:readonly string[]})=>Promise<CollectorBatch>;
 type Claimed=ConcertSource & {lease_token:string;failures:number};
 const MAX_PAGES=6,MAX_ITEMS=12,LEASE_MS=5*60_000,DELAY_MS=6*3600_000;
 const sourceApproved=(url:string)=>canonicalUrl(url)===url&&url.startsWith("https://")&&trusted(configuredTrust().sourceType(url));
@@ -101,7 +102,7 @@ async function finish(db:WorkspaceDb,source:Claimed,runId:string,now:string,stat
  ]);
 }
 /** One bounded, independently leased source per invocation; no public entrypoint. */
-export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{now?:()=>string;approved?:(url:string)=>boolean;deadlineMs?:number}={}){
+export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{now?:()=>string;approved?:(url:string)=>boolean;deadlineMs?:number;authorizeCollection?:CollectionAuthorization}={}){
  const clock=opts.now??nowIso,started=clock(),source=await claim(db,started),warnings:string[]=[];
  // Drain on idle invocations too; no source fetch or quota reservation for retry.
  // A failed dispatch is independent of the already-committed observation.
@@ -111,12 +112,12 @@ export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{no
   const store=getSmartNotificationStore(db);
   if(!store)return;
   try{
-   const work=await drainConcertNoticeQueue(db,store,clock);
+   const work=await drainConcertNoticeQueue(db,store,clock,undefined,opts.authorizeCollection);
    if(work.retry)warnings.push("SMART_NOTIFICATION_RETRY_PENDING");
    if(work.dead)warnings.push("SMART_NOTIFICATION_RETRY_DEAD");
   }catch{warnings.push("SMART_NOTIFICATION_RETRY_PENDING");}
   try{
-   noticeQueue=await noticeQueueHealth(db,clock());
+   noticeQueue=await noticeQueueHealth(db,clock(),opts.authorizeCollection);
    if(noticeQueue.dead)warnings.push("SMART_NOTIFICATION_RETRY_DEAD");
    if(noticeQueue.blocked)warnings.push("SMART_NOTIFICATION_SOURCE_BLOCKED");
    if(noticeQueue.dueLagMs>=NOTICE_BACKLOG_WARN_MS||noticeQueue.expiredUnfinalized)warnings.push("SMART_NOTIFICATION_BACKLOG");
@@ -132,15 +133,23 @@ export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{no
  ]);
  try{
   if(!(opts.approved??sourceApproved)(source.url))throw new WorkspaceError("SOURCE_NOT_REVIEWED","Source has not been reviewed.",403);
+  const permission=opts.authorizeCollection?.(source,started);
+  if(opts.authorizeCollection&&!permission)throw new WorkspaceError("SOURCE_COLLECTION_PERMISSION_MISSING","Source has no current collection permission.",403);
   const deadlineMs=Math.max(500,Math.min(opts.deadlineMs??18000,20000));
+  const permissionFits=()=>!permission||Date.parse(permission.expiresAt)-Date.parse(clock())>deadlineMs;
+  if(!permissionFits())throw new WorkspaceError("SOURCE_COLLECTION_PERMISSION_MISSING","Source collection permission expires before the batch deadline.",403);
   const budget=concertBatchBudget({maxPages:MAX_PAGES,deadlineMs});
   if(!await reserveQuota(db,"retrieval:source-operations",80,started,budget.maxHttpReads))throw new WorkspaceError("QUOTA_EXCEEDED","Shared source budget exhausted.",429);
+  // Quota storage itself may consume time. Do not start a provider read if
+  // the current grant does not cover the entire bounded collection window.
+  if(!permissionFits())throw new WorkspaceError("SOURCE_COLLECTION_PERMISSION_MISSING","Source collection permission expires before the batch deadline.",403);
   const signal=AbortSignal.timeout(deadlineMs);
   let cancel:(()=>void)|undefined;
   let batch:CollectorBatch;
   try{
-   batch=await Promise.race([collector({id:source.id,url:source.url,kind:source.kind},{now:started,maxPages:MAX_PAGES,deadlineMs,signal}),new Promise<never>((_,reject)=>{cancel=()=>reject(new Error("collection deadline"));signal.addEventListener("abort",cancel,{once:true});})]);
+   batch=await Promise.race([collector({id:source.id,url:source.url,kind:source.kind},{now:started,maxPages:MAX_PAGES,deadlineMs,signal,...(permission?{allowedUrls:[permission.sourceUrl,...permission.detailUrls]}:{})}),new Promise<never>((_,reject)=>{cancel=()=>reject(new Error("collection deadline"));signal.addEventListener("abort",cancel,{once:true});})]);
   }finally{if(cancel)signal.removeEventListener("abort",cancel);}
+  if(opts.authorizeCollection&&!opts.authorizeCollection(source,clock()))throw new WorkspaceError("SOURCE_COLLECTION_PERMISSION_MISSING","Source collection permission expired.",403);
   if(batch.sourceId!==source.id||!Array.isArray(batch.items)||!Array.isArray(batch.warnings))throw new Error("invalid collector response");
   warnings.push(...batch.warnings.slice(0,20).map(safeWarning));
   const notices=noticeSourceEnabled(db,source);
@@ -153,6 +162,7 @@ export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{no
    if(seen.has(item.event.id))continue;
    seen.add(item.event.id);
    try{
+    if(opts.authorizeCollection&&!opts.authorizeCollection(source,clock())){warnings.push("SOURCE_COLLECTION_PERMISSION_MISSING");break;}
     if(notices&&singleton&&typeof item.observedAt==="string"&&Number.isFinite(Date.parse(item.observedAt)))attemptedSingletonAt=item.observedAt;
     const result=await persistCollected(db,source,item,clock(),notices&&singleton,singleton);
     if(result.rejectedSale)warnings.push("SALE_EVIDENCE_INCOMPLETE");
@@ -161,7 +171,7 @@ export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{no
    }
    catch{warnings.push("CATALOG_PERSISTENCE_INCOMPLETE");}
   }
-  status=batch.complete&&batch.items.length<=MAX_ITEMS&&!warnings.includes("CATALOG_PERSISTENCE_INCOMPLETE")&&!warnings.includes("SALE_EVIDENCE_INCOMPLETE")&&!warnings.includes("SMART_NOTIFICATION_INCOMPLETE")?"success":saved?"partial":"failed";
+  status=batch.complete&&batch.items.length<=MAX_ITEMS&&!warnings.includes("CATALOG_PERSISTENCE_INCOMPLETE")&&!warnings.includes("SALE_EVIDENCE_INCOMPLETE")&&!warnings.includes("SMART_NOTIFICATION_INCOMPLETE")&&!warnings.includes("SOURCE_COLLECTION_PERMISSION_MISSING")?"success":saved?"partial":"failed";
  }catch(error){warnings.push(error instanceof WorkspaceError?safeWarning(error.code):"COLLECTION_FAILED");}
  // An incomplete source never supplies a continuous prior observation.
  if(status!=="success"&&noticeSourceEnabled(db,source)){
