@@ -1795,3 +1795,54 @@ html[data-low-data="true"] * {
   line-height: 1.5;
   border-bottom: 1px solid var(--line);
 }
+
+/* Native modal: keyboard focus is trapped by the browser; the dialog fits
+ * narrow screens and scrolls internally when translated copy is long. */
+.privacy-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+  padding: 22px;
+  width: min(550px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  box-shadow: var(--shadow);
+}
+.privacy-dialog[open] {
+  display: grid;
+  gap: 16px;
+}
+.privacy-dialog::backdrop {
+  background: rgba(14, 36, 29, 0.65);
+}
+.privacy-dialog h2 {
+  font-size: 1.35rem;
+}
+.privacy-list {
+  margin: 0;
+  padding-inline-start: 22px;
+}
+.privacy-list li + li {
+  margin-top: 6px;
+}
+.privacy-actions {
+  justify-content: flex-end;
+}
+.privacy-trigger {
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .privacy-dialog {
+    padding: 16px;
+  }
+  .privacy-actions > button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+.notification-unread {
+  color: #204c37;
+  background: #d8f399;
+  border: 1px solid #8fba58;
+}

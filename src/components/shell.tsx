@@ -16,11 +16,13 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/locale";
+import { WorkspacePrivacy } from "./workspace-privacy";
 
 export function Shell({ children }: { children: ReactNode }) {
   const { locale, t, setLocale, lowData, toggleLowData } = useI18n();
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
+  const [workspaceErased, setWorkspaceErased] = useState(false);
   const items = [
     { href: "/", icon: Compass, label: t("Khám phá", "Discover") },
     {
@@ -132,7 +134,13 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </header>
       <main id="main-content" className="main-container" tabIndex={-1}>
-        {children}
+        {workspaceErased ? (
+          <div className="panel" role="status">
+            {t("Không gian làm việc đã được đặt lại.", "Workspace reset.")}
+          </div>
+        ) : (
+          children
+        )}
       </main>
       <footer className="footer">
         <div>
@@ -146,6 +154,7 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </span>
         </div>
+        <WorkspacePrivacy onErased={() => setWorkspaceErased(true)} />
         <Link href="/assistant">
           {t("Hỏi AI", "Ask AI")} <ArrowUpRight size={14} aria-hidden="true" />
         </Link>

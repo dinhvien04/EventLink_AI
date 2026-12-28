@@ -109,6 +109,11 @@ export function ErrorNotice({
       "Dịch vụ đã đạt giới hạn. Vui lòng thử lại sau.",
       "The service has reached its limit. Please retry later.",
     );
+  else if (code === "WORKSPACE_INTERRUPTED")
+    detail = t(
+      "Yêu cầu đã dừng để xử lý xóa không gian làm việc. Thử lại nếu việc xóa chưa hoàn tất.",
+      "The request was stopped for workspace erasure. Retry if erasure did not complete.",
+    );
   else if (code === "TIMEOUT" || status === 504)
     detail = t(
       "Yêu cầu quá thời gian chờ. Vui lòng thử lại.",

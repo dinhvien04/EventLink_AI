@@ -8,6 +8,11 @@ import {
   type WatchRecord,
 } from "@/contracts/eventlink";
 import { apiRequest } from "@/lib/api";
+import {
+  applyNotificationRead,
+  isNotificationReadFor,
+  notificationReadPath,
+} from "@/lib/notification-read";
 import { isDeletion, isWatchlist } from "@/lib/validate";
 import { useI18n } from "@/i18n/locale";
 import { dateTime, displayTicketStatus } from "@/lib/format";
@@ -30,6 +35,12 @@ export function Watchlist() {
   const [error, setError] = useState<unknown>(null);
   const [mutationError, setMutationError] = useState<unknown>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
+  const [readError, setReadError] = useState<{
+    id: string;
+    error: unknown;
+  } | null>(null);
+  const busy = loading || deleting !== null || reading !== null;
   useEffect(() => {
     const controller = new AbortController();
     apiRequest(API_PATHS.watchlist, isWatchlist, { signal: controller.signal })
@@ -48,7 +59,9 @@ export function Watchlist() {
     return () => controller.abort();
   }, []);
   async function refresh() {
+    if (busy) return;
     setLoading(true);
+    setReadError(null);
     setError(null);
     try {
       const data = await apiRequest(API_PATHS.watchlist, isWatchlist);
@@ -61,7 +74,9 @@ export function Watchlist() {
     }
   }
   async function remove(id: string) {
+    if (busy) return;
     setDeleting(id);
+    setReadError(null);
     setMutationError(null);
     try {
       const data = await apiRequest(
@@ -79,6 +94,23 @@ export function Watchlist() {
       setDeleting(null);
     }
   }
+  async function markRead(notification: WatchNotification) {
+    if (busy || notification.readAt !== null) return;
+    setReading(notification.id);
+    setReadError(null);
+    try {
+      const response = await apiRequest(
+        notificationReadPath,
+        isNotificationReadFor(notification.id),
+        { method: "PATCH", body: JSON.stringify({ id: notification.id }) },
+      );
+      setNotifications((old) => applyNotificationRead(old, response));
+    } catch (error) {
+      setReadError({ id: notification.id, error });
+    } finally {
+      setReading(null);
+    }
+  }
   return (
     <>
       <PageHeading
@@ -93,7 +125,7 @@ export function Watchlist() {
             className="button secondary"
             type="button"
             onClick={() => void refresh()}
-            disabled={loading || deleting !== null}
+            disabled={busy}
           >
             <RefreshCw size={17} aria-hidden="true" />
             {t("Làm mới", "Refresh")}
@@ -167,7 +199,7 @@ export function Watchlist() {
                 <button
                   type="button"
                   className="button danger small"
-                  disabled={deleting !== null}
+                  disabled={busy}
                   onClick={() => void remove(record.id)}
                 >
                   <Trash2 size={16} aria-hidden="true" />
@@ -182,7 +214,15 @@ export function Watchlist() {
       </section>
       {!loading && !error && (
         <section className="panel">
-          <h2>{t("Thông báo trong ứng dụng", "In-app notifications")}</h2>
+          <div className="section-heading">
+            <h2>{t("Thông báo trong ứng dụng", "In-app notifications")}</h2>
+            {notifications !== undefined && (
+              <span className="status-badge" role="status">
+                {notifications.filter((n) => n.readAt === null).length}{" "}
+                {t("chưa đọc", "unread")}
+              </span>
+            )}
+          </div>
           {notifications === undefined ? (
             <p className="muted">
               {t(
@@ -201,7 +241,19 @@ export function Watchlist() {
             <div className="source-list">
               {notifications.map((n) => (
                 <article key={n.id} className="source-card">
-                  <h3>{n.title}</h3>
+                  <div className="source-title">
+                    <h3>{n.title}</h3>
+                    <span
+                      className={
+                        "status-badge " +
+                        (n.readAt === null ? "notification-unread" : "")
+                      }
+                    >
+                      {n.readAt === null
+                        ? t("Chưa đọc", "Unread")
+                        : t("Đã đọc", "Read")}
+                    </span>
+                  </div>
                   <small>
                     {t("Đã ghi nhận trong ứng dụng", "Stored in app")} ·{" "}
                     {dateTime(n.observedAt, locale)}
@@ -210,6 +262,36 @@ export function Watchlist() {
                     {n.oldValue ?? t("Chưa rõ", "Unknown")} → {n.newValue}
                   </p>
                   <Sources evidence={n.evidence} />
+                  {n.readAt !== null ? (
+                    <small>
+                      {t("Đọc lúc", "Read at")}: {dateTime(n.readAt, locale)}
+                    </small>
+                  ) : (
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      disabled={busy}
+                      aria-label={
+                        t("Đánh dấu đã đọc: ", "Mark as read: ") + n.title
+                      }
+                      onClick={() => void markRead(n)}
+                    >
+                      {reading === n.id
+                        ? t("Đang đánh dấu…", "Marking…")
+                        : t("Đánh dấu đã đọc", "Mark as read")}
+                    </button>
+                  )}
+                  {readError?.id === n.id && (
+                    <div>
+                      <p className="muted">
+                        {t(
+                          "Chưa xác nhận đã đọc; thông báo vẫn chưa đọc.",
+                          "Read state was not confirmed; the notification remains unread.",
+                        )}
+                      </p>
+                      <ErrorNotice error={readError.error} />
+                    </div>
+                  )}
                 </article>
               ))}
             </div>
