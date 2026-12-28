@@ -227,21 +227,22 @@ function pageEvents(page: Page, concertMode = false, diagnostics?: Set<string>):
           page.content.match(/<h1\b[^>]*>([\s\S]{1,500}?)<\/h1>/i)?.[1] ?? "",
         );
       const body = visibleText(page);
-      const date = body.match(
-        /(?:ngày diễn ra|ngày tổ chức|event date|date of event)\s*[:–-]\s*(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})[/.](\d{1,2})[/.](\d{4}))/iu,
-      );
+      const dates = [...body.matchAll(
+        /(?:ngày diễn ra|ngày tổ chức|ngày biểu diễn|ngày hòa nhạc|event date|date of event)\s*[:–-]\s*(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})(?:[/.]|\s+tháng\s+)(\d{1,2})(?:[/.]|\s+năm\s+)(\d{4}))(?!\d)/giu,
+      )];
+      const dateValue = (d: RegExpMatchArray) => d[1] ?? `${d[4]}-${d[3].padStart(2, "0")}-${d[2].padStart(2, "0")}`;
+      // Multiple different explicitly labelled dates are ambiguous, not permission to choose the first.
+      const date = new Set(dates.map(dateValue)).size === 1 ? dates[0] : null;
       if (
         title &&
         date &&
-        /workshop|hội thảo|hội chợ|ngày hội|sự kiện|triển lãm|festival|career fair|community|concert|training|seminar/iu.test(
+        /workshop|hội thảo|hội chợ|ngày hội|sự kiện|triển lãm|festival|career fair|community|concert|hòa nhạc|hoà nhạc|đêm nhạc|liveshow|live show|lễ hội âm nhạc|training|seminar/iu.test(
           title,
         )
       ) {
-        const start =
-          date[1] ??
-          `${date[4]}-${date[3].padStart(2, "0")}-${date[2].padStart(2, "0")}`;
+        const start = dateValue(date);
         const city = body.match(
-          /(?:thành phố|city)\s*[:–-]\s*(Hà Nội|Hanoi|Hồ Chí Minh|Ho Chi Minh City|Đà Nẵng|Da Nang|Quảng Ngãi|Hải Phòng|Cần Thơ|Huế|Nha Trang)(?=\s|[.!;,]|$)/iu,
+          /(?:thành phố|city)\s*[:–-]\s*(TP\.?\s*HCM|TP\.?\s*Hồ Chí Minh|Hồ Chí Minh|Ho Chi Minh City|HCMC|Sài Gòn|Saigon|Hà Nội|Hanoi|Đà Nẵng|Da Nang|Quảng Ngãi|Hải Phòng|Cần Thơ|Huế|Nha Trang|Đà Lạt|Vũng Tàu)(?=\s|[.!;,]|$)/iu,
         );
         output.push({
           "@type": "Event",
@@ -363,6 +364,21 @@ const normalized = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 export const normalizeIdentity = normalized;
+const vnCities: Record<string, string> = {
+  "ha noi":"ha noi", hanoi:"ha noi",
+  "ho chi minh":"ho chi minh", hcm:"ho chi minh", hcmc:"ho chi minh",
+  "sai gon":"ho chi minh", saigon:"ho chi minh",
+  "da nang":"da nang", danang:"da nang", "quang ngai":"quang ngai",
+  "hai phong":"hai phong", haiphong:"hai phong", "can tho":"can tho",
+  hue:"hue", "nha trang":"nha trang", "da lat":"da lat", dalat:"da lat",
+  "vung tau":"vung tau", "bien hoa":"bien hoa", "quy nhon":"quy nhon",
+  "buon ma thuot":"buon ma thuot", "ha long":"ha long",
+};
+export function vietnamCity(value: string): string | null {
+  const key = normalized(value).replace(/^(?:thanh pho|tp) /, "").replace(/ city$/, "");
+  return Object.hasOwn(vnCities, key) ? vnCities[key] : null;
+}
+export const concertTerms = (value:string) => /\b(?:concert|hoa nhac|dem nhac|liveshow|live show|le hoi am nhac|music festival)\b/.test(normalized(value));
 /** Preserve diacritics and punctuation for distinct explicit performer names. */
 export const concertArtistIdentity = (s: string) => s.normalize("NFC").toLocaleLowerCase("vi").replace(/\s+/gu, " ").trim();
 function inferCategory(
@@ -372,6 +388,7 @@ function inferCategory(
 ): string {
   const t = list(type).map(schemaName);
   const value = normalized(`${title} ${description ?? ""}`);
+  if (t.includes("MusicEvent") || concertTerms(title)) return "concert";
   if (
     /\b(?:career fair|job fair|viec lam|tuyen dung|ngay hoi nghe nghiep)\b/.test(
       value,
@@ -388,7 +405,7 @@ function inferCategory(
   )
     return "education";
   if (/\b(?:esports|e sports|the thao dien tu)\b/.test(value)) return "esports";
-  if (t.includes("MusicEvent") || /\b(?:concert|hoa nhac)\b/.test(value))
+  if (concertTerms(value))
     return "concert";
   if (t.includes("SportsEvent")) return "sports";
   if (
@@ -419,10 +436,7 @@ function inferCategory(
 function vnLocation(city: string | null, country: string | null): boolean {
   return (
     /^(?:vn|viet nam|vietnam)$/.test(normalized(country ?? "")) ||
-    (!country &&
-      /^(?:ha noi|hanoi|ho chi minh(?: city)?|sai gon|saigon|da nang|quang ngai|hai phong|can tho|hue|nha trang)$/.test(
-        normalized(city ?? "").replace(/^thanh pho /, ""),
-      ))
+    (!country && !!vietnamCity(city ?? ""))
   );
 }
 function parseDate(
@@ -468,7 +482,7 @@ function parseDate(
   if (strict && !Number.isFinite(date)) return { timestamp: null, localDate: null, timezone: null };
   return {
     timestamp: Number.isFinite(date) ? new Date(date).toISOString() : null,
-    localDate: day,
+    localDate: vietnam && Number.isFinite(date) ? new Date(date + 7 * 3600_000).toISOString().slice(0,10) : day,
     timezone:
       vietnam && (!offset || offset === "+07:00")
         ? "Asia/Ho_Chi_Minh"

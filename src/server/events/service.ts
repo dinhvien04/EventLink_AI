@@ -15,12 +15,13 @@ import {
   type RequestBudget,
 } from "../search/limits.ts";
 import { configuredProviders } from "../search/providers.ts";
-import { createPageReader, type PageReader } from "../search/reader.ts";
+import { checkedUrl, createPageReader, type PageReader } from "../search/reader.ts";
 import { SearchService, type SequentialSearchQuota } from "../search/service.ts";
-import { isRecord, RetrievalError, type SearchProvider } from "../search/types.ts";
+import { isRecord, RetrievalError, suspiciousText, type SearchProvider } from "../search/types.ts";
 import { canonicalUrl } from "../search/url.ts";
 import {
   configuredTrust,
+  concertListingLinks, concertTerms, vietnamCity, visibleText,
   extractEvents,
   normalizeIdentity,
   safePageExcerpt,
@@ -42,17 +43,19 @@ const categoryTerms: Record<EventCategory, string> = {
   culture: "sự kiện văn hóa",
   exhibition: "triển lãm",
   sports: "thể thao",
-  concert: "concert hòa nhạc",
+  concert: "concert OR hòa nhạc OR đêm nhạc OR liveshow",
   esports: "esports thể thao điện tử",
   other: "sự kiện",
 };
+const concertIntent = (req: SearchEventsRequest) => !!req.categories?.includes("concert") || concertTerms(req.keyword ?? "");
+const cityIdentity = (value: string) => vietnamCity(value) ?? normalizeIdentity(value).replace(/^thanh pho /, "").replace(/ city$/, "");
 export function buildQuery(req: SearchEventsRequest): string {
   const terms = req.categories?.length
     ? req.categories.map((c) => categoryTerms[c]).join(" OR ")
     : req.keyword
       ? ""
       : "workshop OR hội chợ việc làm OR sự kiện cộng đồng";
-  const locale =
+  const locale = concertIntent(req) ? "lịch biểu diễn vé concert nhà tổ chức" :
     req.locale === "vi"
       ? "đăng ký lịch sự kiện"
       : "event registration official organizer";
@@ -60,6 +63,7 @@ export function buildQuery(req: SearchEventsRequest): string {
     req.keyword,
     terms,
     req.city ?? "Việt Nam",
+    ...(vietnamCity(req.city ?? "") === "ho chi minh" ? ["TP HCM Sài Gòn"] : []),
     req.dateFrom,
     req.dateTo,
     req.freeOnly ? "miễn phí" : undefined,
@@ -78,17 +82,10 @@ export function matchesSearch(
 ): boolean {
   const event = item.event;
   if (req.city) {
-    const city = normalizeIdentity(req.city);
-    const known = normalizeIdentity(event.city ?? "");
-    if (
-      !known ||
-      !(
-        known === city ||
-        known === `thanh pho ${city}` ||
-        known === `${city} city`
-      )
-    )
-      return false;
+    const city = cityIdentity(req.city);
+    const known = cityIdentity(event.city ?? "");
+    if (!known || known !== city || (vietnamCity(req.city) && event.country &&
+        !/^(vn|viet nam|vietnam)$/.test(normalizeIdentity(event.country)))) return false;
   }
   if (
     (req.dateFrom && (!item.localDate || item.localDate < req.dateFrom)) ||
@@ -130,6 +127,8 @@ function sourceRank(event: Event): number {
 function duplicate(a: ExtractedEvent, b: ExtractedEvent): boolean {
   const x = a.event,
     y = b.event;
+  if (x.country && y.country && normalizeIdentity(x.country) !== normalizeIdentity(y.country) &&
+      ![x.country,y.country].every(c => /^(vn|viet nam|vietnam)$/.test(normalizeIdentity(c)))) return false;
   if (x.id === y.id) return true;
   if (
     normalizeIdentity(x.title) !== normalizeIdentity(y.title) ||
@@ -142,7 +141,7 @@ function duplicate(a: ExtractedEvent, b: ExtractedEvent): boolean {
   if (
     x.city &&
     y.city &&
-    normalizeIdentity(x.city) !== normalizeIdentity(y.city)
+    cityIdentity(x.city) !== cityIdentity(y.city)
   )
     return false;
   if (
@@ -197,6 +196,8 @@ export function dedupeEvents(items: ExtractedEvent[]): ExtractedEvent[] {
           priceMin: null,
           priceMax: null,
           currency: null,
+          bookingUrl: null,
+          checkedAt: null,
           evidenceIds: [...new Set([...old.evidenceIds, ...offer.evidenceIds])],
           explanation: "Authorized sources conflict. Recheck each source.",
         };
@@ -363,22 +364,61 @@ export class EventService {
     const budget = this.gate.start();
     const items: ExtractedEvent[] = [];
     const warnings: string[] = [];
+    const concerts = concertIntent(req);
+    const followed = new Set<string>();
+    let detailReads = 0;
     const discovery = await this.searcher.search(
-      { query: buildQuery(req), locale: req.locale, limit: 8 },
+      { query: buildQuery(req), locale: req.locale, limit: 10,
+        ...(!req.city || vietnamCity(req.city) ? {country: "VN" as const} : {}) },
       budget,
       async (hit) => {
         const page = await this.reader(hit.url, budget);
-        const found = extractEvents(page, this.trust, this.now()).filter((x) =>
-          matchesSearch(x, req),
-        );
         const before = dedupeEvents(items).length;
+        const diagnostics = new Set<string>();
+        const direct = (candidate: typeof page, diag: Set<string>) =>
+          extractEvents(candidate, this.trust, this.now(), concerts, diag).filter(x =>
+            matchesSearch(x, req) && (!concerts || (x.event.category !== "concert" ? Boolean(req.categories?.includes(x.event.category as EventCategory)) : (
+              !x.concertDetails?.detailDeclared &&
+              !x.event.evidence.some(e => e.claim === "published_event_link") &&
+              !diag.has("STRUCTURED_LIST_CONTAINER")))));
+        const found = direct(page, diagnostics);
         items.push(...found);
+        // Discovery leads are not proof. Read at most two same-origin HTTPS
+        // detail pages per listing; strict reader still enforces DNS/redirect/robots.
+        const visible = visibleText(page);
+        if (concerts && !found.length && !suspiciousText(visible) &&
+            !/\b(?:verify you are human|captcha challenge|access denied|sign in to continue)\b/i.test(visible)) {
+          const links = concertListingLinks(page);
+          let localReads = 0;
+          for (const url of links.urls) {
+            if (localReads >= 2 || detailReads >= 4 || budget.signal.aborted) break;
+            try {
+              const target = checkedUrl(url);
+              if (target.protocol !== "https:" || target.origin !== new URL(page.url).origin || followed.has(url)) continue;
+              followed.add(url); localReads++; detailReads++;
+              const detail = await this.reader(url, budget, url);
+              if (canonicalUrl(detail.url) !== url) continue;
+              items.push(...direct(detail, new Set()));
+            } catch (e) {
+              warnings.push("SOURCE_VERIFICATION_INCOMPLETE");
+              if (e instanceof RetrievalError && (e.code === "QUOTA" || e.code === "TIMEOUT")) break;
+            }
+          }
+        }
         return dedupeEvents(items).length > before;
       },
       3, quota,
     );
     warnings.push(...discovery.warnings);
-    const normalized = dedupeEvents(items)
+    const conflicted = new Set<string>();
+    for (const a of items) for (const b of items) {
+      if (a.sourceUrl === b.sourceUrl && a.event.id === b.event.id &&
+          a.concertDetails?.occurrenceCandidate && b.concertDetails?.occurrenceCandidate &&
+          a.concertDetails.occurrenceCandidate !== b.concertDetails.occurrenceCandidate)
+        conflicted.add(a.event.id);
+    }
+    if (conflicted.size) warnings.push("CONCERT_IDENTITY_CONFLICT");
+    const normalized = dedupeEvents(items.filter(x => !conflicted.has(x.event.id)))
       .filter((x) => matchesSearch(x, req))
       .sort((a, b) => sourceRank(b.event) - sourceRank(a.event));
     const events = normalized.slice(0, 12).map((x) => {
@@ -423,6 +463,7 @@ export class EventService {
       events.some((e) => e.accessibility.status === "unknown")
     )
       warnings.push("ACCESSIBILITY_NOT_VERIFIED");
+    if (!events.length && !warnings.includes("SEARCH_UNAVAILABLE")) warnings.push("NO_VERIFIABLE_EVENT_FOUND");
     const evidence = uniqueEvidence(events.flatMap((e) => e.evidence));
     const checkedAt =
       evidence

@@ -233,3 +233,33 @@ test("redirect from reviewed host to unreviewed source never verifies", async ()
   assert.equal(result.status, "UNKNOWN");
   assert.ok(result.warnings.includes("REDIRECT_SOURCE_UNVERIFIED"));
 });
+
+test("Vietnam concert discovery verifies same-origin detail, keeps aliases and date-only evidence; never follows external listing links",async()=>{
+ const listing="https://organizer.fixture.example.org/concerts";
+ const detail=listing+"/synthetic";
+ const reads:string[]=[];
+ const service=new EventService({
+  now:()=>FIXTURE_NOW,
+  trust:configuredTrust({EVENTLINK_OFFICIAL_ORGANIZER_HOSTS:"organizer.fixture.example.org"}),
+  providers:[{name:"tavily",async search(q){
+   assert.equal(q.country,"VN");assert.match(q.query,/lịch biểu diễn vé concert/);
+   return [{url:listing,title:"SYNTHETIC listing",snippet:"Not evidence",provider:"tavily",retrievedAt:FIXTURE_TIME}];
+  }}],
+  reader:async(url,budget,required)=>{
+   budget.useRead();reads.push(url);
+   if(url===listing)return {url,retrievedAt:FIXTURE_TIME,contentType:"application/ld+json",content:JSON.stringify({
+    "@type":"ItemList",itemListElement:[{"@type":"MusicEvent",name:"SYNTHETIC stub",url:detail,startDate:"2030-01-01"},
+      {"@type":"MusicEvent",url:"https://other.fixture.example.org/concerts/bad"}],
+   })};
+   assert.equal(url,detail);assert.equal(required,detail);
+   return {url,retrievedAt:FIXTURE_TIME,contentType:"text/html",content:"<html><h1>SYNTHETIC đêm nhạc</h1><p>Ngày biểu diễn: 01 tháng 01 năm 2030</p><p>Thành phố: Sài Gòn</p></html>"};
+  },
+ });
+ const result=await service.searchEvents({locale:"vi",city:"TP. HCM",categories:["concert"]});
+ assert.deepEqual(reads,[listing,detail]);
+ assert.equal(result.events.length,1);
+ assert.equal(result.events[0].title,"SYNTHETIC đêm nhạc");
+ assert.equal(result.events[0].startsAt,null);
+ assert.equal(result.events[0].officialUrl,detail);
+ assert.ok(result.events[0].evidence.every(e=>e.url===detail));
+});

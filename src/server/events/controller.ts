@@ -176,10 +176,12 @@ export function createEventControllers(options: EventControllerOptions = {}) {
           (data.warnings.includes("SEARCH_UNAVAILABLE") ||
             data.warnings.includes("NO_SEARCH_PROVIDER_CONFIGURED"))
         ) {
-          const quota = data.warnings.some(
-            (w) => w.endsWith("_RATE_LIMIT") || w.endsWith("_QUOTA"),
-          );
-          return failure(new RetrievalError(quota ? "QUOTA" : "UNAVAILABLE"));
+          const terminal = data.warnings.filter(w => /^(TAVILY|EXA|SERPER)_/.test(w)).at(-1);
+          return failure(new RetrievalError(
+            terminal?.endsWith("_RATE_LIMIT") ? "RATE_LIMIT" :
+            terminal?.endsWith("_QUOTA") ? "QUOTA" :
+            data.warnings.includes("REQUEST_TIMEOUT") || terminal?.endsWith("_TIMEOUT") ? "TIMEOUT" : "UNAVAILABLE"
+          ));
         }
         // Keep persistedEventIds and CATALOG_PERSISTENCE_INCOMPLETE, even on partial saves.
         return response({ ok: true, data });

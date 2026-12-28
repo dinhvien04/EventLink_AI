@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createEventControllers } from '../../src/server/events/controller.ts';
 import { EventService } from '../../src/server/events/service.ts';
 import { configuredLimits, LimitGate } from '../../src/server/search/limits.ts';
 import { RetrievalError, type SearchProvider } from '../../src/server/search/types.ts';
@@ -82,4 +83,53 @@ test('findOfficialSource uses exactly one reservation and shares the priority po
  assert.equal(await used(db,'retrieval:provider-month'),1);
  assert.equal(await used(db,'retrieval:provider-month:tavily'),1);
  assert.equal(await used(db,'retrieval:provider-day',at.slice(0,10)),1);
+});
+
+test("a late upstream refusal latches only the reserved UTC month; new month starts with Tavily",async t=>{
+ const db=new SqliteWorkspace();t.after(()=>db.close());
+ let now="2026-12-31T23:59:59.000Z";
+ const calls:string[]=[];
+ const service=new EventService({providers:[
+  {name:"tavily",async search(){calls.push("tavily");now="2027-01-01T00:00:01.000Z";throw new RetrievalError("QUOTA");}},
+  {name:"exa",async search(){calls.push("exa");return [];}},
+ ],gate:new LimitGate(configuredLimits({}),()=>Date.parse(now))});
+ await createWorkspaceEventGateway(db,service,()=>now).searchEvents(args);
+ assert.deepEqual(calls,["tavily"]);
+ assert.equal(await used(db,"retrieval:provider-month:refused:tavily"),1);
+ assert.equal(await used(db,"retrieval:provider-month:refused:tavily","2027-01-01"),0);
+ await gateway(db,calls,()=>now).searchEvents(args);
+ assert.deepEqual(calls,["tavily","tavily"]);
+});
+
+test("cached hit consumes no extra credit",async t=>{
+ const db=new SqliteWorkspace();t.after(()=>db.close());const calls:string[]=[];
+ const g=gateway(db,calls);
+ await g.searchEvents(args); await g.searchEvents(args);
+ assert.deepEqual(calls,["tavily"]);
+ assert.equal(await used(db,"retrieval:provider-month"),1);
+});
+
+test("auth or access refusal never unlocks Exa",async t=>{
+ const db=new SqliteWorkspace();t.after(()=>db.close());const calls:string[]=[];
+ for(const code of ["AUTHENTICATION","ACCESS_DENIED","INVALID_REQUEST"] as const)
+  await gateway(db,calls,()=>at,new RetrievalError(code)).searchEvents(args);
+ assert.deepEqual(calls,["tavily","tavily","tavily"]);
+ assert.equal(await used(db,"retrieval:provider-month:refused:tavily"),0);
+});
+
+test("terminal Exa authentication failure after primary cap maps to service outage, not quota", async t=>{
+ const db=new SqliteWorkspace();t.after(()=>db.close());
+ await reserveQuota(db,"retrieval:provider-month:tavily",1000,month,1000);
+ const service=new EventService({providers:[
+  {name:"tavily",async search(){assert.fail("primary exhausted");}},
+  {name:"exa",async search(){throw new RetrievalError("AUTHENTICATION");}},
+ ],gate:new LimitGate(configuredLimits({}),()=>Date.parse(at))});
+ const controller=createEventControllers({db:()=>db,service,clock:()=>at});
+ const result=await controller.search(new Request("https://fixture.example.org/api/events/search",{
+  method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(args)
+ }));
+ assert.equal(result.status,503);
+ const body=await result.json();
+ assert.equal(body.error.code,"SERVICE_UNAVAILABLE");
+ assert.ok(!JSON.stringify(body).includes("AUTHENTICATION"));
 });
