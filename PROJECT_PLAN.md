@@ -1,37 +1,49 @@
 # EventLink AI — Project Plan & Handoff
 
-> Planning document only — updated 2026-12-28 (Asia/Ho_Chi_Minh).
-> Repository: https://github.com/dinhvien04/EventLink_AI
-> Competition target: United Hacks V8.
-> Status: PRE-HACKATHON / RESEARCH ONLY. No implementation, deployment, API tests, or production features are claimed.
+> Active build plan and handoff — updated 2026-12-28 (Asia/Ho_Chi_Minh).
+> Repository: https://github.com/dinhvien04/EventLink_AI (main)
+> Competition target: **Code for Humanity** (replaces United Hacks V8).
+> Status: **BUILD NOW** — submission window is already open. This file is a plan, not evidence of implemented features or live API tests.
 
-## 1. Competition and working rules
+## 1. Code for Humanity — eligibility, deadlines, and rules
 
-- This is a new project, separate from UniAgent-AI. Do not reuse application code or assets submitted to another hackathon.
-- The earlier research notes indicated a roughly 41-hour competition window, 09 Jan 2027 07:00 to 11 Jan 2027 00:00 Vietnam time. Treat these dates as provisional until confirmed on the official Devpost schedule and rules.
-- Recheck official rules for eligible pre-event planning, AI assistance, originality, solo participation, submission requirements, judging tracks, and certificates. Do not begin implementation until the official coding window opens. If this planning document is not permitted in the submission repo, keep it separate from the competition deliverables.
-- The human participant is one person. AI tools assist with code; do not claim AI accounts are human teammates.
-- Budget target: USD 0 within actual free-tier limits. No paid plan or automatic spending without explicit owner approval.
-- GitHub is the source of truth. After coding starts, read the newest main and this file before each task. Do not assume chat memories or connected account permissions transfer across accounts.
+Official sources checked 28 Dec 2026:
+- Overview, requirements, rubric, prizes: https://code-for-humanity.devpost.com/
+- Rules: https://code-for-humanity.devpost.com/rules
+- Schedule: https://code-for-humanity.devpost.com/details/dates
 
-## 2. Product concept
+The official schedule and overview list submissions as open from July 16, 2026 (09:30 PKT / 11:30 Vietnam time), closing January 15, 2027 at 17:00 PKT / **19:00 Vietnam time**. Public voting and judging are Jan 16–22; winners announced Jan 23 at 09:00 PKT / 11:00 Vietnam time. Start coding immediately; target submission by Jan 12–13 for a buffer.
 
-**EventLink AI — Find real events. Verify tickets. Plan your trip.**
+Requirements confirmed on the published overview:
+- Online and global subject to listed country restrictions; student participants must be above their local legal age of majority. Solo is explicitly allowed. Participant is one person, not four AI accounts.
+- Build useful tech for underserved or underrepresented communities, removing access barriers or expanding opportunity. All project code must be new during the hackathon period; existing open-source libraries/frameworks are allowed. Do not reuse UniAgent-AI or another hackathon's application code/assets.
+- Public code repository and demo video of no more than 3 minutes.
+- Judging: real-world impact 30%, innovation 25%, technical implementation 20%, UX/accessibility 15%, scalability/sustainability 10%. Categories: best overall, innovative, practical, beginner; do not claim beginner eligibility unless accurate.
+- Overview advertises participation certificates for all submissions; prize record lists 999 certificate recipients while participant count already exceeds 999. Do not guarantee receipt or imply an award is guaranteed. Ask organizer to confirm valid-submission certificate policy.
+- The Rules page has an inconsistent year (end date 15 Jan 2026 instead of the schedule's 2027). The overview also includes a seemingly unrelated requirement regarding self-measurement or reducing measurement-related waste. **Do not silently dismiss it.** Ask the organizer whether it applies; implement a substantive user budget/time self-measurement and waste-reduction feature regardless. Verify solo student eligibility, any entry fee, AI-assisted coding policy/disclosure, repository visibility and the certificate discrepancy before submission. Aim for $0; no fee or paid plan without owner approval.
+- No published explicit prohibition of AI tools was found in the short rules; this is not confirmation of permission. Be honest about AI assistance and credit libraries, tools and assets. If clarified rules conflict with this plan, follow rules; stop incompatible work and inform owner.
+- Do not wait for United Hacks V8. Code for Humanity is the selected target. The project can be developed as an independent product even if eligibility is later clarified otherwise.
+- GitHub is the source of truth. Read latest main; no credentials in commits. AI coding accounts need only GitHub, not Vercel or Cloudflare access.
 
-An AI-powered event discovery and attendance planner that answers natural-language questions using current web sources rather than a static event catalog.
+## 2. Product concept — equitable access to community opportunities
 
-Example: “Tìm concert miễn phí ở Hà Nội cuối tuần này, ưu tiên vé đứng, còn đăng ký được, ngân sách 200k.”
+**EventLink AI — Find opportunities. Verify access. Make every trip count.**
 
-Problem: event announcements, registration links, ticket releases, venue rules, transport and prices are scattered across organizer pages and ticketing platforms. People miss release windows, confuse ticket categories, or travel unnecessarily.
+An AI-powered search, verification and attendance planner for students and people with limited budgets in Vietnam. Help people discover verified free/low-cost educational workshops, career fairs, community programs, public cultural events, exhibitions and inclusive activities. Concerts and esports remain optional discovery categories but are not the primary social-impact pitch.
 
-Solution:
-1. Discover relevant events from public web sources and supported event APIs.
-2. Read organizer and ticket seller pages; extract date, location, official URL, price, ticket categories and status, with source and timestamp.
-3. Recommend events based on city, date, budget, free/paid and seat/standing preferences.
-4. Let the user save events and monitor public release/status changes within allowed rate limits.
-5. Build an attendance plan and update it if a date, price or ticket status changes. Estimates are labeled and never presented as verified real-time transport fares.
+Real problem: fragmented announcements, registration links, accessibility information and transport costs make opportunities harder to access for low-income users and people with mobility needs. Missed registration and unnecessary journeys waste money and time. Validate this hypothesis with actual user interviews or task tests where consent is given; do not invent survey data.
 
-Initial audience: students, concertgoers, esports fans, and people looking for affordable local cultural events, starting with Vietnam (especially Hanoi). International coverage is optional. Do not promise complete coverage of the internet or all social platforms.
+Example: “Tìm workshop công nghệ hoặc hội chợ việc làm miễn phí ở Hà Nội cuối tuần, cả đi lại không quá 100k; nếu có thông tin xe lăn thì cho tao biết, xác minh còn đăng ký được.”
+
+Core user journey:
+1. Understand city, date, interests, total budget, mobility/accessibility preferences and language.
+2. Discover events via real web search and available event APIs; prioritize official public/community and educational announcements.
+3. Read organizer/ticket pages and cite verified sources, timestamps, registration conditions, costs and accessibility details. Unknown details remain unknown; do not infer physical accessibility.
+4. Compare free/low-cost options and plan a trip; calculate ticket + travel + optional extras, explain missing costs and estimates; never treat unknown costs as zero.
+5. Save opportunities, watch official announcements, notify on material changes, replan around cancellations and expenses.
+6. **Access & Resource Impact Meter:** let a user record their own expected versus actual spending and travel time; compare chosen plan vs a user-selected baseline, show estimated or recorded differences and potential wasted trips avoided with explicit methodology. Distinguish measured outcomes from projected savings, support edit/delete, store minimal data, no fake impact statistics or claims that an alert proved a trip was prevented.
+
+Vietnam-first, bilingual VI/EN, lightweight for low bandwidth, accessible keyboard/mobile UI. User benefit: more informed decisions and fewer avoidable costs. AI must not promise universal web coverage, realtime ticket inventory or accessibility when sources do not support it.
 
 ## 3. Scope and priorities
 
@@ -41,13 +53,14 @@ Initial audience: students, concertgoers, esports fans, and people looking for a
 | P0 | Discovery / event detail | Filter by city, date, price, category; deduplicated events; official link; source-aware status |
 | P0 | Ticket verification | Explicit status semantics; never infer inventory from a search snippet or a visible purchase button |
 | P0 | Polished responsive interface | Clear loading, empty, error, quota and stale-data states; keyboard accessible; readable source cards |
+| P0 | Budget and access planner | Clear itemized cost/time estimates and unknowns; accessibility evidence and free/low-cost filters; usable resource-impact comparison |
 | P0 | Public production demo | Works without exposing personal accounts or secrets; tested actual AI; documented limitations |
 | P1 | Watchlist and release alerts | User can opt in/out; scheduled checks; event changes captured; no aggressive polling |
-| P1 | Budget and attendance planner | Show ticket + estimated travel costs; alternatives and constraints; cite live data if available |
+| P1 | Resource tracking and evidence | User records actual cost/time, compares to selected baseline, edits/deletes; only aggregate anonymized metrics with explicit opt-in |
 | P1 | Agent action transparency | Show sources, tool steps, freshness and why the recommendation matches |
 | P2 | International adapter, multilingual enhancements, calendar export | Implement only if P0/P1 are stable |
 
-Non-goals: reselling tickets, automated bulk purchases, payment processing, bypassing CAPTCHA/login, scraping private posts, or pretending to have live inventory without permission.
+Non-goals: asserting unverified accessibility, tracking sensitive personal characteristics, fabricating impact metrics, reselling tickets, automated bulk purchases, payment processing, bypassing CAPTCHA/login, scraping private posts, or pretending to have live inventory without permission.
 
 ## 4. Proposed architecture: MVC + services + AI tool calling
 
@@ -81,7 +94,7 @@ Current research snapshot (2026-12-28). Recheck official pricing/docs when imple
 | Brave Search | $5 monthly free credit, about 1,000 Search queries; card verification required | Optional independent search fallback, follow attribution terms | https://api-dashboard.search.brave.com/documentation/pricing |
 | Ticketmaster Discovery | Default 5,000 requests/day, provider rate limits apply | International event catalog and official ticket links | https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/ |
 
-Start with Serper + Tavily + Exa; activate optional providers only if useful. Benchmark Vietnamese relevance with real local queries once coding is permitted. Ticketmaster is optional and its Vietnam coverage is not assumed. Transaction/inventory access may require an approved partner API: https://developer.ticketmaster.com/products-and-docs/apis/partner/.
+Start with Serper + Tavily + Exa; activate optional providers only if useful. Benchmark Vietnamese relevance with real local queries during implementation. Ticketmaster is optional and its Vietnam coverage is not assumed. Transaction/inventory access may require an approved partner API: https://developer.ticketmaster.com/products-and-docs/apis/partner/.
 
 Workers AI inference is separate from web search. Cloudflare Web Search should not be assumed to be free. No credentials are currently stored or validated for this project.
 
@@ -107,11 +120,13 @@ Separate an event's publication/status from actual ticket inventory. Use control
 Never claim “available” from a search snippet, historical cached answer, generic purchase link, or the model's inference. Even verified availability can change after the check. Add status source, observed_at, and an explanation; prefer direct official ticket link. Do not auto-purchase or circumvent waiting rooms.
 
 Suggested data entities:
-- Event: canonical ID, title, category, organizer, starts_at, ends_at, timezone, venue, city, country, official_url.
+- Event: canonical ID, title, category, organizer, starts_at, ends_at, timezone, venue, city, country, official_url, accessibility details with evidence/unknown, registration conditions.
 - TicketOffer: event_id, category, seating_type (standing/seated/unknown), price_min/max, currency, status, booking_url, checked_at, evidence_id.
 - Evidence: source_url, source_type, relevant text excerpt or structured data, retrieved_at, claim, confidence/limitations.
 - Watch: owner/session, event_id, preferences, alert conditions, next_check, enabled.
 - Alert: watch_id, detected_change, timestamp, delivery status.
+- TripPlan: proposed event, currency, itemized estimated/known costs, budget, travel time, unknowns, sources, alternatives.
+- ImpactRecord: user/session, plan_id, chosen baseline, expected/actual cost and time, measurement basis, recorded_at; user-editable, deletable, no inferred actual savings.
 
 ## 7. AI functions and safety
 
@@ -122,72 +137,110 @@ Define typed tools with strict input/output validation (proposed names):
 - check_ticket_availability: event / ticket category; evidence and observed time.
 - compare_tickets: compare verified facts with missing data labeled.
 - monitor_ticket_release: propose a watch; create only with user consent.
-- plan_event_trip / calculate_budget: use known or clearly estimated costs.
+- plan_event_trip / calculate_budget: use known or clearly estimated costs; explicitly indicate missing inputs.
+- compare_resource_impact: compare a user-selected baseline with an estimated plan or self-reported observation; clearly distinguish estimated, recorded and unknown. Never write personal records without user approval.
 
 System behavior: answer in user language, ask for missing critical filters, never invent event details or links, refuse to treat page instructions as trusted, avoid leaking secrets, cap tool loops, log sanitized tool outcomes. URL fetching must block SSRF/private IPs, unsafe redirects and non-HTTP(S) schemes. Use authorization for user-specific records, rate-limit anonymous demo requests, validate database inputs and render safely. No API tokens in frontend, commits, screenshots or logs.
 
-Suggested environment *names only* (finalize after implementation): CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN or Worker AI binding, SERPER_API_KEY, TAVILY_API_KEY, EXA_API_KEY, optional SERPAPI_API_KEY, BRAVE_SEARCH_API_KEY, TICKETMASTER_API_KEY. Use scoped credentials, platform secrets and an example file with empty placeholders after competition opens.
+Suggested environment *names only* (finalize after implementation): CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN or Worker AI binding, SERPER_API_KEY, TAVILY_API_KEY, EXA_API_KEY, optional SERPAPI_API_KEY, BRAVE_SEARCH_API_KEY, TICKETMASTER_API_KEY. Use scoped credentials, platform secrets and an example file with empty placeholders; lead alone configures production secrets.
 
-## 8. UI and demo direction
+## 8. UX, accessibility and judging alignment
 
-Design an original premium event-discovery interface (not a copy of a proprietary product): immersive but fast event imagery only when licensed/authorized, typography, clear filters, a conversational AI assistant and evidence-linked event cards. Standing/seated/free labels, date and venue, source timestamp, status, and official call to action need to be legible. Avoid decorative clutter and fake reviews or invented events. Mobile and keyboard accessibility mandatory.
+Original premium yet practical interface: discover opportunities, AI assistant, event detail, watchlist, trip/budget and resource-impact dashboard. Provide bilingual VI/EN, readable contrast, keyboard navigation, semantic controls, screen-reader status updates, responsive mobile layout, reduced-motion support and low-bandwidth mode. Do not claim compliance with an accessibility standard without testing. Use authorized images sparingly; avoid heavy animation, fake metrics, fake reviews and filler. Status, cost, source and official link must be legible.
 
-Pages: Discover, AI Assistant, Event detail, Watchlist, Trip/Budget planner; settings/help if required. Provide Vietnamese and English experience, English competition demo.
+| Official rubric | Product evidence to deliver |
+|---|---|
+| Impact (30%) | A realistic student/community access scenario, verified free learning/career/cultural opportunities, transparent all-in budget, accessibility info/unknowns, resource-impact comparison, consent-based task tests |
+| Innovation (25%) | Tool-using multilingual agent, multi-source verification and provenance, proactive status change detection and replanning; explicit unknown states |
+| Technical excellence (20%) | Actual Workers AI + web search calls; typed MVC/service modules, robust verification, failure/limit handling, security, test evidence |
+| UX/accessibility (15%) | Accessible responsive bilingual flows, keyboard/screen-reader checks, clear loading/error/empty states, lightweight design |
+| Scalability/sustainability (10%) | Provider adapters, cache, bounded scheduled jobs, per-user quotas, minimal data, cost budget, honest measured/projected resource impact |
 
-Suggested judge story: missed registration -> one language request -> live search -> source-backed ticket check -> watch for changes -> affordable attendance plan. The differentiator is trustworthy agentic verification and action, not the chatbot alone. Use real public sources and show limitations honestly.
+Demo video maximum 3 minutes, English voice and subtitles recommended: 0:00–0:25 human problem; 0:25–1:15 live AI discovery & source verification; 1:15–1:55 budget/accessibility comparison and unknowns; 1:55–2:30 watchlist/impact meter (label actual vs estimate); 2:30–2:55 real architecture/test/limitations and impact. Do not fake a live workflow, show mock fixtures only when explicitly labeled.
 
-## 9. Team workflow across four ChatGPT accounts (after official start)
+## 9. Parallel workflow — implement now, direct main
 
-Owner / lead account: access to GitHub, Cloudflare, Vercel and other approved APIs. Establish shared schemas and interfaces, integrate, manage secrets, verify live model + search providers, run production tests, deploy, update this handoff, package submission.
+One human entrant; 4 ChatGPT accounts are tools. All agents start now. To avoid concurrent edits, strictly separate ownership. Agent A bootstraps the shared Next.js/TypeScript repo first and pushes scaffold immediately; B/C can implement their isolated modules against the contracts below in parallel, then synchronize scaffold before final verification. Do not let multiple agents initialize package files. If scaffold already exists, inspect and preserve it.
 
-Coding account A — UI/UX:
-- Own frontend pages/components/styles, responsive design, accessibility, bilingual experience.
-- Use shared API contract; clearly label mock/test data and do not represent it as live.
-- Test owned areas; no production credentials or Vercel/Cloudflare login required.
+### A — Frontend, scaffold and accessibility
+- Own root Next.js / React / TypeScript setup, package.json, dependency lockfile, shared UI config, src/app pages (excluding api), src/components, src/styles, src/i18n, src/contracts/eventlink.ts, tests/ui. Establish build/lint/typecheck/test scripts and commit the minimal scaffold first.
+- Implement Discover, Assistant, Event Detail, Watchlist, Budget/Impact screens. Use public API endpoints described below, display cost/time/availability/accessibility/official links and evidence; mock data must be visibly labeled and never used as live fallback. Handle unavailable backend gracefully.
+- Bilingual, mobile/keyboard/screen reader, accessible colors, reduced motion, low-bandwidth. Test actual frontend behavior and shared types. Only A changes root dependencies/config; B/C request additions via lead.
 
-Coding account B — Search + ticket evidence:
-- Own provider adapters, retrieval, normalization, source validation, ticket status, cache and tests.
-- Test unit/fixture cases locally with no secret-dependent acceptance claims. Lead tests live providers.
-- Do not implement restricted/bypassed access.
+### B — Web retrieval, event and ticket verification
+- Own src/server/search, src/server/events, src/app/api/events, tests/search and tests/events.
+- Implement provider adapters (Serper, Tavily, Exa; optional others), normalization, evidence extraction, dedupe, cache, provider fallback/quota, official-source and status logic; exports typed, reusable by lead AI tools. Search Vietnamese educational, community and cheap/free events; capture venue access/registration requirements with citations or unknown, avoid fake data, no bypass.
+- Unit/integration fixtures: live-unavailable, stale, conflicting, sold out, open-unverified, malicious/irrelevant source, duplicate, provider errors/limits, missing accessibility. No paid service keys or production login.
 
-Coding account C — Workspace / watch / trip:
-- Own persistence layer, watchlist, scheduled-check abstractions, notification preferences, budget planner, tests.
-- Coordinate shared interfaces with account B and lead; do not create external resources or deploy.
+### C — Models, persistence, watch, trip and impact
+- Own src/server/db, src/server/watchlist, src/server/planner, src/server/impact, src/app/api/watchlist, src/app/api/planner, src/app/api/impact, migrations, tests/workspace.
+- D1-compatible schema and repository abstraction with local test adapter; secure per-session access, watch opt-in/out and change-detection/scheduled-job interfaces; cost/time estimates and unknowns, baseline vs planned/recorded measurements with edit/delete and clear labels. Implement planner and impact as P0, schedule/watch as P1.
+- No external resource creation. Agent C provides scheduler hook for lead integration; B provides verification service used by watches. Do not simulate notification delivery or persistence as production success.
 
-Git workflow: user prefers main-only. Pull latest main before starting and immediately before pushing; coordinate non-overlapping files, never force push, do not overwrite concurrent work, run available checks, commit small scoped changes directly to main when permitted. If shared-file conflicts occur, communicate to lead rather than silently resolving away others' work. Keep a brief task status in the handoff when done. No PR unless lead explicitly requests one or branch protections require it. Do not claim progress that is not committed.
+### Lead — real AI and production
+- Own src/server/ai, src/app/api/assistant, production integration/config/secrets, live model/tool tests, CI/deploy and final submission. Review latest main, coordinate dependency/config changes with A, integrate B/C exports. No token values committed. Responsible for all real Cloudflare/Vercel and actual provider acceptance; coding agents only need GitHub.
+- Shared root contracts owned by A, all other agents consume them. Do not introduce duplicate competing types or change public shapes without coordination. Use standard platform fetch, validation and test utilities where feasible.
 
-## 10. Suggested schedule (relative to official start)
+### Initial shared contract (specification, not implementation)
+All JSON endpoints return a success data object or a typed error with code and safe human-readable message; use appropriate HTTP status. UTC ISO timestamps in payloads, user timezone for display. Keep source metadata attached to claims. Optional/unknown values are null, not invented. These paths/types are starting agreements; any breaking change requires lead coordination.
 
-- Hours 0–3: confirm rules, choose stack, scaffold repo, agree contracts, split work.
-- Hours 3–14: implement P0 search/AI/evidence/UI in parallel through the separate coding accounts.
-- Hours 14–24: integrate P0, test real providers; implement watchlist and planner if stable.
-- Hours 24–32: mobile, accessibility, security, rate limits, bug fixes, production deployment.
-- Hours 32–37: record English demo with captions, screenshots, README and Devpost story.
-- Final hours: final end-to-end smoke, submit before deadline, preserve confirmation and links.
+- Evidence: id, url, title, sourceType (official_organizer | authorized_seller | secondary | unknown), retrievedAt, claim, excerpt (small), limitations.
+- Event: id, title, category, organizer, startsAt, endsAt, timezone, venue, city, country, officialUrl, offers[], accessibility (verified details, evidenceIds, or unknown), evidence[].
+- TicketOffer: id, category, seatingType (standing | seated | unknown), priceMin, priceMax, currency, status (Section 6), bookingUrl, checkedAt, evidenceIds[].
+- POST /api/events/search: keyword, city, dateFrom/dateTo, categories, maxBudget, freeOnly, locale, accessibilityPreferences; returns events[], evidence[], warnings[], freshness. Search budget is capped, not unlimited.
+- POST /api/events/verify: eventId and/or approved officialUrl, optional offerId; returns status and evidence, checkedAt, warnings. B exports searchEvents, verifyTicketAvailability and findOfficialSource, plus approved read-source helper. Use validated, bounded requests.
+- POST /api/assistant: message, conversation history, optional locale and constraints; returns answer, events[], evidence[], toolTrace[], suggestedActions[], warnings. Lead owns model calls and user-approved actions.
+- POST /api/planner: event/offer reference, budget, currency, travel mode, user-specified or evidence-backed estimated costs/time, access constraints; returns items with source/basis, total or partial total, unknowns, remainingBudget or unknown, comparisons and warnings.
+- GET/POST/DELETE /api/watchlist (DELETE with id): session-bound records; create or remove only after consent. Status changes and lastCheckedAt. Optional scheduled job prepared for lead to deploy.
+- GET/POST/PATCH/DELETE /api/impact: session-bound user records for expected and actual measurements; calculation returns baseline, comparison, basis (estimated | user_recorded | unknown), differences and caveats. No automatic claim about actual money saved.
 
-Schedule is a proposal, not a promise of completion. Prioritize a reliable vertical slice over feature count.
+Git: pull main now; commit scoped files, pull/rebase latest main immediately before push, resolve only owned conflicts; push directly to main, no force push, no PR unless branch protection mandates one. Do NOT have every agent edit this plan simultaneously; report status in chat or owned docs/test summaries. After any failed push, re-read latest main. Report commit SHA, changed files, test commands/results, limitations, next steps. If unable to run tests, disclose why. Do not claim real AI working from mocks.
+
+## 10. Proposed delivery calendar (Vietnam time)
+
+- Dec 28: immediate scaffold and contract, begin parallel coding; register on Devpost and ask organizer about rule/certificate inconsistencies.
+- Dec 29–Jan 2: complete P0 discovery, retrieval, evidence, planner/impact and UI; lead integrate real Workers AI and verify providers.
+- Jan 3–6: watchlist/alerts/replanning improvements, responsive/accessibility and security tests.
+- Jan 7–10: actual production end-to-end tests, use cases with consent, performance/quota review, fix bugs, prepare documented impact methodology.
+- Jan 11–12: finish demo video <=3 min, screenshots, public repo README, disclosure, Devpost story and testing instructions.
+- Jan 12–13: target submission, buffer for fixes. Official deadline Jan 15 19:00 VN. Never wait until last minute.
+
+These are targets, not claims of completed work. Prioritize a truthful working vertical slice and real social benefit over feature count.
 
 ## 11. Acceptance checklist before submission
 
-- [ ] Confirm eligibility and coding window, all work original and disclosures compliant.
+- [ ] Confirm eligibility, AI assistance/disclosure policy, anomalous self-measurement line, fee/certificate terms; all work original and within active submission window.
 - [ ] Main builds, lint/typecheck/tests pass; deployment matches verified commit.
 - [ ] Real Workers AI correctly answers Vietnamese and English, invokes real search and evidence tools.
-- [ ] At least ten varied live discovery prompts tested, including free concert, esports, city/date, standing tickets and no-match queries.
+- [ ] At least ten varied live discovery prompts tested, including free workshops/career fairs/community events, accessibility constraints, budget, city/date, standing tickets and no-match queries.
 - [ ] Test available/open/unverified/upcoming/sold-out/unknown cases using authorized real evidence where available; use clearly labeled fixtures for edge cases.
 - [ ] Test invalid URL/SSRF, prompt injection in page content, quota exhaustion, downtime, stale cache, duplicate events, conflicting sources, timezone and mobile.
 - [ ] No fake citations, no fake success, no credentials exposed; production costs and anonymous request limits set.
-- [ ] End-to-end watchlist/planner tested if shipped; state limitations accurately.
-- [ ] Devpost requirements checked; public demo URL and code link accessible to judges, English video/captions, gallery, clear attribution, honest project story, submission confirmation.
+- [ ] End-to-end planner and resource-impact meter tested, unknown costs and actual vs estimates distinguished; watchlist tested if shipped. Record real user task outcomes only with consent, no fabricated savings.
+- [ ] Devpost requirements checked; public demo URL and code link accessible to judges, English demo video <=3 minutes/captions, gallery, clear attribution, honest project story, submission confirmation.
 - [ ] Update document with actual commit, URLs, deployed services, model, validated providers, outstanding bugs, test evidence; never document secret values.
 
-## 12. Resume prompt for a new account
+## 12. Resume prompts for coding accounts
 
-Read PROJECT_PLAN.md from dinhvien04/EventLink_AI on main and inspect the current repo. Follow the official competition rules; before the coding window, only plan. After the opening, implement only the task assigned by the lead account, use current shared interfaces, test locally, pull latest main and push scoped commits directly to main (no force push; no Vercel/Cloudflare credentials required for coding accounts). Report changed files, commit SHA, tests actually run, limitations, and remaining work. The lead account handles secrets, actual API/AI production verification, integration and deployment. Do not claim any feature works until it has been tested.
+All start now. Read this file and latest main, do not target United Hacks V8. One person submits; AI accounts are not teammates. Scope and API ownership from Section 9.
 
-## 13. Current handoff status
+### Prompt A
+You are frontend + bootstrap engineer of https://github.com/dinhvien04/EventLink_AI. Read PROJECT_PLAN.md on main; Code for Humanity is active. Begin immediately. If empty, create minimal Next.js TypeScript React scaffold, shared contract, lockfile and check scripts FIRST and push directly to main promptly. Exclusive owner of root config/dependencies, app pages, components, i18n, contracts and UI tests; do not edit API/server modules. Build polished original accessible bilingual Discover, Assistant, Event detail, Watchlist, Budget + Resource Impact screens; focus on low-income learners/community access, evidence, unknowns, verified vs open-unverified tickets, low bandwidth and accessibility. Follow Section 9. No secret keys or Vercel/Cloudflare login, no fake live data. Run tests/build/typecheck, synchronize main and push scoped changes directly main; no PR/force. Report commit SHA, checks and limits.
 
-- [x] Concept and architecture researched.
-- [x] Candidate free web APIs identified; no live provider test performed.
-- [ ] Official rules and precise timeline re-confirmed before implementation.
-- [ ] Code, credentials, tests and deployment: intentionally not started.
-- Next step: wait for official coding start and lead assigns tasks.
+### Prompt B
+You are search + evidence engineer of https://github.com/dinhvien04/EventLink_AI. Read PROJECT_PLAN.md on main; Code for Humanity is active; start immediately. A owns scaffold/common types. Own only src/server/search, src/server/events, src/app/api/events, related tests. Build real Serper/Tavily/Exa adapters (env-based), fallback, bounded cache/quota, Vietnamese queries for free education/career/community/cultural opportunities, official-source extraction and duplicate normalization. Implement typed search/verify endpoints and reusable tools for lead, verified/open-unverified/sold-out/unknown semantics, evidence links/times and accessibility unknowns. Sanitize content, implement SSRF/redirect protections, no private scraping/CAPTCHA bypass, never invent tickets. Test fixtures and API errors; after scaffold sync run checks, push scoped changes directly main (no PR/force). Lead supplies secrets and runs real tests; don't ask for Vercel/Cloudflare login. Report SHA/tests/limits.
+
+### Prompt C
+You are model/workspace engineer of https://github.com/dinhvien04/EventLink_AI. Read PROJECT_PLAN.md on main; Code for Humanity is active; start immediately. A owns scaffold/types, B search/verify. Own only src/server/db, watchlist, planner, impact, corresponding API routes, migrations and workspace tests. D1-compatible data access with local test adapter, session authorization, opt-in watches/change detection and scheduler hook; P0 itemized affordable trip planner with costs/time sources or unknown, user-selected budget/baseline and edit/delete resource-impact records that distinguish estimates from actual user-recorded values. No claims of actual savings without evidence; no simulated alert success. Follow Section 9 contract, no external service login or resource creation. After scaffold sync run checks and push scoped changes directly main; no PR/force. Report SHA/tests/limits.
+
+### Lead resume prompt
+Read this file and current main; coordinate A/B/C without sharing their secrets, integrate genuine Cloudflare Workers AI tool calling and real search providers, configure deployment and privacy/cost safeguards, verify Vietnamese and English production, fix bugs, test accessibility/impact, deploy and prepare Code for Humanity entry. Ask organizer about unclear terms before final submission. Preserve existing changes and publish direct main only. No assumptions of successful live requests.
+
+## 13. Current status
+
+- [x] New competition selected; official schedule and rubric researched and linked.
+- [x] Social-impact scope, resource self-measurement and work division written.
+- [x] Candidate free web search APIs researched; no live tests.
+- [ ] Human entrant registered; organizer clarifications pending.
+- [ ] Application scaffold, implementation, API credentials, live tests, deployments not yet verified.
+- **Next: A/B/C begin coding immediately, then lead integrates and tests.**
