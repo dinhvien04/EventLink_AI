@@ -120,7 +120,7 @@ export async function enqueueDelivery(db:WorkspaceDb,ownerId:string,notification
     JOIN workspace_sessions s ON s.id=w.owner_id
     JOIN workspace_notification_delivery_preferences p ON p.owner_id=s.id
     WHERE n.id=? AND s.id=? AND s.expires_at>?
-      AND w.enabled=1 AND ((?='email' AND p.email_enabled=1) OR (?='push' AND p.push_enabled=1))
+      AND w.enabled=1 AND n.created_at>=p.updated_at AND w.created_at<=n.created_at AND ((?='email' AND p.email_enabled=1) OR (?='push' AND p.push_enabled=1))
     ON CONFLICT(notification_id,channel) DO NOTHING RETURNING id,status`,
     crypto.randomUUID(),channel,at,at,at,
     nonempty(notificationId,"notificationId",240),nonempty(ownerId,"ownerId",180),at,channel,channel);
@@ -131,6 +131,7 @@ export async function enqueueDelivery(db:WorkspaceDb,ownerId:string,notification
    JOIN workspace_watches w ON w.id=n.watch_id
    JOIN workspace_notification_delivery_preferences p ON p.owner_id=w.owner_id
    WHERE n.id=? AND w.owner_id=? AND o.channel=? AND w.enabled=1
+     AND n.created_at>=p.updated_at AND w.created_at<=n.created_at
      AND ((o.channel='email' AND p.email_enabled=1)
        OR (o.channel='push' AND p.push_enabled=1))`,notificationId,ownerId,channel);
 }
@@ -153,6 +154,7 @@ export async function claimDelivery(db:WorkspaceDb,now=new Date().toISOString(),
        JOIN workspace_sessions s ON s.id=w.owner_id
        JOIN workspace_notification_delivery_preferences p ON p.owner_id=s.id
      WHERE o.attempt_count<o.max_attempts AND w.enabled=1 AND s.expires_at>?
+       AND n.created_at>=p.updated_at AND w.created_at<=n.created_at
        AND ((o.channel='email' AND p.email_enabled=1)
          OR (o.channel='push' AND p.push_enabled=1))
        AND ((o.status='pending' AND o.available_at<=?)
