@@ -12,6 +12,7 @@ import {
 const MAX_RESPONSE = 512_000;
 async function boundedJson(
   response: Response,
+  provider: ProviderName,
 ): Promise<Record<string, unknown>> {
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
@@ -30,7 +31,7 @@ async function boundedJson(
           : 60_000,
       );
     }
-    throw new RetrievalError(response.status === 402 ? "QUOTA" : "UNAVAILABLE");
+    throw new RetrievalError(response.status === 402 || (provider === "tavily" && response.status === 432) ? "QUOTA" : "UNAVAILABLE");
   }
   if (Number(response.headers.get("content-length")) > MAX_RESPONSE) {
     await response.body?.cancel();
@@ -120,7 +121,7 @@ function makeProvider(
           cache: "no-store",
         });
         return normalize(
-          (await boundedJson(response))[dataKey],
+          (await boundedJson(response,name))[dataKey],
           name,
           new Date().toISOString(),
           query.limit,
@@ -190,11 +191,11 @@ export function configuredProviders(
   fetcher: FetchLike = fetch,
 ): SearchProvider[] {
   const providers: SearchProvider[] = [];
-  if (env.SERPER_API_KEY?.trim())
-    providers.push(serperAdapter(env.SERPER_API_KEY.trim(), fetcher));
   if (env.TAVILY_API_KEY?.trim())
     providers.push(tavilyAdapter(env.TAVILY_API_KEY.trim(), fetcher));
   if (env.EXA_API_KEY?.trim())
     providers.push(exaAdapter(env.EXA_API_KEY.trim(), fetcher));
+  if (env.SERPER_API_KEY?.trim())
+    providers.push(serperAdapter(env.SERPER_API_KEY.trim(), fetcher));
   return providers;
 }

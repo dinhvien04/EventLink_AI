@@ -250,3 +250,10 @@ test("stop fallback at sufficient results; quota and TTL / LRU bounded", async (
   now = 10;
   assert.equal(cache.get("a"), undefined);
 });
+
+test('Tavily 432 is documented credit/key/workspace quota refusal, unlike a 429 transient limit',async()=>{
+ const adapter=tavilyAdapter('FIXTURE_ONLY',async()=>new Response('{"detail":"synthetic credit limit"}',{status:432}));
+ await assert.rejects(adapter.search(query,signal),{message:'QUOTA'});
+ assert.deepEqual(configuredProviders({SERPER_API_KEY:'FIXTURE',TAVILY_API_KEY:'FIXTURE',EXA_API_KEY:'FIXTURE'}).map(p=>p.name),['tavily','exa','serper']);
+ assert.deepEqual(configuredProviders({TAVILY_API_KEY:' ',EXA_API_KEY:''}),[]);
+});

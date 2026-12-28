@@ -286,10 +286,13 @@ No direct provider fallback after a gateway quota/DB failure. Read-only manual
 planner and impact calculation can work with `db: null` (evidence/catalog
 unknown), but retrieval and persistent functions fail closed.
 
-Shared retrieval reservations: worst-case B per-request provider attempts
-(default 3) charged atomically before search/find-official. Shared caps:
-min(B configured provider daily limit,20) / min(monthly limit,200) **across
-all providers**, not each provider; current month retained during maintenance.
+Shared retrieval reservations: for Tavily/Exa, each uncached attempt is
+charged atomically before the network call against shared daily/monthly and
+provider monthly counters. Shared caps: min(configured daily limit,120) /
+min(configured monthly limit,3000); Tavily 1000, Exa 2000 per UTC month. Exa
+requires primary exhaustion or durable explicit provider credit refusal;
+transient failures never authorize fallback. Legacy Serper-only mode charges
+worst-case attempts. Current-month counters and refusal markers survive cleanup.
 Source operation ceiling 80/day (compare charges each reference; B separately
 bounds reads within each operation). Cron uses the same gateway without
 search calls. Reservations are conservative and not refunded; provider

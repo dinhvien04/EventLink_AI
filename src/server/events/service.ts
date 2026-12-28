@@ -16,7 +16,7 @@ import {
 } from "../search/limits.ts";
 import { configuredProviders } from "../search/providers.ts";
 import { createPageReader, type PageReader } from "../search/reader.ts";
-import { SearchService } from "../search/service.ts";
+import { SearchService, type SequentialSearchQuota } from "../search/service.ts";
 import { isRecord, RetrievalError, type SearchProvider } from "../search/types.ts";
 import { canonicalUrl } from "../search/url.ts";
 import {
@@ -335,6 +335,8 @@ const UNKNOWN = (
 export class EventService {
   readonly gate: LimitGate;
   private readonly searcher: SearchService;
+  private readonly configuredRuntime:boolean;
+  get usesCreditPriority(){ return this.searcher.usesCreditPriority; }
   private readonly reader: PageReader;
   private readonly trust: TrustPolicy;
   private readonly now: () => number;
@@ -345,6 +347,7 @@ export class EventService {
     eventId: string;
   }>(30 * 60_000, 512);
   constructor(options: EventServiceOptions = {}) {
+    this.configuredRuntime = options.providers === undefined;
     this.gate = options.gate ?? new LimitGate(configuredLimits());
     this.searcher = new SearchService(
       options.providers ?? configuredProviders(),
@@ -354,7 +357,8 @@ export class EventService {
     this.trust = options.trust ?? configuredTrust();
     this.now = options.now ?? Date.now;
   }
-  async searchEvents(input: unknown): Promise<SearchEventsResponse> {
+  async searchEvents(input: unknown, quota?:SequentialSearchQuota): Promise<SearchEventsResponse> {
+    if(this.configuredRuntime&&this.usesCreditPriority&&!quota)throw new RetrievalError("UNAVAILABLE");
     const req = parseSearch(input);
     const budget = this.gate.start();
     const items: ExtractedEvent[] = [];
@@ -371,6 +375,7 @@ export class EventService {
         items.push(...found);
         return dedupeEvents(items).length > before;
       },
+      3, quota,
     );
     warnings.push(...discovery.warnings);
     const normalized = dedupeEvents(items)
@@ -624,14 +629,14 @@ export class EventService {
     return (await this.verify(req, this.gate.start(), context)).result;
   }
   async findOfficialSource(
-    input: unknown,
+    input: unknown, quota?:SequentialSearchQuota,
   ): Promise<{ events: Event[]; evidence: Evidence[]; warnings: string[] }> {
     const req = parseOfficial(input);
     const found = await this.searchEvents({
       keyword: req.eventName,
       city: req.city,
       locale: req.locale,
-    });
+    },quota);
     const wanted = normalizeIdentity(req.eventName);
     const events = found.events.filter(
       (e) => e.officialUrl && normalizeIdentity(e.title) === wanted,

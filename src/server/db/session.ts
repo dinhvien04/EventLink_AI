@@ -132,7 +132,7 @@ export async function cleanExpiredWorkspace(db:WorkspaceDb,now=nowIso()):Promise
   await db.batch([
     sql("DELETE FROM workspace_sessions WHERE id IN (SELECT id FROM workspace_sessions WHERE expires_at<=? ORDER BY expires_at LIMIT 100)",now),
     sql("DELETE FROM workspace_watch_targets WHERE id IN (SELECT t.id FROM workspace_watch_targets t WHERE NOT EXISTS(SELECT 1 FROM workspace_watches w WHERE w.target_id=t.id) LIMIT 100)"),
-    sql("DELETE FROM workspace_quota WHERE (bucket,period) IN (SELECT bucket,period FROM workspace_quota WHERE (bucket<>? AND period<?) OR (bucket=? AND period<?) ORDER BY period,bucket LIMIT 300)","retrieval:provider-month",afterMs(now,-3*86400000).slice(0,10),"retrieval:provider-month",now.slice(0,7)+"-01"),
+    sql("DELETE FROM workspace_quota WHERE (bucket,period) IN (SELECT bucket,period FROM workspace_quota WHERE (bucket NOT LIKE 'retrieval:provider-month%' AND period<?) OR (bucket LIKE 'retrieval:provider-month%' AND period<?) ORDER BY period,bucket LIMIT 300)",afterMs(now,-3*86400000).slice(0,10),now.slice(0,7)+"-01"),
     sql("DELETE FROM workspace_watch_changes WHERE id IN (SELECT id FROM workspace_watch_changes WHERE observed_at<? LIMIT 100)",afterMs(now,-30*86400000))
   ]);
 }
