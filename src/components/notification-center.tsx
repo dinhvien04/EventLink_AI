@@ -133,11 +133,11 @@ export function NotificationCenter() {
     </button>
     <dialog ref={dialog} className="notification-dialog" aria-labelledby="notification-center-title"
       onCancel={e=>{e.preventDefault();close();}}>
-      <header className="notification-header">
+      <div className="notification-header">
         <div><h2 id="notification-center-title">{t("Thông báo","Notifications")}</h2>
           <p>{countLabel}</p></div>
         <button ref={closeButton} className="icon-action" type="button" onClick={close} aria-label={t("Đóng thông báo","Close notifications")}><X size={20} aria-hidden="true"/></button>
-      </header>
+      </div>
       <div className="notification-controls">
         <button type="button" aria-pressed={tab==="inbox"} className="notification-tab" onClick={()=>setTab("inbox")}>{t("Hộp thư","Inbox")}</button>
         <button type="button" aria-pressed={tab==="settings"} className="notification-tab" onClick={()=>setTab("settings")}><Settings2 size={16} aria-hidden="true"/>{t("Cài đặt","Settings")}</button>
@@ -182,7 +182,7 @@ export function NotificationCenter() {
           </section>
         </>}
       </div>
-      <footer className="notification-footer">{t("Thông báo đã lưu không bảo đảm vé hiện còn. Kiểm tra nguồn trước khi mua.","Stored notices do not guarantee current inventory. Check the source before buying.")}</footer>
+      <div className="notification-footer">{t("Thông báo đã lưu không bảo đảm vé hiện còn. Kiểm tra nguồn trước khi mua.","Stored notices do not guarantee current inventory. Check the source before buying.")}</div>
     </dialog>
   </>;
 }
