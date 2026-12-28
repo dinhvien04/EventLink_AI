@@ -210,3 +210,5 @@ export const isImpactList = (x: unknown): x is ImpactListResponse =>
   isRecord(x) && Array.isArray(x.records) && x.records.every(impact);
 export const isImpactResponse = (x: unknown): x is ImpactResponse =>
   isRecord(x) && impact(x.record);
+
+export { evidence as isEvidence };
