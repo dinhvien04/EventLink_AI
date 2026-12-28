@@ -13,9 +13,10 @@ import {
 } from "../events/extraction.ts";
 import { InputError } from "../events/validation.ts";
 import { configuredLimits, LimitGate, RequestBudget } from "../search/limits.ts";
-import { checkedUrl, createPageReader, type Page, type PageReader } from "../search/reader.ts";
+import { checkedUrl, createPageReader, readTicketmasterDiscovery, TICKETMASTER_LISTING_URL, type Page, type PageReader } from "../search/reader.ts";
 import { RetrievalError, suspiciousText } from "../search/types.ts";
 import { canonicalUrl } from "../search/url.ts";
+import { ticketmasterObservations } from "./ticketmaster.ts";
 
 export interface ConcertSource {
   id: string;
@@ -36,6 +37,8 @@ export interface ConcertObservation {
   artistNames: string[];
   onSaleAt: string | null;
   observedAt: string;
+  /** Server-derived exact observation scope; absent means notification-ineligible. */
+  provenance?: { sourceUrl: string; direct: boolean };
 }
 export interface ConcertBatchResult {
   sourceId: string;
@@ -141,11 +144,13 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
   );
   const primary = sorted[0], base = primary.data.event;
   const others = sorted.slice(1);
+  const direct = !primary.listingOnly && candidates.length === 1;
   const saleWindowAmbiguous = sorted.some(c => c.data.concertDetails?.saleWindowAmbiguous);
   const evidence = new Map<string, Evidence>();
   // An explicit invalid/conflicting window is not a mere absence of metadata.
   // Do not resurrect a common release claim from a different duplicate page.
   const retain = (e: Evidence) => {
+    if (!direct && ["concert_occurrence_identifier", "event_lifecycle"].includes(e.claim)) return;
     if (!(saleWindowAmbiguous && e.claim === "ticket_sale_start")) evidence.set(e.id, e);
   };
   for (const e of base.evidence) retain(e);
@@ -214,6 +219,11 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
     artistNames,
     onSaleAt,
     observedAt: primary.observedAt,
+    provenance: {
+      sourceUrl: primary.data.sourceUrl,
+      // A merged or inline observation is not an exact single direct snapshot.
+      direct,
+    },
   };
 }
 
@@ -234,7 +244,8 @@ export async function collectConcertBatch(
   if (!source || typeof source.id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$/.test(source.id))
     throw new InputError("Invalid concert source identifier.");
   const trust = options.trust ?? configuredTrust();
-  const reader = options.reader ?? defaultReader;
+  let reader = options.reader ?? defaultReader;
+  let ticketmasterKey: string | undefined;
   const result: ConcertBatchResult = {
     sourceId: source.id, items: [], warnings: [], complete: true,
     cost: { pagesAttempted: 0, httpReads: 0, maxHttpReads: caps.maxHttpReads, providerCalls: 0 },
@@ -246,6 +257,27 @@ export async function collectConcertBatch(
   if ((source.kind !== "event" && source.kind !== "listing") || !reviewedUrl(source.url, trust)) {
     markIncomplete("SOURCE_CONFIG_UNREVIEWED");
     return result;
+  }
+  // A reviewed registry entry alone cannot authorize the opt-in API. No
+  // generic reader fallback for alternate paths/queries on the API host.
+  const isTicketmaster = new URL(source.url).hostname === "app.ticketmaster.com";
+  if (isTicketmaster) {
+    if (source.kind !== "listing" || source.url !== TICKETMASTER_LISTING_URL ||
+        trust.sourceType(source.url) !== "authorized_seller") {
+      markIncomplete("TICKETMASTER_SOURCE_UNREVIEWED");
+      return result;
+    }
+    if (process.env.EVENTLINK_TICKETMASTER_CONCERTS_ENABLED !== "1") {
+      markIncomplete("TICKETMASTER_DISABLED");
+      return result;
+    }
+    const key = process.env.TICKETMASTER_API_KEY;
+    if (!key || !/^[A-Za-z0-9_-]{10,128}$/.test(key)) {
+      markIncomplete("TICKETMASTER_KEY_MISSING");
+      return result;
+    }
+    ticketmasterKey = key;
+    reader = options.reader ?? ((url, budget) => readTicketmasterDiscovery(url, key, budget));
   }
   if (activeBatches >= MAX_CONCURRENT_BATCHES) {
     markIncomplete("SOURCE_BATCH_BUSY");
@@ -295,6 +327,18 @@ export async function collectConcertBatch(
       const visible = visibleText(page);
       if (suspiciousText(visible) || /\b(?:verify you are human|captcha challenge|access denied|sign in to continue)\b/i.test(visible))
         throw new RetrievalError("BLOCKED_SOURCE");
+      if (isTicketmaster) {
+        // Source-specific JSON envelope; do not pass API responses through
+        // the ordinary HTML/JSON-LD extractor or follow links in the payload.
+        const approved = new Set((process.env.EVENTLINK_TICKETMASTER_APPROVED_IMAGE_URLS ?? "")
+          .split(",").map(url => url.trim()).filter(Boolean));
+        const items = ticketmasterObservations({ ...page, url, retrievedAt: new Date(Date.parse(page.retrievedAt)).toISOString() }, trust, approved, markIncomplete);
+        if (ticketmasterKey && (page.content.includes(ticketmasterKey) || JSON.stringify(items).includes(ticketmasterKey)))
+          throw new RetrievalError("INVALID_RESPONSE");
+        if (expired()) throw new RetrievalError("TIMEOUT");
+        result.items = items;
+        return { page, items: [], listingContainer: true };
+      }
       const diagnostics = new Set<string>();
       const extracted = extractEvents(page, trust, now(), true, diagnostics);
       const listingContainer = diagnostics.delete("STRUCTURED_LIST_CONTAINER");
@@ -341,6 +385,11 @@ export async function collectConcertBatch(
 
   try {
     const initial = await read(source.url, "SOURCE");
+    if (isTicketmaster) {
+      if (!result.items.length) markIncomplete("NO_CONCERT_DATA");
+      if (expired()) { result.items = []; markIncomplete("BATCH_DEADLINE"); }
+      return result;
+    }
     if (initial) {
       const plan = adapters[source.kind](initial);
       if (plan.truncated) markIncomplete("SOURCE_EXTRACTION_LIMIT");

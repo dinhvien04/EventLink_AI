@@ -5,9 +5,7 @@ import { sessionFor, deleteWorkspace } from "../../src/server/db/session.ts";
 import { persistCatalogEvent } from "../../src/server/db/catalog.ts";
 import { addWatch, runWatchScheduler } from "../../src/server/watchlist/index.ts";
 import { createNotificationController, notificationMutation } from "../../src/server/notifications/controller.ts";
-import { defaultNotificationPreferences } from "../../src/contracts/notifications.ts";
-import type { NotificationSettingsResult } from "../../src/contracts/notifications.ts";
-import type { SmartNotificationStore } from "../../src/server/notifications/port.ts";
+import { createDurableSmartNotificationStore } from "./sqlite-notification-store.ts";
 import { isNotificationInbox, isNotificationSettings, applyInboxRead } from "../../src/lib/notifications.ts";
 import { SqliteWorkspace } from "./sqlite-adapter.ts";
 import { eventFixture, officialEvidence, T0, tick } from "./fixtures.ts";
@@ -52,24 +50,27 @@ test("actual legacy SQLite inbox, same-owner read and erasure; anonymous bell do
   assert.equal((await data(await api.GET(request(cookieA)))).unreadCount,1);
   assert.equal((await api.PATCH(request(cookieA,"PATCH",{action:"preference",kind:"PRICE_CHANGED",enabled:true,consent:true}))).status,503);
   assert.equal((await api.PATCH(request(cookieA,"PATCH",{action:"preference",kind:"PRICE_CHANGED",enabled:true}))).status,400);
+  const integrated=createNotificationController(createDurableSmartNotificationStore);
+  const unified=await data(await integrated.GET(request(cookieA)));
+  assert.equal(unified.mode,"smart");assert.equal(unified.unreadCount,1);
+  const remaining=unified.notifications.find((n:{readAt:string|null})=>n.readAt===null);
+  assert.equal((await integrated.PATCH(request(cookieB,"PATCH",{action:"read",id:remaining.id}))).status,404);
+  assert.equal((await integrated.PATCH(request(cookieA,"PATCH",{action:"read",id:remaining.id}))).status,200);
+  assert.equal((await data(await integrated.GET(request(cookieA)))).unreadCount,0);
   await deleteWorkspace(db,a.ownerId);
   assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_notifications"))?.n,0);
  }finally{db.close();}
 });
 
-test("smart controller binds settings and artist consent to server owner and rejects arbitrary fields (test adapter only)",async()=>{
+test("smart controller uses durable SQLite settings, owner isolation, consent and erasure",async()=>{
  const db=new SqliteWorkspace();configureWorkspaceDb(db);
+ const previous=process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED;
+ process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED="1";
  try {
-  const settings=new Map<string,NotificationSettingsResult>();
-  const get=(owner:string)=>{if(!settings.has(owner)) settings.set(owner,{preferences:defaultNotificationPreferences(),artistFollows:[]});return settings.get(owner)!;};
-  const store:SmartNotificationStore={
-    async list(owner){return {...get(owner),notifications:[],unreadCount:0};},
-    async markRead(){throw new Error("not used");},
-    async setPreference(owner,x,now){const model=get(owner);model.preferences[x.kind]={enabled:x.enabled,updatedAt:now};return model;},
-    async setArtistFollow(owner,x,now){const model=get(owner);model.artistFollows=[{name:x.name,enabled:x.enabled,updatedAt:now}];return model;},
-    async enqueueEligible(){throw new Error("public controller must never enqueue");},
-  };
-  const api=createNotificationController(()=>store);
+  const api=createNotificationController(createDurableSmartNotificationStore);
+  assert.equal((await api.POST(request(null,"POST",{action:"start",consent:false}))).status,400);
+  assert.equal((await api.PATCH(request(null,"PATCH",{action:"preference",kind:"PRICE_CHANGED",enabled:true,consent:true}))).status,401);
+  assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_sessions"))?.n,0);
   const a=await sessionFor(request(null),db,T0),b=await sessionFor(request(null),db,T0);
   const ca=a.setCookie!.split(";")[0],cb=b.setCookie!.split(";")[0];
   const enabled=await data(await api.PATCH(request(ca,"PATCH",{action:"preference",kind:"PRICE_CHANGED",enabled:true,consent:true})));
@@ -88,8 +89,24 @@ test("smart controller binds settings and artist consent to server owner and rej
   assert.equal((await api.GET(request(ca,"GET",undefined,"?ownerId="+b.ownerId))).status,400);
   assert.equal((await api.PATCH(request(ca,"PATCH",{action:"preference",kind:"PRICE_CHANGED",enabled:false,consent:true}))).status,200);
   assert.equal((await data(await api.GET(request(ca)))).preferences.PRICE_CHANGED.enabled,false);
-  assert.equal(settings.get(b.ownerId)?.preferences.PRICE_CHANGED.enabled,false);
- }finally{db.close();}
+  assert.equal((await createDurableSmartNotificationStore(db).list(b.ownerId)).preferences.PRICE_CHANGED.enabled,false);
+  // A new controller/store instance reads persisted state, not a process map.
+  assert.equal((await createNotificationController(createDurableSmartNotificationStore).GET(request(ca))).status,200);
+  assert.equal((await createDurableSmartNotificationStore(db).list(a.ownerId)).artistFollows[0].name,"Hòa");
+  const unfollow=await data(await api.PATCH(request(ca,"PATCH",{action:"artist",name:"HÒA",enabled:false,consent:true})));
+  assert.equal(unfollow.artistFollows[0].enabled,false);
+  await data(await api.PATCH(request(ca,"PATCH",{action:"artist",name:"Hòa",enabled:true,consent:true})));
+  await deleteWorkspace(db,a.ownerId);
+  assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_artist_subscriptions"))?.n,0);
+  assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_smart_notification_preferences"))?.n,0);
+  assert.equal((await createDurableSmartNotificationStore(db).list(b.ownerId)).artistFollows.length,0);
+  assert.equal((await data(await api.GET(request(ca)))).mode,"no_session");
+  assert.equal((await api.PATCH(request(ca,"PATCH",{action:"artist",name:"Hòa",enabled:true,consent:true}))).status,401);
+  assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_sessions"))?.n,1);
+ }finally{
+  if(previous===undefined)delete process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED;else process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED=previous;
+  db.close();
+ }
 });
 
 test("notification input validation and response guards distinguish unavailable from empty, reject inconsistent counts",()=>{

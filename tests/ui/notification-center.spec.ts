@@ -67,3 +67,49 @@ test("legacy mode remains honest; mobile center fits and preferences are unavail
  await modal.getByRole("button",{name:"Đóng thông báo"}).click();
  await expect(modal).not.toBeVisible();
 });
+
+test("mobile smart settings use actual persistent repository and API, default off, reload and unfollow",async({page})=>{
+ const {SqliteWorkspace}=await import("../workspace/sqlite-adapter.ts");
+ const {configureWorkspaceDb}=await import("../../src/server/db/client.ts");
+ const {createNotificationController}=await import("../../src/server/notifications/controller.ts");
+ const {createDurableSmartNotificationStore}=await import("../workspace/sqlite-notification-store.ts");
+ const db=new SqliteWorkspace();
+ configureWorkspaceDb(db);
+ const api=createNotificationController(createDurableSmartNotificationStore);
+ // Browser test transport only: real request validation and SQL storage.
+ // No app runtime test mode or fabricated inbox response.
+ let cookie:string|null=null;
+ try{
+  await page.setViewportSize({width:360,height:780});
+  await page.route("**/api/notifications",async route=>{
+   const req=route.request(), method=req.method() as "GET"|"POST"|"PATCH";
+   const headers=new Headers(await req.allHeaders());
+   if(cookie)headers.set("cookie",cookie);
+   const response=await api[method](new Request(req.url(),{method,headers,...(method==="GET"?{}:{body:req.postData()??""})}));
+   if(response.headers.has("set-cookie"))cookie=response.headers.get("set-cookie")!.split(";")[0];
+   await route.fulfill({status:response.status,contentType:"application/json",body:await response.text()});
+  });
+  await page.goto("/");
+  await page.getByRole("button",{name:/Thông báo,/}).click();
+  const modal=page.getByRole("dialog",{name:"Thông báo"});
+  await modal.getByRole("button",{name:"Cài đặt"}).click();
+  await modal.getByRole("button",{name:"Mở cài đặt thông báo"}).click();
+  await expect(modal.getByRole("button",{name:"Giá vé thay đổi Tắt"})).toBeVisible();
+  await expect(modal.locator(".notification-settings-list").first().getByRole("button",{pressed:false})).toHaveCount(9);
+  await modal.getByRole("button",{name:"Giá vé thay đổi Tắt"}).click();
+  await expect(modal.getByRole("button",{name:"Giá vé thay đổi Bật"})).toBeVisible();
+  await modal.getByLabel("Tên nghệ sĩ chính xác").fill("Hòa");
+  await modal.getByRole("button",{name:"Theo dõi",exact:true}).click();
+  await expect(modal.getByRole("button",{name:"Hòa Bỏ theo dõi"})).toBeVisible();
+  await page.reload();
+  await page.getByRole("button",{name:"Thông báo, 0 chưa đọc"}).click();
+  await modal.getByRole("button",{name:"Cài đặt"}).click();
+  await expect(modal.getByRole("button",{name:"Giá vé thay đổi Bật"})).toBeVisible();
+  await modal.getByRole("button",{name:"Hòa Bỏ theo dõi"}).click();
+  await expect(modal.getByRole("button",{name:"Hòa Theo dõi lại"})).toBeVisible();
+  await modal.getByRole("button",{name:"Giá vé thay đổi Bật"}).click();
+  await expect(modal.getByRole("button",{name:"Giá vé thay đổi Tắt"})).toBeVisible();
+  expect((await new AxeBuilder({page}).include(".notification-dialog").analyze()).violations).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ }finally{db.close();}
+});

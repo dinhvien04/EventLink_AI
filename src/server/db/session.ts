@@ -65,7 +65,7 @@ export function guardOrigin(req:Request):void {
   if(fetchSite==="cross-site"||fetchSite==="same-site"||(origin!==null&&origin!==requestUrl.origin&&origin!==hostOrigin))
     throw new WorkspaceError("FORBIDDEN","Cross-origin workspace changes are not allowed.",403);
 }
-export async function sessionFor(req:Request,db:WorkspaceDb,now=nowIso()):Promise<Session>{
+export async function sessionFor(req:Request,db:WorkspaceDb,now=nowIso(),existingOnly=false):Promise<Session>{
   // Bound platform usage before per-session access, including requests with invalid cookies.
   if(!await reserveQuota(db,"workspace-api",2_500,now))
     throw new WorkspaceError("RATE_LIMITED","Workspace daily request budget exhausted.",429);
@@ -78,6 +78,7 @@ export async function sessionFor(req:Request,db:WorkspaceDb,now=nowIso()):Promis
       return {ownerId};
     }
   }
+  if(existingOnly)throw new WorkspaceError("SESSION_REQUIRED","An active workspace is required.",401);
   if(!await reserveQuota(db,"session-create",300,now))
     throw new WorkspaceError("RATE_LIMITED","New session daily budget exhausted.",429);
   const nextToken=hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -170,11 +171,11 @@ export function failure(error:unknown,session?:Session):Response{
   return new Response(JSON.stringify({ok:false,error:{code:e.code,message:e.message}}),{status:e.status,headers});
 }
 let routeWindow=0,routeRequests=0;
-export async function workspaceRoute(req:Request,handle:(db:WorkspaceDb,session:Session)=>Promise<Response>):Promise<Response>{
+export async function workspaceRoute(req:Request,handle:(db:WorkspaceDb,session:Session)=>Promise<Response>,options:{existingOnly?:boolean}={}):Promise<Response>{
   let session:Session|undefined;
   try{guardOrigin(req);const now=Date.now();
     if(now-routeWindow>=60_000){routeWindow=now;routeRequests=0;}
     if(++routeRequests>180)throw new WorkspaceError("RATE_LIMITED","Workspace request limit reached.",429);
-    const db=getWorkspaceDb();session=await sessionFor(req,db);return await handle(db,session);}
+    const db=getWorkspaceDb();session=await sessionFor(req,db,nowIso(),options.existingOnly);return await handle(db,session);}
   catch(e){return failure(e,session);}
 }

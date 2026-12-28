@@ -1,3 +1,4 @@
+import "../../../server/notifications/composition.ts";
 import { createNotificationController } from "../../../server/notifications/controller.ts";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

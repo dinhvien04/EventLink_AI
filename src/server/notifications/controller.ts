@@ -1,7 +1,7 @@
 import type { InboxNotification, NotificationInbox, NotificationKind, NotificationMutation, NotificationSettingsResult } from "../../contracts/notifications.ts";
 import { artistKey, isSmartNotificationKind, SMART_NOTIFICATION_KINDS } from "../../contracts/notifications.ts";
 import { WorkspaceError, type WorkspaceDb } from "../db/client.ts";
-import { failure, readJson, success, workspaceRoute } from "../db/session.ts";
+import { expiredCookie, failure, guardOrigin, readJson, success, workspaceRoute } from "../db/session.ts";
 import { id, nowIso, obj } from "../db/validation.ts";
 import { listNotifications, listWatches, markNotificationRead } from "../watchlist/index.ts";
 import { isNotificationInbox, isNotificationSettings } from "../../lib/notifications.ts";
@@ -73,12 +73,18 @@ export function createNotificationController(storeFor: StoreFor = getSmartNotifi
     async GET(req: Request) {
       if (new URL(req.url).search) return failure(invalid());
       if (!hasWorkspaceCookie(req)) return success(noSession);
-      return route(req, async (db, session) => success(await notificationInbox(db, session.ownerId, storeFor(db)), session));
+      const response=await route(req, async (db, session) => success(await notificationInbox(db, session.ownerId, storeFor(db)), session),{existingOnly:true});
+      return response.status===401 ? success(noSession,{ownerId:"",setCookie:expiredCookie(req)}) : response;
     },
     async PATCH(req: Request) {
-      return route(req, async (db, session) => {
+      let input:NotificationMutation;
+      try {
+        guardOrigin(req);
         if (new URL(req.url).search) throw invalid();
-        const input = notificationMutation(await readJson(req)), now = nowIso(), store = storeFor(db);
+        input=notificationMutation(await readJson(req));
+      }catch(error){return failure(error);}
+      return route(req, async (db, session) => {
+        const now=nowIso(),store=storeFor(db);
         if (input.action === "read") {
           const notification = await (store ? store.markRead(session.ownerId, input.id, now) : markNotificationRead(db, session.ownerId, input.id, now));
           if (notification.id !== input.id || !Number.isFinite(Date.parse(notification.readAt))) throw unavailable();
@@ -89,13 +95,16 @@ export function createNotificationController(storeFor: StoreFor = getSmartNotifi
           ? await store.setPreference(session.ownerId, input, now)
           : await store.setArtistFollow(session.ownerId, input, now);
         return success(publicSettings(settings), session);
-      });
+      },{existingOnly:true});
     },
     // Explicit private workspace start. Does not opt into any alert type.
     async POST(req: Request) {
-      return route(req, async (db, session) => {
-        const body = obj(await readJson(req));
-        if (new URL(req.url).search || !keys(body, ["action","consent"]) || body.action !== "start" || body.consent !== true) throw invalid();
+      try {
+        guardOrigin(req);
+        const body=obj(await readJson(req));
+        if(new URL(req.url).search||!keys(body,["action","consent"])||body.action!=="start"||body.consent!==true)throw invalid();
+      }catch(error){return failure(error);}
+      return route(req,async(db,session)=>{
         const store = storeFor(db);
         if (!store) throw unavailable();
         return success(await notificationInbox(db, session.ownerId, store), session);

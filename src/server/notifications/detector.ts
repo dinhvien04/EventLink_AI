@@ -4,6 +4,7 @@ import { artistKey, type SmartNotificationKind } from "../../contracts/notificat
 import { configuredTrust, normalizeIdentity, parseConcertInstant, trusted } from "../events/extraction.ts";
 import { canonicalUrl } from "../search/url.ts";
 import { checkedUrl } from "../search/reader.ts";
+import { isConcertLifecycle } from "../concerts/identity-primitives.ts";
 import { verifiedSaleStart } from "../db/concerts/sale-evidence.ts";
 import type { ConcertNoticeSnapshot, NoticeOfferHistory, NotificationCandidate, RecipientEligibility, SmartNotificationStore } from "./port.ts";
 
@@ -98,7 +99,7 @@ function lifecycle(s: ConcertNoticeSnapshot) {
   const values = new Set<string>(), claims: Evidence[] = [];
   function ambiguous() { return { state: null, claims: [], ambiguous: true }; }
   for (const e of s.event.evidence) {
-    if (!["event_closed", "ticket_status"].includes(e.claim) || !e.excerpt?.includes("eventStatus=")) continue;
+    if (!["event_closed", "ticket_status", "event_lifecycle"].includes(e.claim) || !e.excerpt?.includes("eventStatus=")) continue;
     if (!proof(e, s.sourceUrl, s.observedAt) || e.excerpt.length >= 400) return ambiguous();
     let state: string | null = null;
     if (e.claim === "ticket_status") {
@@ -107,6 +108,10 @@ function lifecycle(s: ConcertNoticeSnapshot) {
       const signal = parseStatus(e, offers[0].category);
       if (!signal) return ambiguous();
       state = signal.state;
+    } else if (e.claim === "event_lifecycle") {
+      const match = /^eventStatus=(Event[A-Za-z]+)$/.exec(e.excerpt);
+      if (!match || !isConcertLifecycle(match[1])) return ambiguous();
+      state = match[1];
     } else {
       const match = /^eventStatus=(?:https?:\/\/schema\.org\/)?(Event[A-Za-z]+|unspecified); endDate=(unknown|[^;]+)$/.exec(e.excerpt);
       if (!match || (match[2] !== "unknown" && !utc(match[2]))) return ambiguous();
@@ -137,7 +142,8 @@ export function detectConcertNotices({ current: c, previous, history, now }: Det
   const result: NotificationCandidate[] = [];
   function emit(kind: SmartNotificationKind, data: { offer?: string; artist?: string; oldValue?: string; value: string; proof: Evidence[]; discriminator: string[] }) {
     const key = createHash("sha256").update(JSON.stringify([kind, c.sourceId, c.occurrenceKey, data.offer ?? null, data.artist ? artistKey(data.artist) : null, ...data.discriminator])).digest("hex");
-    const evidence = [...new Map([...identityNow, ...data.proof].map(e => [e.id, e])).values()];
+    const occurrenceProof = [c, ...(old ? [old] : [])].flatMap(s => s.event.evidence.filter(e => e.claim === "concert_occurrence_identifier" && proof(e,s.sourceUrl,s.observedAt)));
+    const evidence = [...new Map([...identityNow, ...occurrenceProof, ...data.proof].map(e => [e.id, e])).values()];
     if (evidence.length > 40) return;
     result.push({ key, kind, eventId: c.event.id, previousEventId: old?.event.id ?? null, offerId: data.offer ?? null,
       artistName: data.artist ?? null, title: c.event.title, oldValue: data.oldValue ?? null, newValue: data.value, observedAt: c.observedAt, evidence });

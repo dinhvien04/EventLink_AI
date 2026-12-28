@@ -1,5 +1,5 @@
 import type { Event, Evidence, TicketStatus } from "../../../contracts/eventlink.ts";
-import { concertBatchBudget } from "../../concerts/collector.ts";
+import { concertBatchBudget, type ConcertObservation } from "../../concerts/collector.ts";
 import { canonicalUrl } from "../../search/url.ts";
 import { configuredTrust, trusted } from "../../events/extraction.ts";
 import { authoritative, evidenceInput, fresh, persistCatalogEvent, statusEvidenceMatches } from "../catalog.ts";
@@ -7,10 +7,11 @@ import { one, sql, WorkspaceError, type WorkspaceDb, type Statement } from "../c
 import { reserveQuota } from "../session.ts";
 import { afterMs, instant, json, moneyToMinor, nowIso } from "../validation.ts";
 import { verifiedSaleStart } from "./sale-evidence.ts";
+import { noticeSourceEnabled, invalidateNoticeContinuity, processCommittedConcertObservation } from "../../notifications/committed.ts";
 
 /** Interface assigned to Agent B; collection never receives model/client URLs. */
 export type ConcertSource={id:string;url:string;kind:"listing"|"event"};
-export type CollectedConcert={event:Event;artistNames:string[];onSaleAt:string|null;observedAt:string};
+export type CollectedConcert=ConcertObservation;
 export type CollectorBatch={sourceId:string;items:CollectedConcert[];warnings:string[];complete:boolean};
 export type Collector=(source:ConcertSource,options:{now:string;maxPages:number;deadlineMs:number;signal:AbortSignal})=>Promise<CollectorBatch>;
 type Claimed=ConcertSource & {lease_token:string;failures:number};
@@ -119,13 +120,25 @@ export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{no
    if(seen.has(item.event.id))continue;
    seen.add(item.event.id);
    try{
-    if(await persistCollected(db,source,item,clock()))warnings.push("SALE_EVIDENCE_INCOMPLETE");
+    const notices=noticeSourceEnabled(db,source);
+    const existing=notices?await one<{updated_at:string}>(db,"SELECT updated_at FROM workspace_events WHERE id=?",item.event.id):null;
+    const rejected=await persistCollected(db,source,item,clock());
+    if(rejected)warnings.push("SALE_EVIDENCE_INCOMPLETE");
     saved++;
+    if(notices&&batch.complete&&batch.items.length===1&&!rejected){
+     try{await processCommittedConcertObservation(db,source,item,batch.complete,existing?.updated_at??null,source.lease_token,clock());}
+     catch{warnings.push("SMART_NOTIFICATION_INCOMPLETE");}
+    }
    }
    catch{warnings.push("CATALOG_PERSISTENCE_INCOMPLETE");}
   }
-  status=batch.complete&&batch.items.length<=MAX_ITEMS&&!warnings.includes("CATALOG_PERSISTENCE_INCOMPLETE")&&!warnings.includes("SALE_EVIDENCE_INCOMPLETE")?"success":saved?"partial":"failed";
+  if(noticeSourceEnabled(db,source)&&batch.items.length!==1)await invalidateNoticeContinuity(db,source,source.lease_token,clock());
+  status=batch.complete&&batch.items.length<=MAX_ITEMS&&!warnings.includes("CATALOG_PERSISTENCE_INCOMPLETE")&&!warnings.includes("SALE_EVIDENCE_INCOMPLETE")&&!warnings.includes("SMART_NOTIFICATION_INCOMPLETE")?"success":saved?"partial":"failed";
  }catch(error){warnings.push(error instanceof WorkspaceError?safeWarning(error.code):"COLLECTION_FAILED");}
+ // An incomplete source never supplies a continuous prior observation.
+ if(status!=="success"&&noticeSourceEnabled(db,source)){
+  try{await invalidateNoticeContinuity(db,source,source.lease_token,clock());}catch{warnings.push("SMART_NOTIFICATION_INCOMPLETE");}
+ }
  await finish(db,source,runId,clock(),status,saved,warnings);
  return {claimed:1,saved,status,warnings:[...new Set(warnings)]};
 }
