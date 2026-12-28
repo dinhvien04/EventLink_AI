@@ -129,7 +129,10 @@ export async function enqueueDelivery(db:WorkspaceDb,ownerId:string,notification
    FROM workspace_notification_outbox o
    JOIN workspace_notifications n ON n.id=o.notification_id
    JOIN workspace_watches w ON w.id=n.watch_id
-   WHERE n.id=? AND w.owner_id=? AND o.channel=?`,notificationId,ownerId,channel);
+   JOIN workspace_notification_delivery_preferences p ON p.owner_id=w.owner_id
+   WHERE n.id=? AND w.owner_id=? AND o.channel=? AND w.enabled=1
+     AND ((o.channel='email' AND p.email_enabled=1)
+       OR (o.channel='push' AND p.push_enabled=1))`,notificationId,ownerId,channel);
 }
 
 /** Claim at most one row atomically. SKIP LOCKED prevents parallel workers
@@ -143,11 +146,18 @@ export async function claimDelivery(db:WorkspaceDb,now=new Date().toISOString(),
   const at=time(now), until=new Date(Date.parse(at)+leaseSeconds*1000).toISOString();
   const token=crypto.randomUUID(),attemptId=crypto.randomUUID();
   const claimed=await one<ClaimRow>(db,`WITH candidate AS (
-     SELECT id,lease_token AS previous_token FROM workspace_notification_outbox
-     WHERE attempt_count<max_attempts
-       AND ((status='pending' AND available_at<=?)
-         OR (status='leased' AND leased_until<=?))
-     ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED
+     SELECT o.id,o.lease_token AS previous_token
+       FROM workspace_notification_outbox o
+       JOIN workspace_notifications n ON n.id=o.notification_id
+       JOIN workspace_watches w ON w.id=n.watch_id
+       JOIN workspace_sessions s ON s.id=w.owner_id
+       JOIN workspace_notification_delivery_preferences p ON p.owner_id=s.id
+     WHERE o.attempt_count<o.max_attempts AND w.enabled=1 AND s.expires_at>?
+       AND ((o.channel='email' AND p.email_enabled=1)
+         OR (o.channel='push' AND p.push_enabled=1))
+       AND ((o.status='pending' AND o.available_at<=?)
+         OR (o.status='leased' AND o.leased_until<=?))
+     ORDER BY o.available_at,o.id LIMIT 1 FOR UPDATE OF o SKIP LOCKED
    ), claimed AS (
      UPDATE workspace_notification_outbox o SET
        status='leased',lease_token=?,leased_until=?,attempt_count=o.attempt_count+1,updated_at=?
@@ -165,7 +175,7 @@ export async function claimDelivery(db:WorkspaceDb,now=new Date().toISOString(),
      RETURNING id
    )
    SELECT c.* FROM claimed c JOIN attempt a ON true`,
-   at,at,token,until,at,at,attemptId,at);
+   at,at,at,token,until,at,at,attemptId,at);
   return claimed?{id:claimed.id,notificationId:claimed.notification_id,channel:claimed.channel,
     leaseToken:claimed.lease_token,attemptNumber:claimed.attempt_count,leaseUntil:claimed.leased_until}:null;
 }
