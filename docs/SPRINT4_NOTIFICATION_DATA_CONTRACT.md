@@ -1,6 +1,6 @@
 # Sprint 4 — Concert notification infrastructure data contract
 
-**Source baseline:** `main` 6df156b85edd6ab97629e4200f6f9237281a7b90 (2026-12-28).
+**Cross-branch integration:** Agent A/Tech Lead 2's draft PR #24 (`feat/sprint4-smart-notifications`) defines `SmartNotificationStore`, nine kind-level preferences and a normalized Vietnamese artist key. PR #23 from Agent B is also separate. Do NOT merge this repository alone as a completed smart notification system. The in-app SmartNotificationStore adapter, per-kind consent and persistent smart candidate inbox are not implemented here; PR #24 currently falls back to legacy mode until the Lead integrates them. Avoid altering PR #24's UI/route/detector files in this branch.\n\n**Source baseline:** `main` 6df156b85edd6ab97629e4200f6f9237281a7b90 (2026-12-28).
 **Owner:** DB/backend; review by Agent B and Tech Lead 2 before enabling delivery.
 **Scope:** PostgreSQL-only additive `migrations/neon/0003_notification_infra.sql`, `src/server/watchlist/delivery-repository.ts`.
 **Deployment:** NO production migration, sender, cron, Cloudflare, collector or UI modification in this PR.
@@ -31,7 +31,7 @@
 
 ## Repository contract (Postgres only)
 
-- `upsertArtistSubscription(db, ownerId, {artistKey,artistName,enabled?,notifyStatus?,notifyRelease?}, now?)`: validates input, session alive, upserts UNIQUE(owner_id,artist_key), returns owner-scoped subscription.
+- `upsertArtistSubscription(db, ownerId, {artistKey,artistName,enabled?,notifyStatus?,notifyRelease?}, now?)`: validates input, session alive, upserts UNIQUE(owner_id,artist_key), defaults enabled=false unless explicitly true and returns owner-scoped subscription.
 - `listArtistSubscriptions(db, ownerId)`: bounded 50; requires active owner session.
 - `setDeliveryPreferences(db, ownerId, {emailEnabled,pushEnabled}, now?)`: explicit boolean consent, server session; defaults false. Only changing preferences does **not** enqueue or send.
 - `enqueueDelivery(db, ownerId, notificationId, channel, now?)`: opt-in only for existing owner-scoped inbox row and enabled watch. Idempotent per (notification_id, channel); returns existing or inserted row, null on ineligible item. Never takes recipient address, token or provider payload.
@@ -72,11 +72,11 @@ The existing database owner role's real runtime identity and deployment URL/secr
 
 ## Remaining risks / decisions for Agent B and Tech Lead 2
 
-1. **Artist identity**: verified stable `artistKey`, evidence provenance, aliases and matching across sources must be agreed. No auto-matching yet.
-2. **Delivery activation**: no sender, recipient storage, provider idempotency contract or user-facing opt-in UI. All external channels remain off.
-3. **Neon-specific**: D1/SQLite does not have this new schema; calling the new repository with D1 throws explicitly. Lead decides portability if required.
-4. **Isolation**: session capability owner predicates and runtime grants are essential; owner DB role is powerful. PR #18 is blocked separately.
-5. **CI and load**: repeat local/build checks and contention tests under a real runtime before claiming concurrency production readiness.
-6. **Plan/limits**: avoid automatic queue fill, backfills and scheduled sends until source permissions, provider quotas and privacy checks are approved.
+1. **PR #24 integration blocker**: its nine per-kind preferences, smart in-app inbox and `SmartNotificationStore` are not yet backed by this PR. No adapter registration is claimed; Lead must coordinate the exact schema and implementation before smart mode activation.\n2. **Artist identity**: verified stable `artistKey`, evidence provenance, aliases and matching across sources must be agreed. No auto-matching yet.
+3. **Delivery activation**: no sender, recipient storage, provider idempotency contract or user-facing opt-in UI. All external channels remain off.
+4. **Neon-specific**: D1/SQLite does not have this new schema; calling the new repository with D1 throws explicitly. Lead decides portability if required.
+5. **Isolation**: session capability owner predicates and runtime grants are essential; owner DB role is powerful. PR #18 is blocked separately.
+6. **CI and load**: repeat local/build checks and contention tests under a real runtime before claiming concurrency production readiness.
+7. **Plan/limits**: avoid automatic queue fill, backfills and scheduled sends until source permissions, provider quotas and privacy checks are approved.
 
 **Do not merge this PR automatically.**
