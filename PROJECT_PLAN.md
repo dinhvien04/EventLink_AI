@@ -3,7 +3,7 @@
 > Active build plan and handoff — updated 2026-12-28 (Asia/Ho_Chi_Minh).
 > Repository: https://github.com/dinhvien04/EventLink_AI (main)
 > Competition target: **Code for Humanity** (replaces United Hacks V8).
-> Status: **BUILD NOW** — submission window is already open. This file is a plan, not evidence of implemented features or live API tests.
+> Status: **ROUND 3 — LIVE CATALOG READINESS + CONCERT EXPERIENCE**. Read the current sprint in §14 before the historical allocation/resume prompts in §9–13. The original competition target and requirements remain; this plan is not evidence of live provider/model success.
 
 ## 1. Code for Humanity — eligibility, deadlines, and rules
 
@@ -236,7 +236,7 @@ You are model/workspace engineer of https://github.com/dinhvien04/EventLink_AI. 
 ### Lead resume prompt
 Read this file and current main; coordinate A/B/C without sharing their secrets, integrate genuine Cloudflare Workers AI tool calling and real search providers, configure deployment and privacy/cost safeguards, verify Vietnamese and English production, fix bugs, test accessibility/impact, deploy and prepare Code for Humanity entry. Ask organizer about unclear terms before final submission. Preserve existing changes and publish direct main only. No assumptions of successful live requests.
 
-## 13. Current status
+## 13. Initial planning status (historical — superseded by §14)
 
 - [x] New competition selected; official schedule and rubric researched and linked.
 - [x] Social-impact scope, resource self-measurement and work division written.
@@ -244,3 +244,52 @@ Read this file and current main; coordinate A/B/C without sharing their secrets,
 - [ ] Human entrant registered; organizer clarifications pending.
 - [ ] Application scaffold, implementation, API credentials, live tests, deployments not yet verified.
 - **Next: A/B/C begin coding immediately, then lead integrates and tests.**
+
+
+## 14. Round 3 — live catalog readiness and concert ticket experience (28 Dec 2026, ICT)
+
+**Active sprint.** The owner requested automated concert/ticket updates; ship useful new product capabilities while protecting the original Code for Humanity equitable-access, budget/time measurement and accessibility flows. Avoid another QA-only sprint. Treat the concert vertical as a real application, not a claim of real-time availability or automatic ticket purchasing.
+
+### 14.1 Verified baseline and blockers
+
+- GitHub main before this planning change: `d5e2da006ab94e4dde323c0e1bb92bcfa05d9ff1`. [Main CI run 52227520464](https://github.com/dinhvien04/EventLink_AI/actions/runs/52227520464) completed successfully for that exact commit (checked while preparing this sprint). It integrates A's Concert Hub/calendar, B's bounded collector, and Lead's C-gateway/Neon/history/AI catalog changes. Do not merge obsolete stacked #14 into its old branch or repeat #5/#6/#10/#11 implementation.
+- [Lead #2 release handoff](docs/LEAD2_CONCERT_HANDOFF_2026-12-28.md), [#1](https://github.com/dinhvien04/EventLink_AI/issues/1) and [#12](https://github.com/dinhvien04/EventLink_AI/issues/12) report a READY Vercel release at https://eventlink-ai.vercel.app/ (deployment `dpl_tRBJYbCvaJPZgWNZwz4iX5oiq4Ca`), 14 Neon production tables with zero real catalog/source/run/observation rows and truthful empty Concert Hub; production 0002 applied after isolated testing. These are the prior lead's reported observations, not an independent new live smoke in this planning update. No production write/config change is authorized by this planning phase.
+- Remaining P0 blockers: an explicitly reviewed and permitted source; dedicated least-privilege runtime DB access; bounded initial real sync; authenticated scheduling and quotas; scoped Workers AI token and billing/model/inference validation. AI/cron disabled in reported release. The actual live data, notifications and inference still require verification.
+- Main `package.json` npm test covers UI units only. All coding agents must run the full Node test globs in CI as well as lint/typecheck/build.
+
+### 14.2 Parallel tasks (start now, latest main)
+
+| Owner | Task | Priority | Gate / ownership |
+|---|---|---|---|
+| Agent B | [#16 — compliant source onboarding and collector adapters](https://github.com/dinhvien04/EventLink_AI/issues/16) | P0 | Source-permission report and fixture-based supported adapter; only server collector/search/event scope, no production secrets or source enablement. |
+| Agent A | [#17 — concert ticket experience](https://github.com/dinhvien04/EventLink_AI/issues/17) | P1 (parallel, starts now) | Pause/resume watch, calendar .ics download, accessible exact-offer price-history visualization and honest empty-state path; frontend/lib/tests only. |
+| Tech Lead #2 | [#12 — production activation and integration](https://github.com/dinhvien04/EventLink_AI/issues/12) | P0 | Own Neon/API/scheduler/Cloudflare/Vercel; reviews B source, A contract and PRs. No second Vercel project. |
+| Agent C | Deferred (#4/#7 work already taken over in part by Lead #2) | Blocked: capacity | No active task or overlapping DB changes until capacity/ownership explicitly confirmed by owner/Lead #2. |
+| Tech Lead / Owner | Review and release decision in #1/#12 | P0 | Keep scope/budget, coordinate issue priorities, validate exact commits, avoid simultaneous production settings edits by both leads. |
+
+Agent A/B start independently from current main and use separate branches/PRs for this round (see #16/#17). **This supersedes the historical direct-main instruction in §9 for Round 3:** no agent merges own PR, overwrites other changes, force-pushes, or modifies shared contracts/dependencies without lead coordination. Lead #2 owns merge/release. Coding agents report branch, commit, PR, file scope, commands/results, limitations and dated handoff. Keep existing CI gates and avoid claims based on mocks.
+
+### 14.3 Production activation checklist — Tech Lead #2 / #12
+
+1. Review B's source proposals with exact authority, access method/terms, permitted automation and rate/usage budget. Ticketbox MCP is a candidate, not established permission for repeated automated collection; never bypass restrictions. Pick one approved source first. Add source disabled by default, with an explicitly reviewed exact host/URL. No fabricated supply or initial stock.
+2. Prepare least-privilege runtime role/grants for the current 14 tables and required functions, separate migrations from runtime. Test effective access and owner isolation, quota/erasure and collector sync on an isolated Neon branch using non-production data. Runtime role creation, secret changes, migration or production writes require explicit owner authorization. Keep keys exclusively in secret store.
+3. After permission, role, quota and source gate pass, enable only the approved source for one bounded live collection. Record actual source observation time, run outcome, saved canonical IDs and public catalog/history responses; confirm source-linked claims, duplicate/idempotent retry, safe failure and UNKNOWN semantics. Do not present empty responses as no events in Vietnam or history as live stock.
+4. Register authenticated cron only after verifying plan/schedule limits, durable shared retrieval caps, disabled-by-default flag, valid CRON_SECRET, leases/backoff, failure/kill switch and real one-shot acceptance. The current sync claims one source per invocation; choose source count/cadence within actual allowed schedule/quota. Never advertise real-time alerts. Verify in-app notification evidence and ownership; external email/SMS remains out of scope.
+5. Once scoped Workers AI token and billing/free allowance are confirmed, enable the configured tool-capable model only with approval. Test real VI/EN prompts (concert catalog, explicit manual verification, budget/impact, unknown/conflicting evidence) and quota/error states. Check source citations and tool traces, no secret logging or private data in public projections. No real model claims before actual inference succeeds.
+6. Review scoped PRs, full lint/typecheck/build/Node/browser checks against exact merged main, and deploy that commit to existing eventlink-ai. Verify deployed commit, direct URLs, APIs, real catalog data and privacy/cost constraints before reporting ready.
+
+### 14.4 Phase 2 backlog (after one real source passes)
+
+- Price-limit alerts and observed price changes, if wanted by owner: propose additive consented per-offer thresholds and same-currency/evidenced comparisons; never compare unknown values or initialize a fake baseline. Integrate durable deduplicated in-app alerts only after contract, migration, quota and privacy design review. Assign to C only when resumed; otherwise Lead #2.
+- Expand catalog coverage one reviewed provider/source at a time; measure actual collection outcomes, keep source-specific provenance, partial results and conservative conflict handling.
+- Add broader educational/community opportunity coverage and verify the original competition impact narrative without inventing surveys or savings. Preserve original resource-impact/affordability measurement. Organizer eligibility/disclosure/entry terms remain pending unless separately confirmed.
+
+### 14.5 Agent resume prompts (short)
+
+**A:** Read latest main + §14 + #17. Implement all #17 user-facing features within frontend ownership; use existing APIs, no fake data. Use frontend-design/web-design-guidelines, TDD and verification skills if installed. Fresh branch + scoped PR, full checks, dated handoff; don't merge.
+
+**B:** Read latest main + §14 + #16. Research permission-compliant sources and implement the bounded adapter/collector improvements in #16 with grounded fixtures; use systematic-debugging/TDD/security/verification skills if installed. No unapproved scraping, secrets or production calls. Fresh branch + scoped PR, full checks and dated source-review handoff; don't merge.
+
+**Lead #2:** Read §14 / #12, review #16/#17 in parallel with source permissions, runtime role and AI/cron readiness. Follow the staged activation gates before any live production changes. Preserve Agent C's handoff; no overlapping work with other lead. Verify real results and record exact SHA, CI/run IDs, outcome and remaining blockers in #1/#12.
+
+**Definition of done:** a reviewed source can produce real, source-linked concert records; user-facing ticket utilities work with actual catalog/history/watch API semantics; no unauthorized collection, paid usage, fake stock, fake successful alerts or fake production claim. Integration/production and fixture results must be reported separately.
