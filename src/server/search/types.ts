@@ -22,6 +22,7 @@ export class RetrievalError extends Error {
   readonly code:
     | "RATE_LIMIT"
     | "QUOTA"
+    | "READ_LIMIT"
     | "UNAVAILABLE"
     | "AUTHENTICATION"
     | "ACCESS_DENIED"

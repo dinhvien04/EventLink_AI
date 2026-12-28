@@ -185,6 +185,9 @@ export function Warnings({ warnings }: { warnings: string[] }) {
   const { t } = useI18n();
   const translations: Record<string, string> = {
     NO_VERIFIABLE_EVENT_FOUND: t("Chưa có sự kiện nào đủ bằng chứng để hiển thị. Điều này không có nghĩa là không có sự kiện.", "No event had enough evidence to display. This does not mean there are no events."),
+    SOURCE_READ_LIMIT: t("Đã đạt giới hạn đọc trang web của lần tìm kiếm này, không phải hết quota API.", "This search reached its webpage read limit, not its API credit limit."),
+    DISCOVERY_LISTING_UNVERIFIED: t("Có sự kiện được đăng trong lịch công khai nhưng chưa đọc được trang chi tiết; tình trạng vé chưa xác minh.", "Some events are published in listings but their detail pages are unverified; ticket status is unknown."),
+    DISCOVERY_LEADS_UNVERIFIED: t("Có liên kết tìm kiếm chưa xác minh. Không coi đây là bằng chứng về tình trạng vé.", "Unverified search links are available below; they do not prove ticket status."),
     SEARCH_NO_RESULTS: t("Nguồn tìm kiếm chưa trả về kết quả phù hợp.", "Search returned no matching leads."),
     OFFICIAL_SOURCE_UNVERIFIED: t("Nguồn tổ chức chưa được xác nhận; hãy kiểm tra trước khi mua vé.", "Organizer source is not confirmed; check before buying tickets."),
     EVENT_TIME_UNVERIFIED: t("Giờ diễn ra chưa được xác minh.", "Event time is not verified."),
@@ -382,6 +385,7 @@ export function EventCard({
           <TicketBadge status="UNKNOWN" />
         )}
       </div>
+      {!event.officialUrl && <small className="source-kind">{event.evidence.some(e=>e.claim==="discovery_listing") ? t("Lịch đăng công khai · chưa xác minh", "Published listing · unverified") : t("Nguồn sự kiện chưa xác minh", "Event source unverified")}</small>}
       <h3>
         <Link href={"/events/" + encodeURIComponent(event.id)}>
           {event.title}

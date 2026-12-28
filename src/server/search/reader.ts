@@ -246,8 +246,43 @@ export function robotsAllows(text: string, path: string): boolean {
 }
 export function createPageReader(
   resolve: ResolveIPv4 = defaultResolve,
+  transport: typeof pinnedRequest = pinnedRequest,
 ): PageReader {
   const robots = new TtlCache<string>(10 * 60_000, 128);
+  // Concurrent same-origin search hits share one robots lookup per request,
+  // including a denied/failed check. No cross-request sharing of abort signals.
+  const pendingRobots = new WeakMap<RequestBudget, Map<string, Promise<string>>>();
+  async function rulesFor(origin: string, budget: RequestBudget, signal: AbortSignal): Promise<string> {
+    const cached = robots.get(origin);
+    if (cached !== undefined) return cached;
+    let pending = pendingRobots.get(budget);
+    if (!pending) { pending = new Map(); pendingRobots.set(budget,pending); }
+    let promise = pending.get(origin);
+    if (!promise) {
+      promise = (async () => {
+        let target = new URL("/robots.txt",origin);
+        for (let redirects=0; redirects<=1; redirects++) {
+          budget.useRead();
+          const r = await transport(target,signal,resolve);
+          if (r.status >= 300 && r.status < 400 && redirects === 0 && r.location) {
+            const next = validatedRedirect(target,r.location);
+            // Do not treat another origin's robots as permission for this host.
+            if (next.origin !== origin) throw new RetrievalError("BLOCKED_SOURCE");
+            target = next; continue;
+          }
+          let rules: string;
+          if (r.status === 404 || r.status === 410) rules = "";
+          else if (r.status >= 200 && r.status < 300 && r.contentType === "text/plain") rules = r.body;
+          else throw new RetrievalError("BLOCKED_SOURCE");
+          robots.set(origin,rules);
+          return rules;
+        }
+        throw new RetrievalError("BLOCKED_SOURCE");
+      })();
+      pending.set(origin,promise);
+    }
+    return promise;
+  }
   return async (input, budget, requiredCanonicalUrl) => {
     const signal = AbortSignal.any([budget.signal, AbortSignal.timeout(8000)]);
     let url = checkedUrl(input);
@@ -255,28 +290,11 @@ export function createPageReader(
       throw new RetrievalError("BLOCKED_SOURCE");
     for (let redirects = 0; redirects <= 2; redirects++) {
       // Re-check every redirect target, including its robots policy and DNS, before dialing.
-      let rules = robots.get(url.origin);
-      if (rules === undefined) {
-        budget.useRead();
-        const r = await pinnedRequest(
-          new URL("/robots.txt", url.origin),
-          signal,
-          resolve,
-        );
-        if (r.status === 404 || r.status === 410) rules = "";
-        else if (
-          r.status >= 200 &&
-          r.status < 300 &&
-          r.contentType === "text/plain"
-        )
-          rules = r.body;
-        else throw new RetrievalError("BLOCKED_SOURCE");
-        robots.set(url.origin, rules);
-      }
+      const rules = await rulesFor(url.origin,budget,signal);
       if (!robotsAllows(rules, url.pathname + url.search))
         throw new RetrievalError("BLOCKED_SOURCE");
       budget.useRead();
-      const r = await pinnedRequest(url, signal, resolve);
+      const r = await transport(url, signal, resolve);
       if (r.status >= 300 && r.status < 400) {
         if (!r.location || redirects === 2)
           throw new RetrievalError("BLOCKED_SOURCE");

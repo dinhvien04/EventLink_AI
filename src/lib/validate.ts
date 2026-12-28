@@ -88,6 +88,9 @@ const events = (x: unknown) => Array.isArray(x) && x.every(isEvent);
 export const isSearch = (x: unknown): x is SearchEventsResponse =>
   isRecord(x) &&
   events(x.events) &&
+  (x.discoveryLeads === undefined || (Array.isArray(x.discoveryLeads) && x.discoveryLeads.length <= 5 &&
+    x.discoveryLeads.every(lead => isRecord(lead) && str(lead.url) && str(lead.title) && str(lead.snippet) &&
+      str(lead.retrievedAt) && lead.sourceStatus === "UNVERIFIED"))) &&
   persistenceIds(x.persistedEventIds) &&
   evidences(x.evidence) &&
   strings(x.warnings) &&

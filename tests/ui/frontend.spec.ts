@@ -620,3 +620,20 @@ test("assistant privacy bilingual, disabled and timeout errors", async ({
     })),
   ).toEqual([]);
 });
+
+test("unverified discovery links are separate from events and cannot imply ticket availability",async({page})=>{
+  await page.route("**/api/events/search",r=>r.fulfill({json:{ok:true,data:{
+    events:[],evidence:[],warnings:["DISCOVERY_LEADS_UNVERIFIED","SOURCE_READ_LIMIT"],
+    freshness:{checkedAt:null,stale:true},
+    discoveryLeads:[{url:"https://fixture.example.org/concert",title:"SYNTHETIC concert link",snippet:"SYNTHETIC search excerpt",retrievedAt:"2026-12-28T02:00:00.000Z",sourceStatus:"UNVERIFIED"}]
+  }}}));
+  await page.goto("/");
+  await page.getByRole("textbox",{name:"Bạn muốn tìm gì?"}).fill("concerts");
+  await page.getByRole("button",{name:"Tìm sự kiện",exact:true}).click();
+  const leads=page.getByRole("region",{name:"Liên kết sự kiện chưa xác minh"});
+  await expect(leads).toBeVisible();
+  await expect(leads.getByRole("link",{name:"SYNTHETIC concert link"})).toHaveAttribute("href","https://fixture.example.org/concert");
+  await expect(leads.getByText("Chưa xác minh",{exact:true})).toBeVisible();
+  await expect(page.locator(".event-card")).toHaveCount(0);
+  await expect(page.getByText(/không phải hết quota API/)).toBeVisible();
+});

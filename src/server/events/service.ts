@@ -1,5 +1,6 @@
 import type {
   Event,
+  DiscoveryLead,
   EventCategory,
   Evidence,
   SearchEventsRequest,
@@ -15,9 +16,9 @@ import {
   type RequestBudget,
 } from "../search/limits.ts";
 import { configuredProviders } from "../search/providers.ts";
-import { checkedUrl, createPageReader, type PageReader } from "../search/reader.ts";
+import { checkedUrl, createPageReader, type PageReader, type Page } from "../search/reader.ts";
 import { SearchService, type SequentialSearchQuota } from "../search/service.ts";
-import { isRecord, RetrievalError, suspiciousText, type SearchProvider } from "../search/types.ts";
+import { isRecord, RetrievalError, safeText, suspiciousText, type SearchHit, type SearchProvider } from "../search/types.ts";
 import { canonicalUrl } from "../search/url.ts";
 import {
   configuredTrust,
@@ -55,7 +56,7 @@ export function buildQuery(req: SearchEventsRequest): string {
     : req.keyword
       ? ""
       : "workshop OR hội chợ việc làm OR sự kiện cộng đồng";
-  const locale = concertIntent(req) ? "lịch biểu diễn vé concert nhà tổ chức" :
+  const locale = concertIntent(req) ? "hòa nhạc đêm nhạc liveshow concert lịch biểu diễn vé concert nhà tổ chức" + (!req.dateFrom && !req.dateTo ? " sắp tới upcoming" : "") :
     req.locale === "vi"
       ? "đăng ký lịch sự kiện"
       : "event registration official organizer";
@@ -63,7 +64,8 @@ export function buildQuery(req: SearchEventsRequest): string {
     req.keyword,
     terms,
     req.city ?? "Việt Nam",
-    ...(vietnamCity(req.city ?? "") === "ho chi minh" ? ["TP HCM Sài Gòn"] : []),
+    ...(vietnamCity(req.city ?? "") === "ho chi minh" ? ["Ho Chi Minh City TP HCM Sài Gòn"] : []),
+    ...(vietnamCity(req.city ?? "") === "ha noi" ? ["Hanoi"] : []),
     req.dateFrom,
     req.dateTo,
     req.freeOnly ? "miễn phí" : undefined,
@@ -113,6 +115,30 @@ export function matchesSearch(
   )
     return false;
   return true;
+}
+function unverifiedLeads(hits: SearchHit[], req: SearchEventsRequest, events: Event[]): DiscoveryLead[] {
+  // Don't present unverified leads as satisfying date, cost, or accessibility constraints.
+  if (!concertIntent(req) || (req.categories?.length && !req.categories.includes("concert")) || req.dateFrom || req.dateTo || req.freeOnly ||
+      req.maxBudget !== undefined || req.accessibilityPreferences?.length) return [];
+  const shown = new Set(events.flatMap(event => event.evidence.map(e => canonicalUrl(e.url))));
+  const city = req.city ? cityIdentity(req.city) : null;
+  const aliases = city === "ha noi" ? ["ha noi", "hanoi"] :
+    city === "ho chi minh" ? ["ho chi minh","hcm","hcmc","sai gon","saigon"] : city ? [city] : [];
+  const leads: DiscoveryLead[] = [], locationUnknown: DiscoveryLead[] = [];
+  for (const hit of hits) {
+    const url = canonicalUrl(hit.url), title = safeText(hit.title, 250), snippet = safeText(hit.snippet, 500);
+    if (!url || !title || shown.has(url) || !Number.isFinite(Date.parse(hit.retrievedAt))) continue;
+    try { checkedUrl(url); } catch { continue; }
+    const context = title + " " + snippet;
+    if (!concertTerms(context)) continue;
+    const matchesCity = !city || aliases.some(alias => (" " + normalizeIdentity(context) + " ").includes(" " + alias + " "));
+    shown.add(url);
+    (matchesCity ? leads : locationUnknown).push({url,title,snippet,retrievedAt:hit.retrievedAt,sourceStatus:"UNVERIFIED"});
+    if (leads.length >= 5) break;
+  }
+  // A lead does not assert the requested city. Prefer explicit city mentions;
+  // if none are indexed, expose relevant concert links with unknown location.
+  return (leads.length ? leads : locationUnknown).slice(0,5);
 }
 function uniqueEvidence(evidence: Evidence[]): Evidence[] {
   return [...new Map(evidence.map((e) => [e.id, e])).values()];
@@ -347,6 +373,20 @@ export class EventService {
     relatedUrls: string[];
     eventId: string;
   }>(30 * 60_000, 512);
+  // Only successful public discovery documents; preserve the original observation
+  // timestamp. verify/read/compare/collector always use the uncached reader.
+  private readonly discoveryPages = new TtlCache<Page>(30_000, 24);
+  private async readDiscovery(url: string, budget: RequestBudget, exact?: string): Promise<Page> {
+    if (budget.signal.aborted) throw new RetrievalError("TIMEOUT");
+    const key = canonicalUrl(checkedUrl(url).href)!;
+    if (exact && key !== exact) throw new RetrievalError("BLOCKED_SOURCE");
+    const cached = this.discoveryPages.get(key);
+    if (cached && (!exact || canonicalUrl(cached.url) === exact)) return cached;
+    const page = await this.reader(url, budget, exact);
+    if (exact && canonicalUrl(page.url) !== exact) throw new RetrievalError("BLOCKED_SOURCE");
+    this.discoveryPages.set(key,page);
+    return page;
+  }
   constructor(options: EventServiceOptions = {}) {
     this.configuredRuntime = options.providers === undefined;
     this.gate = options.gate ?? new LimitGate(configuredLimits());
@@ -361,55 +401,102 @@ export class EventService {
   async searchEvents(input: unknown, quota?:SequentialSearchQuota): Promise<SearchEventsResponse> {
     if(this.configuredRuntime&&this.usesCreditPriority&&!quota)throw new RetrievalError("UNAVAILABLE");
     const req = parseSearch(input);
-    const budget = this.gate.start();
+    const budget = this.gate.start(true);
     const items: ExtractedEvent[] = [];
     const warnings: string[] = [];
     const concerts = concertIntent(req);
     const followed = new Set<string>();
-    let detailReads = 0;
+    const listingCandidates = new Map<string,string[]>();
+    const listingItems: ExtractedEvent[] = [];
+    let extractedCount = 0, matchedCount = 0;
+    const direct = (candidate: Page, diag: Set<string>) => {
+      const extracted = extractEvents(candidate, this.trust, this.now(), concerts, diag, true);
+      extractedCount += extracted.length;
+      const isDetail = (x: ExtractedEvent) => !x.concertDetails?.detailDeclared &&
+        !x.event.evidence.some(e => e.claim === "published_event_link") &&
+        (!diag.has("STRUCTURED_LIST_CONTAINER") || x.concertDetails?.selfDeclared);
+      const matches = extracted.filter(x => matchesSearch(x, req) &&
+        (!concerts || (x.event.category === "concert" ? isDetail(x) : Boolean(req.categories?.includes(x.event.category as EventCategory)))));
+      // Complete structured event records on a fetched listing are useful
+      // discovery evidence, even if their detail URLs are inaccessible.
+      // Never promote link stubs, prices, inventory, or listing authority.
+      if (concerts && !req.freeOnly && req.maxBudget === undefined && !req.accessibilityPreferences?.length) {
+        for (const x of extracted) {
+          if (x.event.category !== "concert" || isDetail(x) || !x.localDate || !x.event.city ||
+              !matchesSearch(x,req) || x.warnings.includes("STALE_SOURCE") ||
+              !x.event.evidence.some(e=>e.claim==="location")) continue;
+          listingItems.push({...x,warnings:["DISCOVERY_LISTING_UNVERIFIED","OFFICIAL_SOURCE_UNVERIFIED",...(!x.event.startsAt?["EVENT_TIME_UNVERIFIED"]:[])],
+            event:{...x.event,officialUrl:null,offers:[],accessibility:{status:"unknown",details:null,evidenceIds:[]},
+              registrationConditions:null,description:null,
+              evidence:x.event.evidence.filter(e=>["event_identity","location","published_event_link"].includes(e.claim)).map(e=>({...e,
+                claim:e.claim==="event_identity"?"discovery_listing":e.claim,sourceType:"unknown" as const,
+                limitations:"Published listing data; individual event detail and ticket availability have not been verified."}))}});
+        }
+      }
+      matchedCount += matches.length;
+      return matches;
+    };
     const discovery = await this.searcher.search(
       { query: buildQuery(req), locale: req.locale, limit: 10,
         ...(!req.city || vietnamCity(req.city) ? {country: "VN" as const} : {}) },
       budget,
       async (hit) => {
-        const page = await this.reader(hit.url, budget);
-        const before = dedupeEvents(items).length;
+        const page = await this.readDiscovery(hit.url, budget);
+        followed.add(hit.url);
+        followed.add(canonicalUrl(page.url) ?? hit.url);
         const diagnostics = new Set<string>();
-        const direct = (candidate: typeof page, diag: Set<string>) =>
-          extractEvents(candidate, this.trust, this.now(), concerts, diag).filter(x =>
-            matchesSearch(x, req) && (!concerts || (x.event.category !== "concert" ? Boolean(req.categories?.includes(x.event.category as EventCategory)) : (
-              !x.concertDetails?.detailDeclared &&
-              !x.event.evidence.some(e => e.claim === "published_event_link") &&
-              !diag.has("STRUCTURED_LIST_CONTAINER")))));
         const found = direct(page, diagnostics);
+        const before = dedupeEvents(items).length;
         items.push(...found);
-        // Discovery leads are not proof. Read at most two same-origin HTTPS
-        // detail pages per listing; strict reader still enforces DNS/redirect/robots.
+        // Prefer all direct search hits over spending the whole read budget
+        // on the first listing. Queue a bounded same-origin detail pass.
         const visible = visibleText(page);
         if (concerts && !found.length && !suspiciousText(visible) &&
             !/\b(?:verify you are human|captcha challenge|access denied|sign in to continue)\b/i.test(visible)) {
           const links = concertListingLinks(page);
-          let localReads = 0;
+          const urls: string[] = [];
           for (const url of links.urls) {
-            if (localReads >= 2 || detailReads >= 4 || budget.signal.aborted) break;
             try {
               const target = checkedUrl(url);
-              if (target.protocol !== "https:" || target.origin !== new URL(page.url).origin || followed.has(url)) continue;
-              followed.add(url); localReads++; detailReads++;
-              const detail = await this.reader(url, budget, url);
-              if (canonicalUrl(detail.url) !== url) continue;
-              items.push(...direct(detail, new Set()));
-            } catch (e) {
-              warnings.push("SOURCE_VERIFICATION_INCOMPLETE");
-              if (e instanceof RetrievalError && (e.code === "QUOTA" || e.code === "TIMEOUT")) break;
-            }
+              if (target.protocol === "https:" && target.origin === new URL(page.url).origin) urls.push(url);
+            } catch { /* non-public or restricted link is never read */ }
+            if (urls.length >= 2) break;
           }
+          listingCandidates.set(hit.url,urls);
         }
         return dedupeEvents(items).length > before;
       },
-      3, quota,
+      3, quota, 3,
     );
-    warnings.push(...discovery.warnings);
+    // Follow at most four distinct detail links, after direct results, using
+    // the same HTTP/deadline budget and exact canonical URL binding.
+    if (concerts && dedupeEvents(items).length < 3 && !budget.signal.aborted) {
+      const details: string[] = [];
+      for (const hit of discovery.hits) for (const url of listingCandidates.get(hit.url) ?? []) {
+        if (followed.has(url) || details.length >= 4) continue;
+        followed.add(url); details.push(url);
+      }
+      for (let i=0; i<details.length && dedupeEvents(items).length<3 && !budget.signal.aborted; i+=2) {
+        if (!budget.remainingReads) { warnings.push("SOURCE_READ_LIMIT"); break; }
+        const outcomes = await Promise.allSettled(details.slice(i,i+2).map(async url => direct(await this.readDiscovery(url,budget,url),new Set())));
+        for (const outcome of outcomes) {
+          if (outcome.status === "fulfilled") items.push(...outcome.value);
+          else {
+            warnings.push("SOURCE_VERIFICATION_INCOMPLETE");
+            if (outcome.reason instanceof RetrievalError) warnings.push("SOURCE_"+outcome.reason.code);
+          }
+        }
+      }
+    }
+    // Direct detail wins; do not merge listing-only claims into direct identity
+    // or persist a listing over a previously verified catalog record.
+    const directItems = [...items];
+    const listingFallback = listingItems.filter(x=>!directItems.some(y=>duplicate(x,y)));
+    items.push(...listingFallback);
+    // A successful detail pass must remove the preliminary no-match warning.
+    warnings.push(...discovery.warnings.filter(w => w !== "NO_VERIFIABLE_EVENT_FOUND" || !items.length));
+    if (budget.signal.aborted) warnings.push("REQUEST_TIMEOUT");
+    if (!budget.remainingReads) warnings.push("SOURCE_READ_LIMIT");
     const conflicted = new Set<string>();
     for (const a of items) for (const b of items) {
       if (a.sourceUrl === b.sourceUrl && a.event.id === b.event.id &&
@@ -447,6 +534,8 @@ export class EventService {
       return {
         ...event,
         offers: event.offers.map((o) =>
+          !event.officialUrl ? { ...o, status:"UNKNOWN" as const, priceMin:null, priceMax:null, currency:null, bookingUrl:null, checkedAt:null,
+            explanation:"Source authority has not been verified." } :
           o.status === "AVAILABLE_VERIFIED"
             ? {
                 ...o,
@@ -464,6 +553,12 @@ export class EventService {
     )
       warnings.push("ACCESSIBILITY_NOT_VERIFIED");
     if (!events.length && !warnings.includes("SEARCH_UNAVAILABLE")) warnings.push("NO_VERIFIABLE_EVENT_FOUND");
+    const discoveryLeads = unverifiedLeads(discovery.hits, req, events);
+    if (discoveryLeads.length) warnings.push("DISCOVERY_LEADS_UNVERIFIED");
+    // Redacted per-request boundary counts, without query, URL, user data or keys.
+    console.info("event_discovery", { providerAttempts:discovery.attempted, hits:discovery.hits.length,
+      httpReads:budget.readsUsed, extracted:extractedCount, matched:matchedCount, events:events.length,
+      listingEvents:events.filter(e=>e.evidence.some(p=>p.claim==="discovery_listing")).length, leads:discoveryLeads.length, warnings:[...new Set(warnings)] });
     const evidence = uniqueEvidence(events.flatMap((e) => e.evidence));
     const checkedAt =
       evidence
@@ -472,6 +567,7 @@ export class EventService {
         .at(-1) ?? null;
     return {
       events,
+      ...(discoveryLeads.length ? {discoveryLeads} : {}),
       evidence,
       warnings: [...new Set(warnings)],
       freshness: {

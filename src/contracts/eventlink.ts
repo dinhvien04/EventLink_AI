@@ -80,7 +80,16 @@ export interface Freshness {
  * Omitted means unknown; an empty list means no IDs confirmed by this response. */
 export interface CatalogPersistence { persistedEventIds?: string[] }
 export interface EventDetailResponse { event: Event }
+/** Unread/insufficiently supported search result, never a catalog event or ticket assertion. */
+export interface DiscoveryLead {
+  url: string;
+  title: string;
+  snippet: string;
+  retrievedAt: ISODateTime;
+  sourceStatus: "UNVERIFIED";
+}
 export interface SearchEventsResponse extends CatalogPersistence {
+  discoveryLeads?: DiscoveryLead[];
   events: Event[];
   evidence: Evidence[];
   warnings: string[];

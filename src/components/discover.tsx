@@ -27,7 +27,7 @@ import { useI18n } from "@/i18n/locale";
 import { apiRequest, jsonBody } from "@/lib/api";
 import { isSearch } from "@/lib/validate";
 import { cacheEvents } from "@/lib/event-cache";
-import { dateTime, parseAmount } from "@/lib/format";
+import { dateTime, parseAmount, safeUrl } from "@/lib/format";
 import {
   Busy,
   Empty,
@@ -418,7 +418,7 @@ export function Discover() {
                     />
                   ))}
                 </div>
-              ) : (
+              ) : result.discoveryLeads?.length ? null : (
                 <Empty
                   title={t(
                     "Chưa tìm được sự kiện có đủ thông tin xác minh",
@@ -429,6 +429,23 @@ export function Discover() {
                     "Try another artist, city or date range. Lack of verified results does not mean no events exist.",
                   )}
                 />
+              )}
+              {!!result.discoveryLeads?.length && (
+                <section className="sources" aria-label={t("Liên kết sự kiện chưa xác minh", "Unverified event links")}>
+                  <h3>{t("Liên kết sự kiện chưa xác minh", "Unverified event links")}</h3>
+                  <p className="muted">{t("Kết quả do nguồn tìm kiếm trả về. Chưa xác nhận lịch diễn, địa điểm, giá hoặc tình trạng vé; không phải sự kiện đã lưu.", "Search-provider results only. Dates, venues, prices and ticket availability are not confirmed; these are not saved events.")}</p>
+                  <div className="source-list">
+                    {result.discoveryLeads.map(lead => {
+                      const url = safeUrl(lead.url);
+                      return url ? <article className="source-card" key={lead.url}>
+                        <span className="source-kind">{t("Chưa xác minh", "Unverified")}</span>
+                        <h4><a className="source-link" href={url} target="_blank" rel="noopener noreferrer">{lead.title}</a></h4>
+                        <p>{lead.snippet}</p>
+                        <small className="muted">{new URL(url).hostname} · {dateTime(lead.retrievedAt,locale)}</small>
+                      </article> : null;
+                    })}
+                  </div>
+                </section>
               )}
               <Sources evidence={result.evidence} />
             </>

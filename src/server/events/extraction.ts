@@ -21,7 +21,7 @@ export interface ExtractedEvent {
   localDate: string | null;
   warnings: string[];
   /** Populated only by private concert collection. */
-  concertDetails?: { artistNames: string[]; onSaleAt: string | null; detailDeclared: boolean; saleWindowAmbiguous: boolean; occurrenceCandidate?: string };
+  concertDetails?: { artistNames: string[]; onSaleAt: string | null; detailDeclared: boolean; saleWindowAmbiguous: boolean; occurrenceCandidate?: string; selfDeclared?: boolean };
 }
 export interface TrustPolicy {
   sourceType: (url: string) => SourceType;
@@ -166,7 +166,7 @@ function collectEvents(value: unknown, concertMode = false, diagnostics?: Set<st
   visit(value, 0);
   return output;
 }
-function pageEvents(page: Page, concertMode = false, diagnostics?: Set<string>): Record<string, unknown>[] {
+function pageEvents(page: Page, concertMode = false, diagnostics?: Set<string>, discovery = false): Record<string, unknown>[] {
   const output: Record<string, unknown>[] = [];
   if (concertMode) diagnostics ??= new Set<string>();
   if (["application/json", "application/ld+json"].includes(page.contentType)) {
@@ -209,6 +209,10 @@ function pageEvents(page: Page, concertMode = false, diagnostics?: Set<string>):
       const key = attrs.get("property") ?? attrs.get("name");
       const value = attrs.get("content");
       if (key && value) meta.set(key.toLowerCase(), value);
+    }
+    if (discovery && concertMode) {
+      const candidate = labelledConcert(page);
+      if (candidate) return [candidate];
     }
     const name = meta.get("og:title");
     const startDate = meta.get("event:start_time");
@@ -378,7 +382,72 @@ export function vietnamCity(value: string): string | null {
   const key = normalized(value).replace(/^(?:thanh pho|tp) /, "").replace(/ city$/, "");
   return Object.hasOwn(vnCities, key) ? vnCities[key] : null;
 }
-export const concertTerms = (value:string) => /\b(?:concert|hoa nhac|dem nhac|liveshow|live show|le hoi am nhac|music festival)\b/.test(normalized(value));
+/** Explicit address components only, never infer location from the query or from unrelated page text. */
+function addressCity(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const parts = value.split(/[,;|]/).map(p => p.trim()).filter(Boolean);
+  const trailing = parts.slice(-3).filter(p => !/^(?:vn|viet nam|vietnam)$/.test(normalized(p)));
+  const last = trailing.at(-1);
+  if (!last) return null;
+  return vietnamCity(last) ? last : null;
+}
+/** Search-only plain HTML detail evidence. Requires a single visible concert H1,
+ * one explicit date and one explicitly labelled venue/address. No news dates,
+ * listing stubs, inferred city, guessed time or inventory; never used for verification/collection. */
+function labelledConcert(page: Page): Record<string, unknown> | null {
+  if (!["text/html", "application/xhtml+xml"].includes(page.contentType)) return null;
+  const blocks: string[] = [], headings: string[] = [];
+  let block = "", heading: string | null = null, ignored: string | null = null;
+  const flush = () => { if (block.trim()) blocks.push(decode(block).replace(/\s+/g, " ").trim()); block = ""; };
+  for (const tag of htmlTokens(page.content)) {
+    if (ignored) { if (tag.name === "/" + ignored) ignored = null; continue; }
+    if (["head","nav","header","footer"].includes(tag.name)) { ignored = tag.name; continue; }
+    if (tag.name === "h1") heading = "";
+    if (tag.name === "#text" && tag.value) {
+      block += " " + tag.value;
+      if (heading !== null) heading += " " + tag.value;
+    }
+    if (tag.name === "/h1" && heading !== null) { headings.push(decode(heading).trim()); heading = null; }
+    if (/^\/?(?:p|div|li|h[1-6]|tr|section|article|main|br)$/.test(tag.name)) flush();
+    if (blocks.length >= 500) break;
+  }
+  flush();
+  const title = headings.length === 1 ? safeText(headings[0], 220) : "";
+  if (!title || !concertTerms(title)) return null;
+  const dates = new Map<string,string>(), locations = new Map<string,{venue:string;city:string}>();
+  let incompleteLabel = false;
+  for (const block of blocks) {
+    const dateLabel = block.match(/^(?:thời gian(?:\s*\/\s*time|\s+diễn ra|\s+tổ chức)?|date\s*(?:&|and)\s*time|time|event date|date of event|ngày (?:diễn ra|tổ chức|biểu diễn|hòa nhạc))\s*[:–-]\s*(.{1,180})$/iu);
+    if (dateLabel) {
+      const explicitDates = [...dateLabel[1].matchAll(/(?<!\d)(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})[/.](\d{1,2})[/.](\d{4})|(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4}))(?!\d)/giu)];
+      if (!explicitDates.length) incompleteLabel = true;
+      for (const match of explicitDates) {
+        const date = match[1] ?? (match[4] ? `${match[4]}-${match[3].padStart(2,"0")}-${match[2].padStart(2,"0")}` : `${match[7]}-${match[6].padStart(2,"0")}-${match[5].padStart(2,"0")}`);
+        // English-only numeric dates below 13/13 may be month/day or day/month.
+        if (match[4] && Number(match[2]) <= 12 && Number(match[3]) <= 12 &&
+            !/^(?:thời gian|ngày)/iu.test(dateLabel[0])) incompleteLabel = true;
+        if (dates.has(date) && dates.get(date) !== dateLabel[0]) incompleteLabel = true;
+        dates.set(date, dateLabel[0]);
+      }
+    }
+    const location = block.match(/^(?:địa điểm(?:\s*\/\s*venue)?|venue|location)\s*[:–-]\s*(.{1,240})$/iu);
+    if (location) {
+      const venue = safeText(location[1], 180), city = addressCity(location[1]);
+      if (venue && city) locations.set(normalized(venue), {venue,city});
+      else incompleteLabel = true;
+    }
+  }
+  if (incompleteLabel || dates.size !== 1 || locations.size !== 1) return null;
+  const [date, label] = [...dates][0];
+  const {venue,city} = [...locations.values()][0];
+  // Only a single explicit 24-hour clock can be attached to the explicit day.
+  // Ambiguous ranges or AM/PM stay date-only rather than inventing a clock.
+  const clocks = [...label.matchAll(/(?<![\d:])([01]?\d|2[0-3])(?:h|:)([0-5]\d)(?![\d:])/giu)];
+  const startDate = clocks.length === 1 && !/\b(?:am|pm)\b/i.test(label)
+    ? `${date}T${clocks[0][1].padStart(2,"0")}:${clocks[0][2]}:00+07:00` : date;
+  return {"@type":"MusicEvent",name:title,startDate,location:{name:venue,address:{addressLocality:city}},_labelEvidence:label,_discoveryLabel:true};
+}
+export const concertTerms = (value:string) => /\b(?:concerts?|hoa nhac|dem nhac|liveshows?|live shows?|le hoi am nhac|music festivals?)\b/.test(normalized(value));
 /** Preserve diacritics and punctuation for distinct explicit performer names. */
 export const concertArtistIdentity = (s: string) => s.normalize("NFC").toLocaleLowerCase("vi").replace(/\s+/gu, " ").trim();
 function inferCategory(
@@ -674,6 +743,7 @@ export function extractEvents(
   now = Date.now(),
   concertMetadata = false,
   diagnostics?: Set<string>,
+  discovery = false,
 ): ExtractedEvent[] {
   if (!canonicalUrl(page.url) || !Number.isFinite(Date.parse(page.retrievedAt)))
     return [];
@@ -685,9 +755,9 @@ export function extractEvents(
   const injection = suspiciousText(visible);
   const output: ExtractedEvent[] = [];
   if (concertMetadata) diagnostics ??= new Set<string>();
-  const rawEvents = pageEvents(page, concertMetadata, diagnostics);
+  const rawEvents = pageEvents(page, concertMetadata, diagnostics, discovery);
   if (concertMetadata && rawEvents.length > 1) diagnostics?.add("STRUCTURED_LIST_CONTAINER");
-  const eventWideLabels = rawEvents.length === 1 && !diagnostics?.has("STRUCTURED_LIST_CONTAINER");
+  const eventWideLabels = rawEvents.length === 1 && !diagnostics?.has("STRUCTURED_LIST_CONTAINER") && !(discovery && rawEvents[0]._discoveryLabel === true);
   // An obviously malicious or challenge page is not reliable evidence, even if it contains plausible markup.
   if (
     injection ||
@@ -712,7 +782,7 @@ export function extractEvents(
     }
     const loc = record(raw.location);
     const addr = record(loc.address);
-    const city = text(addr.addressLocality, 100);
+    const city = text(addr.addressLocality, 100) ?? (discovery ? addressCity(loc.address) ?? addressCity(addr.streetAddress) : null);
     const country = text(
       isRecord(addr.addressCountry)
         ? addr.addressCountry.name
@@ -1125,6 +1195,7 @@ export function extractEvents(
         artistNames,
         onSaleAt,
         detailDeclared: offPage,
+        ...(discovery && eventUrl === url ? {selfDeclared:true} : {}),
         saleWindowAmbiguous,
         ...(occurrenceCandidate ? { occurrenceCandidate } : {}),
       };

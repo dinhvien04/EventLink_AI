@@ -28,9 +28,11 @@ export class SearchService {
     accept: (hit: SearchHit) => Promise<boolean>,
     minimum = 3,
     quota?: SequentialSearchQuota,
-  ): Promise<{ warnings: string[]; attempted: number; accepted: number }> {
+    concurrency = 1,
+  ): Promise<{ warnings: string[]; attempted: number; accepted: number; hits: SearchHit[] }> {
     const warnings: string[] = [];
     const seen = new Set<string>();
+    const discoveryHits: SearchHit[] = [];
     let accepted = 0;
     let attempted = 0;
     let succeeded = 0;
@@ -39,6 +41,7 @@ export class SearchService {
         warnings: ["NO_SEARCH_PROVIDER_CONFIGURED"],
         attempted,
         accepted,
+        hits: discoveryHits,
       };
     const ordered = quota ? (["tavily", "exa"] as const).flatMap(name => this.providers.find(p => p.name === name) ?? []) : this.providers;
     for (const provider of ordered) {
@@ -99,27 +102,30 @@ export class SearchService {
       }
       succeeded++;
       if (!hits.length) warnings.push("SEARCH_NO_RESULTS");
-      // Keep the source read budget bounded; in priority mode a successful response never spends Exa.
-      for (const hit of hits.slice(0, quota ? 8 : 2)) {
-        if (accepted >= minimum || budget.signal.aborted) break;
-        if (seen.has(hit.url)) continue;
+      // All leads survive reader failure; never confuse indexed snippets with event evidence.
+      const candidates = hits.slice(0, quota ? 10 : 2).filter(hit => {
+        if (seen.has(hit.url)) return false;
         seen.add(hit.url);
-        try {
-          if (await accept(hit)) accepted++;
-        } catch (err) {
-          const e =
-            err instanceof RetrievalError
-              ? err
-              : new RetrievalError("UNAVAILABLE");
+        discoveryHits.push(hit);
+        return true;
+      });
+      const width = Math.max(1, Math.min(3, concurrency));
+      for (let i = 0; i < candidates.length && accepted < minimum && !budget.signal.aborted; i += width) {
+        if (!budget.remainingReads) { warnings.push("SOURCE_READ_LIMIT"); break; }
+        const outcomes = await Promise.allSettled(candidates.slice(i, i + width).map(hit => accept(hit)));
+        for (const result of outcomes) {
+          if (result.status === "fulfilled") { if (result.value) accepted++; continue; }
+          const e = result.reason instanceof RetrievalError ? result.reason : new RetrievalError("UNAVAILABLE");
           warnings.push(`SOURCE_${e.code}`);
-          if (e.code === "QUOTA" || e.code === "TIMEOUT") break;
         }
+        // Individual source timeout/denial isn't a request-wide failure.
+        if (!budget.remainingReads) { warnings.push("SOURCE_READ_LIMIT"); break; }
       }
       if (quota) break; // a successful primary response, even empty, never spends Exa
     }
     if (!succeeded) warnings.push("SEARCH_UNAVAILABLE");
     else if (!accepted) warnings.push("NO_VERIFIABLE_EVENT_FOUND");
     if (budget.signal.aborted) warnings.push("REQUEST_TIMEOUT");
-    return { warnings: [...new Set(warnings)], attempted, accepted };
+    return { warnings: [...new Set(warnings)], attempted, accepted, hits: discoveryHits };
   }
 }

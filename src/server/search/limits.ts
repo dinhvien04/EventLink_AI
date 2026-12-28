@@ -5,6 +5,8 @@ export interface Limits {
   callsPerMonth: number;
   perRequestSearchCalls: number;
   perRequestReads: number;
+  /** On-demand discovery only; verification/collection retain their own stricter caps. */
+  perDiscoveryReads?: number;
   requestTimeoutMs: number;
 }
 const integer = (s: string | undefined, fallback: number, max: number) =>
@@ -20,6 +22,7 @@ export function configuredLimits(
     callsPerMonth: integer(env.EVENTLINK_PROVIDER_CALLS_PER_MONTH, 3000, 3000),
     perRequestSearchCalls: 3,
     perRequestReads: 12,
+    perDiscoveryReads: 32,
     requestTimeoutMs: 25_000,
   };
 }
@@ -50,7 +53,7 @@ export class LimitGate {
       });
     }
   }
-  start(): RequestBudget {
+  start(discovery = false): RequestBudget {
     this.consume(
       [
         {
@@ -61,7 +64,7 @@ export class LimitGate {
       ],
       "RATE_LIMIT",
     );
-    return new RequestBudget(this);
+    return new RequestBudget(this, discovery);
   }
   provider(name: ProviderName): void {
     const now = this.now();
@@ -93,8 +96,10 @@ export class RequestBudget {
   private reads = 0;
   readonly signal: AbortSignal;
   private readonly gate: LimitGate;
-  constructor(gate: LimitGate) {
+  private readonly discovery: boolean;
+  constructor(gate: LimitGate, discovery = false) {
     this.gate = gate;
+    this.discovery = discovery;
     this.signal = AbortSignal.timeout(gate.limits.requestTimeoutMs);
   }
   useSearch(name: ProviderName): void {
@@ -104,10 +109,14 @@ export class RequestBudget {
     this.gate.provider(name);
     this.searches++;
   }
+  get remainingReads(): number {
+    return Math.max(0, (this.discovery ? this.gate.limits.perDiscoveryReads ?? this.gate.limits.perRequestReads : this.gate.limits.perRequestReads) - this.reads);
+  }
+  get readsUsed(): number { return this.reads; }
   useRead(): void {
     if (this.signal.aborted) throw new RetrievalError("TIMEOUT");
-    if (this.reads >= this.gate.limits.perRequestReads)
-      throw new RetrievalError("QUOTA");
+    if (!this.remainingReads)
+      throw new RetrievalError(this.discovery ? "READ_LIMIT" : "QUOTA");
     this.reads++;
   }
 }

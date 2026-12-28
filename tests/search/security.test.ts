@@ -142,3 +142,38 @@ test("durable source URL binding blocks redirect substitution before DNS", async
   );
   assert.equal(resolved, 0);
 });
+
+test("discovery robots lookup is coalesced, permission failures stay closed, HTTP cap is distinct", async () => {
+  const calls: string[] = [];
+  const reader = createPageReader(async () => ["8.8.8.8"], async url => {
+    calls.push(url.pathname);
+    if (url.pathname === "/robots.txt") {
+      await new Promise(resolve => setTimeout(resolve, 5));
+      return {status:200,contentType:"text/plain",body:"User-agent: *\nDisallow: /denied"};
+    }
+    return {status:200,contentType:"text/html",body:"SYNTHETIC fixture"};
+  });
+  const gate = new LimitGate({...configuredLimits({}), perDiscoveryReads:3});
+  const budget = gate.start(true);
+  const result = await Promise.allSettled(["/event/a","/event/b","/denied"].map(path =>
+    reader("https://fixture.example.org"+path,budget)));
+  assert.equal(result.filter(x=>x.status==="fulfilled").length,2);
+  assert.equal(calls.filter(x=>x==="/robots.txt").length,1);
+  assert.ok(!calls.includes("/denied"));
+  assert.equal(budget.readsUsed,3);
+  assert.throws(()=>budget.useRead(),{message:"READ_LIMIT"});
+  // Non-discovery collection and verification are unchanged.
+  const verify = gate.start();
+  for(let i=0;i<12;i++)verify.useRead();
+  assert.throws(()=>verify.useRead(),{message:"QUOTA"});
+});
+
+test("robots redirects cannot switch origin or permit a restricted path",async()=>{
+  const calls:string[]=[];
+  const reader=createPageReader(async()=>["8.8.8.8"],async url=>{
+    calls.push(url.href);
+    return {status:302,contentType:"text/plain",body:"",location:"https://other.fixture.example.org/robots.txt"};
+  });
+  await assert.rejects(reader("https://fixture.example.org/event/a",new LimitGate(configuredLimits({})).start(true)),{message:"BLOCKED_SOURCE"});
+  assert.deepEqual(calls,["https://fixture.example.org/robots.txt"]);
+});

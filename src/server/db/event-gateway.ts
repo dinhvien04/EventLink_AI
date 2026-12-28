@@ -35,6 +35,9 @@ async function storeResult<T extends SourceResult>(db:WorkspaceDb,result:T,now:s
  const ids:string[]=[];const seen=new Set<string>();let incomplete=false;
  for(const event of result.events.slice(0,12)){
   if(seen.has(event.id))continue;
+  // Listing-only discovery evidence is intentionally not a durable catalog
+  // observation; never overwrite a verified event or spend catalog ingest on it.
+  if(event.evidence.some(e=>e.claim==="discovery_listing"))continue;
   seen.add(event.id);
   try{await persistCatalogEvent(db,event,now);ids.push(event.id);}
   catch{incomplete=true;}
