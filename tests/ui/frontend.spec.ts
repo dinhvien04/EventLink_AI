@@ -3,13 +3,14 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Event, Evidence } from "../../src/contracts/eventlink";
 
 // Explicit synthetic fixture; injected only by Playwright, never shipped as app data.
+const observedAt = new Date(Date.now() - 30_000).toISOString();
 const ev: Evidence = {
   id: "fixture-evidence",
   title: "TEST FIXTURE – organizer",
   url: "https://example.test/fixture",
   sourceType: "official_organizer",
-  retrievedAt: "2027-01-01T00:00:00Z",
-  claim: "TEST FIXTURE – registration open, inventory not confirmed",
+  retrievedAt: observedAt,
+  claim: "registration_status",
   excerpt: null,
   limitations: "Test-only source",
 };
@@ -34,7 +35,7 @@ const fixture: Event = {
       currency: "VND",
       status: "ON_SALE_UNVERIFIED",
       bookingUrl: "https://example.test/fixture",
-      checkedAt: "2027-01-01T00:00:00Z",
+      checkedAt: observedAt,
       evidenceIds: [ev.id],
       seatingType: "unknown",
     },
@@ -59,7 +60,7 @@ test("desktop: discover, provenance and event detail with labeled fixture", asyn
           events: [fixture],
           evidence: [ev],
           warnings: [],
-          freshness: { checkedAt: "2027-01-01T00:00:00Z", stale: false },
+          freshness: { checkedAt: observedAt, stale: false },
         },
       },
     }),
@@ -69,7 +70,7 @@ test("desktop: discover, provenance and event detail with labeled fixture", asyn
   await expect(
     page.getByRole("heading", { name: fixture.title }),
   ).toBeVisible();
-  await expect(page.getByText("Đang bán · chưa xác minh còn vé")).toBeVisible();
+  await expect(page.locator(".event-card").getByText("Đang bán · chưa xác minh còn vé", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Chi tiết", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: fixture.title }),

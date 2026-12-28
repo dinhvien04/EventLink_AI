@@ -1,0 +1,131 @@
+import { configuredTrust, concertListingLinks, extractEvents, normalizeIdentity, trusted, vietnamCity, visibleText, type ExtractedEvent, type TrustPolicy } from "../events/extraction.ts";
+import { dedupeEvents } from "../events/service.ts";
+import { configuredLimits, LimitGate } from "../search/limits.ts";
+import { configuredProviders } from "../search/providers.ts";
+import { createPageReader, type PageReader } from "../search/reader.ts";
+import { SearchService, type SequentialSearchQuota } from "../search/service.ts";
+import { canonicalUrl } from "../search/url.ts";
+import { RetrievalError, suspiciousText, type SearchProvider } from "../search/types.ts";
+import { WorkspaceError, type WorkspaceDb } from "../db/client.ts";
+import { createSequentialSearchQuota } from "../db/search-quota.ts";
+import { reserveQuota } from "../db/session.ts";
+import { discoveryPermissions } from "./permissions.ts";
+import type { DiscoveryTask } from "./plan.ts";
+import type { DiscoveryCompletion, DiscoveryObservation } from "./port.ts";
+
+export const DISCOVERY_HTTP_CAP=6, DISCOVERY_DEADLINE_MS=15_000;
+const horizon=(day:string)=>new Date(Date.parse(day+"T00:00:00Z")+120*86_400_000).toISOString().slice(0,10);
+const vn=(event:ExtractedEvent["event"])=>event.country?
+  /^(vn|viet nam|vietnam)$/.test(normalizeIdentity(event.country)):!!vietnamCity(event.city??"");
+const future=(item:ExtractedEvent,task:DiscoveryTask)=>!!item.localDate&&item.localDate>=task.day&&item.localDate<=horizon(task.day);
+export interface AutoRetriever {
+  ready():boolean;
+  retrieve(task:DiscoveryTask):Promise<DiscoveryCompletion>;
+}
+export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|undefined>, clock:()=>string,
+  deps:{providers?:SearchProvider[];reader?:PageReader;trust?:TrustPolicy}={}):AutoRetriever{
+  const trust=deps.trust??configuredTrust(env),permissions=discoveryPermissions(env,trust);
+  const until=()=>new Date(Date.parse(clock())+DISCOVERY_DEADLINE_MS).toISOString();
+  const providers=(deps.providers??configuredProviders(env)).filter((p):p is SearchProvider & {name:"tavily"|"exa"}=>
+    (p.name==="tavily"||p.name==="exa")&&!!permissions.provider(p.name,until()));
+  const gate=new LimitGate({...configuredLimits(env),perDiscoveryReads:DISCOVERY_HTTP_CAP,perRequestSearchCalls:2,requestTimeoutMs:DISCOVERY_DEADLINE_MS});
+  const reader=deps.reader??createPageReader();
+  const search=new SearchService(providers,gate);
+  const ready=()=>permissions.ready(until())&&providers.some(p=>permissions.provider(p.name,until()));
+  const durable=createSequentialSearchQuota(db,gate.limits,clock,"automatic");
+  const quota:SequentialSearchQuota={
+    exhausted:name=>durable.exhausted(name),
+    markExhausted:(name,period)=>durable.markExhausted(name,period),
+    async reserve(name){
+      if(!permissions.provider(name,until()))throw new WorkspaceError("PROVIDER_PERMISSION_MISSING","Scheduled provider permission unavailable.",403);
+      return durable.reserve(name);
+    },
+  };
+  return {
+    ready,
+    async retrieve(task){
+      if(!ready())throw new WorkspaceError("DISCOVERY_PERMISSION_MISSING","Scheduled discovery permission unavailable.",403);
+      // Conservatively reserve the full bounded source batch from the shared
+      // daily HTTP/source-operations pool, before any network side effect.
+      if(!await reserveQuota(db,"retrieval:source-operations",80,clock(),DISCOVERY_HTTP_CAP))
+        throw new WorkspaceError("QUOTA_EXCEEDED","Shared source operation budget exhausted.",429);
+      const budget=gate.start(true), items:ExtractedEvent[]=[], urls=new Set<string>(), detailQueue=new Set<string>();
+      const warnings:string[]=[];
+      let read=0;
+      async function inspect(url:string, follow:boolean):Promise<boolean>{
+        const canonical=canonicalUrl(url);
+        if(!canonical||urls.has(canonical)||!permissions.source(canonical,until()))return false;
+        urls.add(canonical);
+        const page=await reader(canonical,budget,canonical);
+        if(budget.signal.aborted)throw new RetrievalError("TIMEOUT");
+        if(canonicalUrl(page.url)!==canonical||!permissions.source(canonical,clock()))throw new RetrievalError("BLOCKED_SOURCE");
+        read++;
+        const diagnostics=new Set<string>();
+        const extracted=extractEvents(page,trust,Date.parse(clock()),true,diagnostics,true);
+        const direct=extracted.filter(x=>x.event.officialUrl===canonical&&vn(x.event)&&future(x,task)&&
+          trusted(trust.sourceType(canonical))&&!x.warnings.includes("STALE_SOURCE")&&
+          !x.concertDetails?.detailDeclared&&!x.event.evidence.some(e=>e.claim==="published_event_link")&&
+          (!diagnostics.has("STRUCTURED_LIST_CONTAINER")||x.concertDetails?.selfDeclared===true)&&
+          x.event.evidence.some(e=>e.claim==="event_identity"&&e.url===canonical&&trusted(e.sourceType)));
+        items.push(...direct);
+        // A listing is not proof. Queue only same-origin, already granted
+        // detail URLs; no crawl of arbitrary page links or external domains.
+        const visible=visibleText(page);
+        if(follow&&!direct.length&&!diagnostics.has("MALFORMED_STRUCTURED_DATA")&&!suspiciousText(visible)&&
+            !/\b(?:verify you are human|captcha challenge|access denied|sign in to continue)\b/i.test(visible)){
+          const links=concertListingLinks(page);
+          for(const link of links.urls){
+            if(detailQueue.size>=2)break;
+            if(new URL(link).origin===new URL(canonical).origin&&permissions.source(link,until()))detailQueue.add(link);
+          }
+        }
+        return direct.length>0;
+      }
+      const result=await search.search(task.query,budget,hit=>inspect(hit.url,true),3,quota,2);
+      warnings.push(...result.warnings);
+      for(const url of detailQueue){
+        if(budget.signal.aborted||!budget.remainingReads||items.length>=6)break;
+        try{await inspect(url,false);}catch(e){warnings.push("SOURCE_"+(e instanceof RetrievalError?e.code:"UNAVAILABLE"));}
+      }
+      if(budget.signal.aborted)warnings.push("REQUEST_TIMEOUT");
+      // Recheck ALL evidence grants at handoff; strip ticket state and claims.
+      // An automatic search cannot produce a notice snapshot or a sale transition.
+      const collisions=new Set<string>();
+      for(const a of items)for(const b of items){
+        if(a.sourceUrl===b.sourceUrl&&a.event.id===b.event.id&&a.concertDetails?.occurrenceCandidate&&b.concertDetails?.occurrenceCandidate&&
+          a.concertDetails.occurrenceCandidate!==b.concertDetails.occurrenceCandidate)collisions.add(a.event.id);
+      }
+      const urlIds=new Map<string,Set<string>>();
+      for(const item of items){
+        const url=item.event.officialUrl;
+        if(!url)continue;
+        if(!urlIds.has(url))urlIds.set(url,new Set());
+        urlIds.get(url)!.add(item.event.id);
+      }
+      for(const item of items)if(item.event.officialUrl&&(urlIds.get(item.event.officialUrl)?.size??0)>1)collisions.add(item.event.id);
+      if(collisions.size)warnings.push("CONCERT_IDENTITY_CONFLICT");
+      const normalized=dedupeEvents(items.filter(x=>!collisions.has(x.event.id))).slice(0,12);
+      const observations:DiscoveryObservation[]=[];
+      for(const item of normalized){
+        const event=item.event;
+        const evidence=event.evidence.filter(e=>["event_identity","location","organizer","official_source","artist_names","accessibility"].includes(e.claim));
+        const urls=[...new Set(evidence.map(e=>e.url))];
+        const grants=urls.map(url=>({url,grant:permissions.source(url,clock())}));
+        if(grants.some(g=>!g.grant)||!item.localDate||!event.officialUrl)continue;
+        const observedAt=evidence.map(e=>e.retrievedAt).sort().at(-1);
+        if(!observedAt||Date.parse(clock())-Date.parse(observedAt)>120_000||Date.parse(observedAt)>Date.parse(clock())+5000)continue;
+        const evidenceIds=new Set(evidence.map(e=>e.id));
+        observations.push({event:{...event,evidence,offers:[],registrationConditions:null,
+          accessibility:event.accessibility.evidenceIds.every(id=>evidenceIds.has(id))?event.accessibility:{status:"unknown",details:null,evidenceIds:[]}},
+          localDate:item.localDate,observedAt,artistNames:item.concertDetails?.artistNames??[],
+          permissions:grants.map(({url,grant})=>({url,permissionRef:grant!.permissionRef,expiresAt:grant!.expiresAt}))});
+      }
+      if(!read&&result.hits.length)warnings.push("NO_APPROVED_SOURCE_READ");
+      if(observations.length){
+        for(let i=warnings.length-1;i>=0;i--)if(warnings[i]==="NO_VERIFIABLE_EVENT_FOUND")warnings.splice(i,1);
+      }
+      const partial=warnings.some(w=>w==="SEARCH_UNAVAILABLE"||w==="REQUEST_TIMEOUT"||w==="NO_SEARCH_PROVIDER_CONFIGURED"||w==="TAVILY_PRIMARY_NOT_EXHAUSTED"||/^SOURCE_(?:TIMEOUT|UNAVAILABLE|READ_LIMIT|RATE_LIMIT)$/.test(w));
+      return {observations,warnings:[...new Set(warnings)].slice(0,20),partial,...(result.retryAfterMs!==undefined?{retryAfterMs:result.retryAfterMs}:{})};
+    },
+  };
+}

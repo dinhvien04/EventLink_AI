@@ -28,6 +28,10 @@ import { apiRequest, jsonBody } from "@/lib/api";
 import { isSearch } from "@/lib/validate";
 import { cacheEvents } from "@/lib/event-cache";
 import { dateTime, parseAmount, safeUrl } from "@/lib/format";
+import { defaultDiscoveryFilters, filterDiscovery, selectedDiscoveryOffer, type DiscoveryFilters } from "@/lib/discovery";
+import { observationClock, useConcertClock } from "@/lib/concert-clock";
+import { DiscoveryControls, DiscoveryPager } from "./discovery-controls";
+import { DiscoveryCatalog } from "./discovery-catalog";
 import {
   Busy,
   Empty,
@@ -51,6 +55,15 @@ export function Discover() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [validation, setValidation] = useState("");
+  const [localFilters, setLocalFilters] = useState<DiscoveryFilters>(defaultDiscoveryFilters);
+  const [searchPage, setSearchPage] = useState(1);
+  const now = useConcertClock();
+  const through = observationClock(now);
+  const filtered = result ? filterDiscovery(result.events, e => e, localFilters, now, result.freshness.stale, through) : [];
+  const maxPages = Math.max(1, Math.ceil(filtered.length / 6));
+  const visiblePage = Math.min(searchPage, maxPages);
+  const showing = filtered.slice((visiblePage - 1) * 6, visiblePage * 6);
+  const isSearching = pending || !!error || result !== null;
   const categories = [
     {
       id: "education" as const,
@@ -112,6 +125,8 @@ export function Discover() {
       freeOnly: override?.freeOnly ?? free,
       accessibilityPreferences: access ? ["wheelchair"] : undefined,
     };
+    setLocalFilters(defaultDiscoveryFilters);
+    setSearchPage(1);
     setPending(true);
     setError(null);
     setResult(null);
@@ -371,7 +386,7 @@ export function Discover() {
           className="panel results-panel"
           aria-label={t("Kết quả sự kiện", "Event results")}
         >
-          <div className="section-heading">
+          {isSearching && <div className="section-heading">
             <div>
               <h2>{t("Kết quả tìm kiếm", "Search results")}</h2>
               <p>
@@ -391,7 +406,10 @@ export function Discover() {
                 {dateTime(result.freshness.checkedAt, locale)}
               </span>
             )}
-          </div>
+          </div>}
+          {isSearching && !pending && <button type="button" className="text-button discovery-back" onClick={() => { setResult(null); setError(null); setLocalFilters(defaultDiscoveryFilters); setSearchPage(1); }}>
+            {t("Quay lại danh mục concert", "Back to concert catalog")}
+          </button>}
           {pending ? (
             <Busy label={t("Đang tìm sự kiện…", "Finding events…")} />
           ) : error ? (
@@ -408,16 +426,17 @@ export function Discover() {
                 </div>
               )}
               {result.events.length ? (
-                <div className="event-grid">
-                  {result.events.map((event) => (
-                    <EventCard
-                      key={event.id}
-                      event={event}
-                      persistedEventIds={result.persistedEventIds}
-                      stale={result.freshness.stale}
-                    />
-                  ))}
-                </div>
+                <>
+                  <DiscoveryControls value={localFilters} scope="result" onChange={value => {setLocalFilters(value); setSearchPage(1);}} />
+                  <p className="discovery-result-count" role="status">{filtered.length}/{result.events.length} {t("sự kiện phù hợp trong kết quả đã nhận", "matching events in returned results")}</p>
+                  {showing.length ? <div className="event-grid">
+                    {showing.map(event => <EventCard key={event.id} event={event} persistedEventIds={result.persistedEventIds}
+                      stale={result.freshness.stale} discovery={{now, offer: selectedDiscoveryOffer(event, localFilters, now, result.freshness.stale, through)}} />)}
+                  </div> : <Empty title={t("Không có kết quả theo bộ lọc", "No results match the refinements")}
+                    description={t("Đổi bộ lọc để xem lại các sự kiện đã nhận.", "Change refinements to see the returned events.")}
+                    action={<button className="button secondary" type="button" onClick={() => {setLocalFilters(defaultDiscoveryFilters); setSearchPage(1);}}>{t("Đặt lại lọc", "Reset refinements")}</button>} />}
+                  <DiscoveryPager page={visiblePage} pages={maxPages} change={setSearchPage} />
+                </>
               ) : result.discoveryLeads?.length ? null : (
                 <Empty
                   title={t(
@@ -450,13 +469,7 @@ export function Discover() {
               <Sources evidence={result.evidence} />
             </>
           ) : (
-            <Empty
-              title={t("Hãy bắt đầu tìm kiếm", "Start exploring")}
-              description={t(
-                "Nhập nhu cầu và thành phố. EventLink không hiển thị sự kiện chưa được truy xuất từ hệ thống.",
-                "Enter what you need and a city. EventLink only displays events returned from the service.",
-              )}
-            />
+            <DiscoveryCatalog />
           )}
         </section>
         <aside className="aside-stack">
