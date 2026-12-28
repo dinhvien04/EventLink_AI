@@ -21,6 +21,15 @@ CREATE INDEX IF NOT EXISTS workspace_artist_subscriptions_owner
 CREATE INDEX IF NOT EXISTS workspace_artist_subscriptions_artist
   ON public.workspace_artist_subscriptions(artist_key,enabled);
 
+-- Per-owner external-channel consent; defaults deny all external deliveries.
+-- Existing workspace_watches.notify_status/notify_release control in-app alerts.
+CREATE TABLE IF NOT EXISTS public.workspace_notification_delivery_preferences (
+  owner_id TEXT PRIMARY KEY REFERENCES public.workspace_sessions(id) ON DELETE CASCADE,
+  email_enabled INTEGER NOT NULL DEFAULT 0 CHECK (email_enabled IN (0,1)),
+  push_enabled INTEGER NOT NULL DEFAULT 0 CHECK (push_enabled IN (0,1)),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Queue relates to EXISTING in-app inbox IDs: no parallel inbox.
 -- Deliberately no external delivery destination or credentials stored here.
 -- No row is enqueued automatically; dispatch needs separate opt-in, vetted sender.
