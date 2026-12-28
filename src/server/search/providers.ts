@@ -1,3 +1,4 @@
+import { checkedUrl } from "./reader.ts";
 import { canonicalUrl } from "./url.ts";
 import {
   isRecord,
@@ -10,11 +11,30 @@ import {
   type SearchQuery,
 } from "./types.ts";
 const MAX_RESPONSE = 512_000;
+async function errorBody(response: Response): Promise<string> {
+  // Only inspect a bounded error prefix for known provider markers. Never log it.
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (size < 8192) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      const bounded = value.subarray(0, 8192 - size);
+      chunks.push(bounded);
+      size += bounded.byteLength;
+    }
+    return Buffer.concat(chunks).toString("utf8");
+  } catch { return ""; }
+  finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+}
 async function boundedJson(
   response: Response,
+  provider: ProviderName,
 ): Promise<Record<string, unknown>> {
   if (!response.ok) {
-    await response.body?.cancel().catch(() => {});
+    const body = await errorBody(response);
     if (response.status === 429) {
       const raw = response.headers.get("retry-after");
       const seconds =
@@ -30,7 +50,17 @@ async function boundedJson(
           : 60_000,
       );
     }
-    throw new RetrievalError(response.status === 402 ? "QUOTA" : "UNAVAILABLE");
+    const status = response.status;
+    const code: RetrievalError["code"] =
+      status === 401 || (provider === "exa" && status === 402 && /X402_PAYMENT_REQUIRED/i.test(body)) ? "AUTHENTICATION" :
+      status === 403 || (provider === "tavily" && status === 432 && /disabled|deactivated|inactive|suspended/i.test(body)) ? "ACCESS_DENIED" :
+      status === 400 || status === 422 ? "INVALID_REQUEST" :
+      (status === 402 && provider === "exa") ||
+      (provider === "tavily" && (status === 432 || status === 402) && /credit|quota|usage limit|plan limit/i.test(body)) ? "QUOTA" :
+      status === 504 ? "TIMEOUT" : "UNAVAILABLE";
+    // Fixed metadata only; no credentials, response body, URL or search terms.
+    console.warn("search_provider_http_failure", { provider, status, code });
+    throw new RetrievalError(code);
   }
   if (Number(response.headers.get("content-length")) > MAX_RESPONSE) {
     await response.body?.cancel();
@@ -77,6 +107,7 @@ function normalize(
     const url = canonicalUrl(provider === "serper" ? item.link : item.url);
     const title = safeText(item.title, 250);
     if (!url || !title || seen.has(url)) continue;
+    try { checkedUrl(url); } catch { continue; }
     const snippet = safeText(
       provider === "serper"
         ? item.snippet
@@ -120,7 +151,7 @@ function makeProvider(
           cache: "no-store",
         });
         return normalize(
-          (await boundedJson(response))[dataKey],
+          (await boundedJson(response,name))[dataKey],
           name,
           new Date().toISOString(),
           query.limit,
@@ -162,6 +193,7 @@ export function tavilyAdapter(
       include_raw_content: false,
       include_images: false,
       auto_parameters: false,
+      ...(q.country === "VN" ? { country: "vietnam" } : {}),
     }),
     "results",
     fetcher,
@@ -180,6 +212,7 @@ export function exaAdapter(
       query: q.query,
       type: "lite",
       numResults: Math.min(q.limit, 10),
+      ...(q.country === "VN" ? { userLocation: "VN" } : {}),
     }),
     "results",
     fetcher,
@@ -190,11 +223,10 @@ export function configuredProviders(
   fetcher: FetchLike = fetch,
 ): SearchProvider[] {
   const providers: SearchProvider[] = [];
-  if (env.SERPER_API_KEY?.trim())
-    providers.push(serperAdapter(env.SERPER_API_KEY.trim(), fetcher));
   if (env.TAVILY_API_KEY?.trim())
     providers.push(tavilyAdapter(env.TAVILY_API_KEY.trim(), fetcher));
   if (env.EXA_API_KEY?.trim())
     providers.push(exaAdapter(env.EXA_API_KEY.trim(), fetcher));
+  // Runtime only uses the two explicitly budgeted providers.
   return providers;
 }

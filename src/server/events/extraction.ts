@@ -14,13 +14,14 @@ import {
 } from "../search/types.ts";
 import { canonicalUrl } from "../search/url.ts";
 import type { Page } from "../search/reader.ts";
+import { concertArtistFollowKey, isConcertLifecycle, occurrencePropertyId, occurrenceValue } from "../concerts/identity-primitives.ts";
 export interface ExtractedEvent {
   event: Event;
   sourceUrl: string;
   localDate: string | null;
   warnings: string[];
   /** Populated only by private concert collection. */
-  concertDetails?: { artistNames: string[]; onSaleAt: string | null; detailDeclared: boolean; saleWindowAmbiguous: boolean };
+  concertDetails?: { artistNames: string[]; onSaleAt: string | null; detailDeclared: boolean; saleWindowAmbiguous: boolean; occurrenceCandidate?: string };
 }
 export interface TrustPolicy {
   sourceType: (url: string) => SourceType;
@@ -226,21 +227,22 @@ function pageEvents(page: Page, concertMode = false, diagnostics?: Set<string>):
           page.content.match(/<h1\b[^>]*>([\s\S]{1,500}?)<\/h1>/i)?.[1] ?? "",
         );
       const body = visibleText(page);
-      const date = body.match(
-        /(?:ngày diễn ra|ngày tổ chức|event date|date of event)\s*[:–-]\s*(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})[/.](\d{1,2})[/.](\d{4}))/iu,
-      );
+      const dates = [...body.matchAll(
+        /(?:ngày diễn ra|ngày tổ chức|ngày biểu diễn|ngày hòa nhạc|event date|date of event)\s*[:–-]\s*(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})(?:[/.]|\s+tháng\s+)(\d{1,2})(?:[/.]|\s+năm\s+)(\d{4}))(?!\d)/giu,
+      )];
+      const dateValue = (d: RegExpMatchArray) => d[1] ?? `${d[4]}-${d[3].padStart(2, "0")}-${d[2].padStart(2, "0")}`;
+      // Multiple different explicitly labelled dates are ambiguous, not permission to choose the first.
+      const date = new Set(dates.map(dateValue)).size === 1 ? dates[0] : null;
       if (
         title &&
         date &&
-        /workshop|hội thảo|hội chợ|ngày hội|sự kiện|triển lãm|festival|career fair|community|concert|training|seminar/iu.test(
+        /workshop|hội thảo|hội chợ|ngày hội|sự kiện|triển lãm|festival|career fair|community|concert|hòa nhạc|hoà nhạc|đêm nhạc|liveshow|live show|lễ hội âm nhạc|training|seminar/iu.test(
           title,
         )
       ) {
-        const start =
-          date[1] ??
-          `${date[4]}-${date[3].padStart(2, "0")}-${date[2].padStart(2, "0")}`;
+        const start = dateValue(date);
         const city = body.match(
-          /(?:thành phố|city)\s*[:–-]\s*(Hà Nội|Hanoi|Hồ Chí Minh|Ho Chi Minh City|Đà Nẵng|Da Nang|Quảng Ngãi|Hải Phòng|Cần Thơ|Huế|Nha Trang)(?=\s|[.!;,]|$)/iu,
+          /(?:thành phố|city)\s*[:–-]\s*(TP\.?\s*HCM|TP\.?\s*Hồ Chí Minh|Hồ Chí Minh|Ho Chi Minh City|HCMC|Sài Gòn|Saigon|Hà Nội|Hanoi|Đà Nẵng|Da Nang|Quảng Ngãi|Hải Phòng|Cần Thơ|Huế|Nha Trang|Đà Lạt|Vũng Tàu)(?=\s|[.!;,]|$)/iu,
         );
         output.push({
           "@type": "Event",
@@ -362,6 +364,21 @@ const normalized = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 export const normalizeIdentity = normalized;
+const vnCities: Record<string, string> = {
+  "ha noi":"ha noi", hanoi:"ha noi",
+  "ho chi minh":"ho chi minh", hcm:"ho chi minh", hcmc:"ho chi minh",
+  "sai gon":"ho chi minh", saigon:"ho chi minh",
+  "da nang":"da nang", danang:"da nang", "quang ngai":"quang ngai",
+  "hai phong":"hai phong", haiphong:"hai phong", "can tho":"can tho",
+  hue:"hue", "nha trang":"nha trang", "da lat":"da lat", dalat:"da lat",
+  "vung tau":"vung tau", "bien hoa":"bien hoa", "quy nhon":"quy nhon",
+  "buon ma thuot":"buon ma thuot", "ha long":"ha long",
+};
+export function vietnamCity(value: string): string | null {
+  const key = normalized(value).replace(/^(?:thanh pho|tp) /, "").replace(/ city$/, "");
+  return Object.hasOwn(vnCities, key) ? vnCities[key] : null;
+}
+export const concertTerms = (value:string) => /\b(?:concert|hoa nhac|dem nhac|liveshow|live show|le hoi am nhac|music festival)\b/.test(normalized(value));
 /** Preserve diacritics and punctuation for distinct explicit performer names. */
 export const concertArtistIdentity = (s: string) => s.normalize("NFC").toLocaleLowerCase("vi").replace(/\s+/gu, " ").trim();
 function inferCategory(
@@ -371,6 +388,7 @@ function inferCategory(
 ): string {
   const t = list(type).map(schemaName);
   const value = normalized(`${title} ${description ?? ""}`);
+  if (t.includes("MusicEvent") || concertTerms(title)) return "concert";
   if (
     /\b(?:career fair|job fair|viec lam|tuyen dung|ngay hoi nghe nghiep)\b/.test(
       value,
@@ -387,7 +405,7 @@ function inferCategory(
   )
     return "education";
   if (/\b(?:esports|e sports|the thao dien tu)\b/.test(value)) return "esports";
-  if (t.includes("MusicEvent") || /\b(?:concert|hoa nhac)\b/.test(value))
+  if (concertTerms(value))
     return "concert";
   if (t.includes("SportsEvent")) return "sports";
   if (
@@ -418,10 +436,7 @@ function inferCategory(
 function vnLocation(city: string | null, country: string | null): boolean {
   return (
     /^(?:vn|viet nam|vietnam)$/.test(normalized(country ?? "")) ||
-    (!country &&
-      /^(?:ha noi|hanoi|ho chi minh(?: city)?|sai gon|saigon|da nang|quang ngai|hai phong|can tho|hue|nha trang)$/.test(
-        normalized(city ?? "").replace(/^thanh pho /, ""),
-      ))
+    (!country && !!vietnamCity(city ?? ""))
   );
 }
 function parseDate(
@@ -467,7 +482,7 @@ function parseDate(
   if (strict && !Number.isFinite(date)) return { timestamp: null, localDate: null, timezone: null };
   return {
     timestamp: Number.isFinite(date) ? new Date(date).toISOString() : null,
-    localDate: day,
+    localDate: vietnam && Number.isFinite(date) ? new Date(date + 7 * 3600_000).toISOString().slice(0,10) : day,
     timezone:
       vietnam && (!offset || offset === "+07:00")
         ? "Asia/Ho_Chi_Minh"
@@ -496,6 +511,23 @@ function numericPrice(value: unknown): number | null {
     return numericPrice(Number(value));
   return null;
 }
+/** A supplied invalid/conflicting status is not equivalent to absence. */
+function concertLifecycle(value: unknown) {
+  if (value === undefined) return { state: null, invalid: false };
+  const values = list(value).map(schemaName);
+  const unique = [...new Set(values)];
+  return unique.length === 1 && isConcertLifecycle(unique[0])
+    ? { state: unique[0], invalid: false }
+    : { state: null, invalid: true };
+}
+const validConcertAvailability = (raw: unknown): boolean => {
+  if (raw === undefined) return true;
+  const values = [...new Set(list(raw).map(schemaName))];
+  return values.length === 1 && [
+    "InStock", "LimitedAvailability", "SoldOut", "OutOfStock",
+    "Discontinued", "PreOrder", "BackOrder", "OnlineOnly", "InStoreOnly", "PreSale",
+  ].includes(values[0]);
+};
 function extractOfferStatus(
   offer: Record<string, unknown>,
   event: Record<string, unknown>,
@@ -504,9 +536,11 @@ function extractOfferStatus(
   vietnam: boolean,
   concertMode = false,
   concertEnd: string | null = null,
-): { status: TicketStatus; reason: string; signals: string[]; diagnostic?: "INVALID_OFFER_SALE_BOUNDARY" } {
-  const availability = list(offer.availability).map(schemaName).filter(Boolean);
-  const eventState = list(event.eventStatus).map(schemaName);
+): { status: TicketStatus; reason: string; signals: string[]; diagnostic?: "INVALID_OFFER_SALE_BOUNDARY" | "CONFLICTING_EVENT_LIFECYCLE" | "INVALID_CONCERT_AVAILABILITY" } {
+  const rawAvailability = list(offer.availability).map(schemaName).filter(Boolean);
+  const rawEventState = list(event.eventStatus).map(schemaName);
+  const availability = concertMode ? [...new Set(rawAvailability)] : rawAvailability;
+  const eventState = concertMode ? [...new Set(rawEventState)] : rawEventState;
   const window = concertMode ? concertSaleWindow(offer) : null;
   const start = window ? window.start : parseDate(offer.availabilityStarts, vietnam).timestamp;
   const end = window ? window.end : parseDate(offer.availabilityEnds, vietnam).timestamp;
@@ -522,6 +556,12 @@ function extractOfferStatus(
     ...(window?.invalidEnd ? ["availabilityEnds=invalid"] : []),
     ...(eventEnd ? [`endDate=${eventEnd}`] : []),
   ];
+  if (concertMode && concertLifecycle(event.eventStatus).invalid)
+    return { status: "UNKNOWN", reason: "Event lifecycle is invalid or contradictory.",
+      signals, diagnostic: "CONFLICTING_EVENT_LIFECYCLE" };
+  if (concertMode && !validConcertAvailability(offer.availability))
+    return { status: "UNKNOWN", reason: "Inventory signal is invalid or contradictory.",
+      signals, diagnostic: "INVALID_CONCERT_AVAILABILITY" };
   if (window && (window.invalidStart || window.invalidEnd))
     return {
       status: "UNKNOWN", reason: "Explicit sale boundary is invalid or ambiguous.",
@@ -730,6 +770,26 @@ export function extractEvents(
       "event_identity",
       `name=${title}; ${text(raw._labelEvidence, 120) ?? `startDate=${text(raw.startDate, 80)}`}${end.localDate ? `; endDate=${text(raw.endDate, 80)}` : ""}`,
     );
+    const lifecycle = concertMetadata && isConcert ? concertLifecycle(raw.eventStatus) : null;
+    if (lifecycle?.invalid) diagnostics?.add("CONFLICTING_EVENT_LIFECYCLE");
+    // Internal collision hint only, even for listing records. It is not
+    // direct evidence or a provider-approved immutable showing identifier.
+    const ids = concertMetadata && isConcert && authority && fresh ? list(raw.identifier) : [];
+    const candidate = ids.length === 1 ? ids[0] : null;
+    const occurrenceCandidate = isRecord(candidate) && list(candidate["@type"]).map(schemaName).includes("PropertyValue") &&
+      occurrencePropertyId(candidate.propertyID) && occurrenceValue(candidate.value)
+      ? "identifier.propertyID=" + candidate.propertyID + "; value=" + candidate.value : undefined;
+    if (concertMetadata && isConcert && authority && fresh && eventWideLabels && !offPage) {
+      if (lifecycle?.state)
+        add("event_lifecycle", "eventStatus=" + lifecycle.state,
+          "Explicit event lifecycle; not a ticket stock claim.");
+      // A publisher identifier is only a candidate. Lead must separately approve
+      // this exact property as a durable individual occurrence identifier.
+      if (occurrenceCandidate)
+        add("concert_occurrence_identifier",
+          occurrenceCandidate,
+          "Publisher-declared identifier; durability and individual showing scope require source-specific approval.");
+    }
     if (venue || city || country)
       add("location", [venue, city, country].filter(Boolean).join("; "));
     if (organizer) add("organizer", organizer);
@@ -1030,7 +1090,8 @@ export function extractEvents(
         const name = text(rawName, 120);
         if (!name || !normalized(name) || /^(?:https?:|@|tba\b|tbd\b|unknown\b|chua cong bo\b|dang cap nhat\b)/i.test(name) ||
             /^(?:tba|tbd|unknown|chua cong bo|dang cap nhat)$/.test(normalized(name))) continue;
-        const identity = concertArtistIdentity(name);
+        const identity = concertArtistFollowKey(rawName) && concertArtistFollowKey(name);
+        if (!identity) continue;
         if (!artists.has(identity)) {
           if (artists.size >= 12) { diagnostics?.add("CONCERT_PERFORMER_LIMIT"); break; }
           artists.set(identity, name);
@@ -1051,9 +1112,10 @@ export function extractEvents(
       });
       const starts = windows.map(window => !window || window.invalidStart || window.invalidEnd || window.conflicting ? null : window.start);
       const conflictingStarts = new Set(starts.filter(at => at !== null)).size > 1;
-      const saleWindowAmbiguous = conflictingStarts || windows.some(window =>
+      const lifecycleSuppressesSale = lifecycle?.invalid || (lifecycle?.state != null && lifecycle.state !== "EventScheduled");
+      const saleWindowAmbiguous = Boolean(lifecycleSuppressesSale) || conflictingStarts || windows.some(window =>
         window && (window.invalidStart || window.invalidEnd || window.conflicting));
-      const onSaleAt = rawOffers.length > 0 && rawOffers.length <= 12 &&
+      const onSaleAt = !lifecycleSuppressesSale && rawOffers.length > 0 && rawOffers.length <= 12 &&
         starts[0] && starts.every(at => at === starts[0]) ? starts[0] : null;
       if (conflictingStarts) diagnostics?.add("CONFLICTING_ON_SALE_AT");
       if (onSaleAt)
@@ -1064,6 +1126,7 @@ export function extractEvents(
         onSaleAt,
         detailDeclared: offPage,
         saleWindowAmbiguous,
+        ...(occurrenceCandidate ? { occurrenceCandidate } : {}),
       };
     }
     output.push({
@@ -1083,7 +1146,11 @@ export function extractEvents(
         city,
         country,
         officialUrl,
-        offers: [...merged.values()],
+        offers: [...merged.values()].map(o => lifecycle && (lifecycle.invalid ||
+          (lifecycle.state !== null && lifecycle.state !== "EventScheduled")) &&
+          o.status !== "UNKNOWN" && !(lifecycle.state === "EventCancelled" && o.status === "CLOSED_OR_ENDED")
+          ? { ...o, status: "UNKNOWN" as const, explanation: "Event lifecycle requires a new verified offer observation." }
+          : o),
         accessibility: {
           status: accessDetails ? "verified" : "unknown",
           details: accessDetails,

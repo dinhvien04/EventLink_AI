@@ -1,0 +1,25 @@
+# Tech Lead 2 — PR #27 P1 follow-up (2026-12-28)
+
+**HOLD. Review-only integration branch. No main merge, production deployment, production DB change, enablement, new provider, or sender.** Parent #27 050f7c51fbc111a47d9eec5d104a582da74a96c1; main 07b4d1bafcac9095159b938a4c5f89fc10fc4ec0. Reviewed #24 a57fb827ea4cb788beed2f6f1b46b85acbf11326, #25 9d520c1a0ed628503833be05c2ffe76dadeed278, #26 166b76af6c4c80698fa9e701b7c9f7f15514808b; all ancestors of #27. Keep dependency PRs unmerged.
+
+## Changes
+- Anonymous inbox reports configured smart capability, not health. Default-off UI hides unavailable settings; POST start and non-read PATCH reject before session/quota/cookie; legacy read/erasure retained. Desktop/mobile regressions.
+- 0006 internal candidate queue: snapshot CAS and exact candidate insert in a single serializable batch. Fenced claims; 2-minute lease; max 8 attempts; exponential backoff capped 1h; max four claims per drain (8s claim-loop budget, DB calls may take longer). Existing authenticated concert cron drains even when idle; no new schedule. 24h max age; sale-upcoming and new artist notices expire at their event/sale time if earlier. Exact current source URL/property approval and enabled registry required. Neon per-page lease lock and owner/consent/watch/artist/expiry checks; canonical unique owner/candidate inbox dedupe. Dead letters remain inspectable, no automatic external delivery. Dispatch failure does not invalidate already committed continuity.
+- Full role bootstrap now 0001–0006; alternative incremental queue grant for an existing reviewed role. No runtime delete/modify candidate payload or expiry. Do not apply full bootstrap to an existing role.
+
+## Actual evidence before push
+- Node all globs 184 total: 175 passed, 0 failed, 9 guarded live skips. Focused API + retry 9/9. Lint/typecheck/production build exit 0. npm audit (all and prod-only): 0 reported vulnerabilities. Local production build smoke: home/concerts 200, anonymous notifications 200 smartAvailable=false no cookie, disabled start 503 no cookie, both crons 503.
+- Isolated Neon project odd-surf-27396771, non-default branch br-rough-dew-bs6c7kep, fresh DB lead2_sprint4_p1_verify: 0001–0005 (24,8,9,10,1 statements; 20 application tables), 0006 (3 statements; 21 application tables). Actual separate authenticated pooled login eventlink_runtime_p1_verify (session_user=current_user; no elevated privileges), 18 readable/3 denied tables, 12 actual denied SQL probes. Baseline 2/2 and after 0006 real runtime suite 3/3 passed (74.16s), including collector→inbox/API, interruption after atomic handoff, lost lease and lost acknowledgement, consent revocation/expiry/erasure/late opt-in, parallel idle retry exactly one inbox item. Keep isolated branch for evidence; no production credentials in docs.
+- Local Playwright discovered 36; first launch failed because actual Chromium binary missing, 35 not run. Exact-head GitHub Actions browser gate remains required. No claim browser passed locally.
+- Agent B: Ticketbox MCP, VNSO, HBSO rights/individual showing identity/accuracy not confirmed; no authorized live smoke or enablement. Assignment PR #26 comment 8149268188; #12 comment 8149289969. Targeted identity/detector 15/15 passed.
+
+## Next reviewer
+1. Read exact #27 head CI; ensure all 36 browser cases actually run, validate no default-off regression, inspect logs; if red, fix on #27 only, re-run full gates. Record exact head SHA and run link in PR.
+2. Review remaining upstream catalog/meta→snapshot boundary: crash before snapshot+queue commit may miss an intermediate observation or first-seen notice; guarantee begins at snapshot+queue commit, not exactly-once acquisition. Review durable observation staging/transaction coupling before activation. Verify retry cadence/throughput within TTL and serverless budget; dead-letter monitoring/admin recovery/retention policy needed. No real source approval, no production DB/role/cron changes. RLS not implemented; application owner isolation and least privilege.
+3. Source rights gate: B must get explicit recurring collection/history/republication authorization, stable exact individual show identity, numeric cadence/quota & verified evidence. No unverified scraping or actual inventory claims. Keep #12 open.
+4. Review rollback: leave flags off; revert app to prior SHA only with Principal approval. Additive schema remains, no destructive rollback or grant widening. Verify exact preview using passive GET only, no production writes. Principal decides release.
+
+Latest CI/preview evidence belongs in PR #27 discussion (avoid committing evidence-only changes that invalidate the tested SHA).
+
+## Continuation
+Tech Lead 2 subsequently verified the handoff CI and coupled catalog, evidence, offers, metadata/history, snapshot and durable candidate inserts in one transaction. See [P2 handoff](LEAD2_SPRINT4_P2_HANDOFF_2026-12-28.md), [scoped security review](LEAD2_SPRINT4_P2_SECURITY_2026-12-28.md), and PR #27 for the new exact-head evidence. Release HOLD remains.

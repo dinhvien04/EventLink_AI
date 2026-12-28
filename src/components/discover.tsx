@@ -395,11 +395,11 @@ export function Discover() {
           {pending ? (
             <Busy label={t("Đang tìm sự kiện…", "Finding events…")} />
           ) : error ? (
-            <ErrorNotice error={error} onRetry={() => void search()} />
+            <ErrorNotice context="search" error={error} onRetry={() => void search()} />
           ) : result ? (
             <>
               <Warnings warnings={result.warnings} />
-              {result.freshness.stale && (
+              {result.events.length > 0 && result.freshness.stale && (
                 <div className="notice caution" role="status">
                   {t(
                     "Dữ liệu có thể đã cũ. Xác minh lại trước khi đi.",
@@ -421,12 +421,12 @@ export function Discover() {
               ) : (
                 <Empty
                   title={t(
-                    "Không tìm thấy sự kiện phù hợp",
-                    "No matching events",
+                    "Chưa tìm được sự kiện có đủ thông tin xác minh",
+                    "No verifiable events found",
                   )}
                   description={t(
-                    "Thử đổi thành phố, ngày hoặc danh mục.",
-                    "Try another city, date or category.",
+                    "Thử tên nghệ sĩ, thành phố hoặc khoảng ngày khác. Không có kết quả xác minh không đồng nghĩa với không có sự kiện.",
+                    "Try another artist, city or date range. Lack of verified results does not mean no events exist.",
                   )}
                 />
               )}

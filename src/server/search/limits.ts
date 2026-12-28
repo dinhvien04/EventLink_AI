@@ -16,8 +16,8 @@ export function configuredLimits(
 ): Limits {
   return {
     requestsPerMinute: integer(env.EVENTLINK_REQUESTS_PER_MINUTE, 20, 120),
-    callsPerDay: integer(env.EVENTLINK_PROVIDER_CALLS_PER_DAY, 20, 100),
-    callsPerMonth: integer(env.EVENTLINK_PROVIDER_CALLS_PER_MONTH, 200, 1000),
+    callsPerDay: integer(env.EVENTLINK_PROVIDER_CALLS_PER_DAY, 120, 120),
+    callsPerMonth: integer(env.EVENTLINK_PROVIDER_CALLS_PER_MONTH, 3000, 3000),
     perRequestSearchCalls: 3,
     perRequestReads: 12,
     requestTimeoutMs: 25_000,

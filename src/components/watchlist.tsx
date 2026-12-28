@@ -8,6 +8,7 @@ import {
   type WatchRecord,
 } from "@/contracts/eventlink";
 import { apiRequest, workspaceIsActive } from "@/lib/api";
+import { inboxChangedEvent, inboxReadEvent, readReceipt } from "@/lib/notifications";
 import {
   applyNotificationRead,
   isNotificationReadFor,
@@ -121,7 +122,12 @@ export function Watchlist() {
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
-    return () => controller.abort();
+    const syncRead = (event: Event) => {
+      const receipt = readReceipt(event);
+      if (receipt && workspaceIsActive()) setNotifications(old => applyNotificationRead(old, {notification:receipt}));
+    };
+    window.addEventListener(inboxReadEvent,syncRead);
+    return () => { controller.abort(); window.removeEventListener(inboxReadEvent,syncRead); };
   }, []);
   async function refresh() {
     if (busy || changeLock.current) return;
@@ -156,6 +162,7 @@ export function Watchlist() {
       if (data.deleted && data.id === id) {
         setRecords((old) => old.filter((item) => item.id !== id));
         setNotifications((old) => old?.filter((n) => n.watchId !== id));
+        window.dispatchEvent(new Event(inboxChangedEvent));
       } else throw new Error("Deletion not confirmed");
     } catch (e) {
       setMutationError(e);
@@ -174,6 +181,7 @@ export function Watchlist() {
         { method: "PATCH", body: JSON.stringify({ id: notification.id }) },
       );
       setNotifications((old) => applyNotificationRead(old, response));
+      window.dispatchEvent(new CustomEvent(inboxReadEvent,{detail:response.notification}));
     } catch (error) {
       setReadError({ id: notification.id, error });
     } finally {

@@ -286,10 +286,13 @@ No direct provider fallback after a gateway quota/DB failure. Read-only manual
 planner and impact calculation can work with `db: null` (evidence/catalog
 unknown), but retrieval and persistent functions fail closed.
 
-Shared retrieval reservations: worst-case B per-request provider attempts
-(default 3) charged atomically before search/find-official. Shared caps:
-min(B configured provider daily limit,20) / min(monthly limit,200) **across
-all providers**, not each provider; current month retained during maintenance.
+Shared retrieval reservations: for Tavily/Exa, each uncached attempt is
+charged atomically before the network call against shared daily/monthly and
+provider monthly counters. Shared caps: min(configured daily limit,120) /
+min(configured monthly limit,3000); Tavily 1000, Exa 2000 per UTC month. Exa
+requires primary exhaustion or durable explicit provider credit refusal;
+transient failures never authorize fallback. Legacy Serper-only mode charges
+worst-case attempts. Current-month counters and refusal markers survive cleanup.
 Source operation ceiling 80/day (compare charges each reference; B separately
 bounds reads within each operation). Cron uses the same gateway without
 search calls. Reservations are conservative and not refunded; provider
@@ -346,3 +349,13 @@ They test the real Postgres service with synthetic provider/page boundaries;
 they do not demonstrate Workers AI inference, live events or production cron
 registration. No migration is required for quota/job changes: existing
 workspace_quota table is reused.
+
+### Sprint 4 smart notification storage (review only)
+PR #25 depends on PR #24. Neon migration order adds
+`migrations/neon/0003_notification_infra.sql` and `0004_smart_notifications.sql`;
+use a verified isolated branch and direct URL. The smart port stays in legacy
+mode unless explicitly enabled with server-only
+`EVENTLINK_SMART_NOTIFICATIONS_ENABLED=1`. Do not enable it until migration,
+runtime-role grants (#18 and `ops/neon/smart_notification_runtime_grants.sql`),
+source provenance and post-commit processing are reviewed. No email/push
+delivery is enabled. See `docs/SPRINT4_NOTIFICATION_DATA_CONTRACT.md`.

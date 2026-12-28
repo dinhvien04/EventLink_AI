@@ -31,12 +31,16 @@ export interface ConcertCollectionOptions {
   /** Trusted server-side dependencies only; never accept via request/model JSON. */
   reader?: PageReader;
   trust?: TrustPolicy;
+  /** Exact root/detail URLs separately approved for recurring collection. */
+  allowedUrls?: readonly string[];
 }
 export interface ConcertObservation {
   event: Event;
   artistNames: string[];
   onSaleAt: string | null;
   observedAt: string;
+  /** Server-derived exact observation scope; absent means notification-ineligible. */
+  provenance?: { sourceUrl: string; direct: boolean };
 }
 export interface ConcertBatchResult {
   sourceId: string;
@@ -142,11 +146,13 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
   );
   const primary = sorted[0], base = primary.data.event;
   const others = sorted.slice(1);
+  const direct = !primary.listingOnly && candidates.length === 1;
   const saleWindowAmbiguous = sorted.some(c => c.data.concertDetails?.saleWindowAmbiguous);
   const evidence = new Map<string, Evidence>();
   // An explicit invalid/conflicting window is not a mere absence of metadata.
   // Do not resurrect a common release claim from a different duplicate page.
   const retain = (e: Evidence) => {
+    if (!direct && ["concert_occurrence_identifier", "event_lifecycle"].includes(e.claim)) return;
     if (!(saleWindowAmbiguous && e.claim === "ticket_sale_start")) evidence.set(e.id, e);
   };
   for (const e of base.evidence) retain(e);
@@ -215,6 +221,11 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
     artistNames,
     onSaleAt,
     observedAt: primary.observedAt,
+    provenance: {
+      sourceUrl: primary.data.sourceUrl,
+      // A merged or inline observation is not an exact single direct snapshot.
+      direct,
+    },
   };
 }
 
@@ -247,6 +258,10 @@ export async function collectConcertBatch(
   }
   if ((source.kind !== "event" && source.kind !== "listing") || !reviewedUrl(source.url, trust)) {
     markIncomplete("SOURCE_CONFIG_UNREVIEWED");
+    return result;
+  }
+  if (options.allowedUrls && !options.allowedUrls.includes(source.url)) {
+    markIncomplete("SOURCE_COLLECTION_PERMISSION_MISSING");
     return result;
   }
   // A reviewed registry entry alone cannot authorize the opt-in API. No
@@ -295,6 +310,10 @@ export async function collectConcertBatch(
     }
     if (!reviewedUrl(url, trust) || new URL(url).origin !== origin) {
       markIncomplete(phase + "_UNREVIEWED_URL");
+      return null;
+    }
+    if (options.allowedUrls && !options.allowedUrls.includes(url)) {
+      markIncomplete(phase + "_COLLECTION_PERMISSION_MISSING");
       return null;
     }
     result.cost.pagesAttempted++;
@@ -414,6 +433,11 @@ export async function collectConcertBatch(
     for (const group of candidates.values()) {
       const current = group.filter(c => fresh(c.observedAt, now()));
       if (current.length !== group.length) markIncomplete("BATCH_STALE_OBSERVATION");
+      // Legacy catalog IDs intentionally stay unchanged. If a publisher
+      // explicitly distinguishes showings that collide on that ID, quarantine
+      // the group instead of overwriting/combining unrelated ticket history.
+      const identities = new Set(current.map(c => c.data.concertDetails?.occurrenceCandidate).filter(Boolean));
+      if (identities.size > 1) { markIncomplete("CONFLICTING_CONCERT_OCCURRENCE_ID"); continue; }
       if (current.length) result.items.push(mergeObservations(current, markIncomplete));
     }
     if (!result.items.length) markIncomplete("NO_CONCERT_DATA");

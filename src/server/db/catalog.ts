@@ -67,7 +67,7 @@ function parseOffer(input:unknown,evidence:Map<string,EvidenceRecord>,now:string
  * B supplies normalized, source-verified events. This is not a source verifier.
  * Older observations cannot overwrite newer ones. D1 batches are transactional.
  */
-export async function persistCatalogEvent(db:WorkspaceDb,input:unknown,now=nowIso()):Promise<void>{
+export function catalogEventStatements(input:unknown,now=nowIso()):Statement[]{
  const x=obj(input,"event"),eventId=id(x.id,"event id");
  const evidence=array(x.evidence??[],"event evidence",40).map(evidenceInput);
  const evidenceMap=new Map(evidence.map(e=>[e.id,e]));
@@ -81,7 +81,6 @@ export async function persistCatalogEvent(db:WorkspaceDb,input:unknown,now=nowIs
  const accessEvidence=array(supplied.evidenceIds??[],"accessibility evidenceIds",12).map(v=>id(v));
  const accessVerified=supplied.status==="verified"&&details!==null&&accessEvidence.some(key=>{const e=evidenceMap.get(key);return e&&authoritative(e.sourceType)&&e.claim==="accessibility"&&fresh(e.retrievedAt,now);});
  const accessibility:AccessibilityInfo=accessVerified?{status:"verified",details,evidenceIds:accessEvidence.filter(key=>evidenceMap.has(key))}:{status:"unknown",details:null,evidenceIds:[]};
- if(!await reserveQuota(db,"catalog-ingest",200,now))throw new WorkspaceError("QUOTA_EXCEEDED","Catalog persistence daily budget exhausted.",429);
  const observedAt=evidence.map(e=>e.retrievedAt).filter(t=>t<=now).sort().at(-1)??now;
  const stmts:Statement[]=[sql(`INSERT INTO workspace_events(id,title,category,organizer,starts_at,ends_at,timezone,venue,city,country,official_url,accessibility_json,updated_at)
  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,category=excluded.category,
@@ -109,6 +108,16 @@ export async function persistCatalogEvent(db:WorkspaceDb,input:unknown,now=nowIs
  price_min=excluded.price_min,price_max=excluded.price_max,currency=excluded.currency,status=excluded.status,
  booking_url=excluded.booking_url,checked_at=excluded.checked_at,evidence_ids_json=excluded.evidence_ids_json
  WHERE workspace_offers.checked_at IS NULL OR excluded.checked_at>=workspace_offers.checked_at`);
+ return stmts;
+}
+/** Charge once before the caller submits the atomic catalog batch. A failed
+ * or ambiguous commit does not refund the existing abuse-control quota. */
+export async function reserveCatalogIngest(db:WorkspaceDb,now:string):Promise<void>{
+ if(!await reserveQuota(db,"catalog-ingest",200,now))throw new WorkspaceError("QUOTA_EXCEEDED","Catalog persistence daily budget exhausted.",429);
+}
+export async function persistCatalogEvent(db:WorkspaceDb,input:unknown,now=nowIso()):Promise<void>{
+ const stmts=catalogEventStatements(input,now);
+ await reserveCatalogIngest(db,now);
  await db.batch(stmts);
 }
 /** B/lead's trusted discovery boundary. Bounded and deduplicated; returns the

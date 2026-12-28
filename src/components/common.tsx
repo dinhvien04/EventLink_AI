@@ -94,7 +94,7 @@ export function ErrorNotice({
 }: {
   error: unknown;
   onRetry?: () => void;
-  context?: "event" | "assistant";
+  context?: "event" | "assistant" | "search";
 }) {
   const { t } = useI18n();
   const code =
@@ -109,6 +109,9 @@ export function ErrorNotice({
       "Dịch vụ đã đạt giới hạn. Vui lòng thử lại sau.",
       "The service has reached its limit. Please retry later.",
     );
+  else if (context === "search" && (status === 503 || code === "SERVICE_UNAVAILABLE"))
+    detail = t("Dịch vụ tìm kiếm đang gián đoạn. Chưa thể xác minh sự kiện; vui lòng thử lại sau.",
+      "Search is temporarily unavailable. Events could not be verified; please try again later.");
   else if (code === "WORKSPACE_INTERRUPTED")
     detail = t(
       "Yêu cầu đã dừng để xử lý xóa không gian làm việc. Thử lại nếu việc xóa chưa hoàn tất.",
@@ -181,6 +184,14 @@ export function ErrorNotice({
 export function Warnings({ warnings }: { warnings: string[] }) {
   const { t } = useI18n();
   const translations: Record<string, string> = {
+    NO_VERIFIABLE_EVENT_FOUND: t("Chưa có sự kiện nào đủ bằng chứng để hiển thị. Điều này không có nghĩa là không có sự kiện.", "No event had enough evidence to display. This does not mean there are no events."),
+    SEARCH_NO_RESULTS: t("Nguồn tìm kiếm chưa trả về kết quả phù hợp.", "Search returned no matching leads."),
+    OFFICIAL_SOURCE_UNVERIFIED: t("Nguồn tổ chức chưa được xác nhận; hãy kiểm tra trước khi mua vé.", "Organizer source is not confirmed; check before buying tickets."),
+    EVENT_TIME_UNVERIFIED: t("Giờ diễn ra chưa được xác minh.", "Event time is not verified."),
+    STALE_SOURCE: t("Thông tin nguồn có thể đã cũ.", "Source information may be stale."),
+    ACCESSIBILITY_NOT_VERIFIED: t("Thông tin hỗ trợ tiếp cận chưa được xác minh.", "Accessibility information is not verified."),
+    CONCERT_IDENTITY_CONFLICT: t("Một số nguồn có thông tin sự kiện mâu thuẫn nên chưa được hiển thị.", "Conflicting event identities were withheld."),
+    CONFLICTING_SOURCE: t("Các nguồn có thông tin vé mâu thuẫn; hãy kiểm tra lại.", "Ticket sources conflict; please recheck."),
     CATALOG_PERSISTENCE_INCOMPLETE: t(
       "Một số sự kiện chưa được xác nhận lưu vào danh mục máy chủ. Hãy mở chi tiết để kiểm tra trước khi theo dõi.",
       "Some events are not confirmed in the server catalog. Open their details to check before creating a watch.",
@@ -198,12 +209,19 @@ export function Warnings({ warnings }: { warnings: string[] }) {
       "Some services are rate limited.",
     ),
   };
-  return warnings.length > 0 ? (
+  const safeWarnings = [...new Set(warnings.map(w => Object.hasOwn(translations,w) ? translations[w] :
+    /(?:_QUOTA|_RATE_LIMIT)$/.test(w) ? t("Một nguồn tìm kiếm đã đạt giới hạn lượt gọi.", "A search source has reached its usage limit.") :
+    /(?:_UNAVAILABLE|_AUTHENTICATION|_ACCESS_DENIED|_INVALID_REQUEST|_INVALID_RESPONSE)$/.test(w) ?
+      t("Một nguồn dữ liệu tạm thời không truy cập được.", "A data source is temporarily unavailable.") :
+    /(?:_TIMEOUT|REQUEST_TIMEOUT)$/.test(w) ? t("Một phần dữ liệu chưa trả về đúng hạn.", "Some data did not arrive in time.") :
+      t("Một phần thông tin chưa được xác minh đầy đủ.", "Some information could not be fully verified.")
+  ))];
+  return safeWarnings.length > 0 ? (
     <div className="notice caution" role="status">
       <AlertCircle size={19} aria-hidden="true" />
       <ul>
-        {warnings.map((w, i) => (
-          <li key={i}>{translations[w] ?? w}</li>
+        {safeWarnings.map((w) => (
+          <li key={w}>{w}</li>
         ))}
       </ul>
     </div>

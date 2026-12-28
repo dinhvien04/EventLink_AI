@@ -6,14 +6,15 @@ import { RetrievalError } from "../search/types.ts";
 import { authoritative,fresh,getCatalogEvent,persistCatalogEvent } from "./catalog.ts";
 import { WorkspaceError,type WorkspaceDb } from "./client.ts";
 import { reserveQuota } from "./session.ts";
+import { createSequentialSearchQuota, SEARCH_MONTHLY_CAP, SEARCH_DAILY_CAP } from "./search-quota.ts";
 import { nowIso } from "./validation.ts";
 
 export interface PersistedDiscovery { persistedEventIds:string[]; warnings:string[] }
 type SourceResult={events:Event[];evidence:SearchEventsResponse["evidence"];warnings:string[]};
-type GatewayService=Pick<EventService,"searchEvents"|"findOfficialSource"|"verifyTicketAvailability"|"compareTickets"|"readWebpage"|"gate">;
+type GatewayService=Pick<EventService,"searchEvents"|"findOfficialSource"|"verifyTicketAvailability"|"compareTickets"|"readWebpage"|"gate"|"usesCreditPriority">;
 const denyQuota=()=>new WorkspaceError("QUOTA_EXCEEDED","Shared retrieval budget exhausted.",429);
 /** Durable, conservative provider reservations. A search can consume up to
- * B's configured per-request search calls, including fallback. Charge that
+ * B's configured per-request search calls, including fallback. Legacy providers charge that
  * entire allowance before any call; no refunds on ambiguous failures.
  * All providers share the lower of the application's and B's limits.
  * B/Lead MUST use this boundary on every retrieval entrypoint for this cap
@@ -21,8 +22,8 @@ const denyQuota=()=>new WorkspaceError("QUOTA_EXCEEDED","Shared retrieval budget
  */
 async function reserveDiscovery(db:WorkspaceDb,service:GatewayService,now:string){
  const {callsPerDay,callsPerMonth,perRequestSearchCalls}=service.gate.limits;
- if(!await reserveQuota(db,"retrieval:provider-day",Math.min(20,callsPerDay),now,perRequestSearchCalls))throw denyQuota();
- if(!await reserveQuota(db,"retrieval:provider-month",Math.min(200,callsPerMonth),now.slice(0,7)+"-01",perRequestSearchCalls))throw denyQuota();
+ if(!await reserveQuota(db,"retrieval:provider-day",Math.min(SEARCH_DAILY_CAP,callsPerDay),now,perRequestSearchCalls))throw denyQuota();
+ if(!await reserveQuota(db,"retrieval:provider-month",Math.min(SEARCH_MONTHLY_CAP,callsPerMonth),now.slice(0,7)+"-01",perRequestSearchCalls))throw denyQuota();
 }
 async function reserveRead(db:WorkspaceDb,now:string,units=1){
  if(!await reserveQuota(db,"retrieval:source-operations",80,now,units))throw denyQuota();
@@ -70,16 +71,17 @@ function conservativeVerification(result:VerifyTicketResponse,relatedUrls:string
  * No provider call proceeds if shared quota storage is unavailable.
  */
 export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayService=eventService,clock=nowIso){
+ const priority=service.usesCreditPriority?createSequentialSearchQuota(db,service.gate.limits,clock):undefined;
  return {
   async searchEvents(input:unknown):Promise<SearchEventsResponse & PersistedDiscovery>{
    const args:SearchEventsRequest=parseSearch(input);
-   const start=clock();await reserveDiscovery(db,service,start);await reserveRead(db,start);
-   return storeResult(db,await service.searchEvents(args),clock());
+   const start=clock();if(!priority)await reserveDiscovery(db,service,start);await reserveRead(db,start);
+   return storeResult(db,await service.searchEvents(args,priority),clock());
   },
   async findOfficialSource(input:unknown){
    const args=parseOfficial(input);const start=clock();
-   await reserveDiscovery(db,service,start);await reserveRead(db,start);
-   return storeResult(db,await service.findOfficialSource(args),clock());
+   if(!priority)await reserveDiscovery(db,service,start);await reserveRead(db,start);
+   return storeResult(db,await service.findOfficialSource(args,priority),clock());
   },
   async verifyTicketAvailability(input:unknown):Promise<VerifyTicketResponse>{
    const p=await prepareVerification(db,parseVerify(input),clock());

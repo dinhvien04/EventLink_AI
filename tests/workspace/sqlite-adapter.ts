@@ -1,11 +1,13 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { WorkspaceDb, Statement, QueryResult } from "../../src/server/db/client.ts";
 /** Tests only: runs the actual migration using SQLite. No production in-memory fallback. */
 export class SqliteWorkspace implements WorkspaceDb {
  readonly sqlite=new DatabaseSync(":memory:",{enableForeignKeyConstraints:true});
  constructor(){
-  for (const migration of ["0001_workspace.sql","0002_concerts.sql"]) this.sqlite.exec(readFileSync(new URL("../../migrations/"+migration,import.meta.url),"utf8"));
+  for (const migration of ["0001_workspace.sql","0002_concerts.sql"]) this.sqlite.exec(readFileSync(resolve(process.cwd(),"migrations",migration),"utf8"));
+  this.sqlite.exec(readFileSync(resolve(process.cwd(),"tests/workspace/fixtures/smart-sqlite.sql"),"utf8"));
  }
  private run<T>(s:Statement):QueryResult<T>{
   const result=this.sqlite.prepare(s.sql).all(...(s.params??[])) as T[];

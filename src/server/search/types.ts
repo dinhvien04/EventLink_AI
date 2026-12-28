@@ -4,6 +4,7 @@ export interface SearchQuery {
   query: string;
   locale: "vi" | "en";
   limit: number;
+  country?: "VN";
 }
 export interface SearchHit {
   url: string;
@@ -22,6 +23,9 @@ export class RetrievalError extends Error {
     | "RATE_LIMIT"
     | "QUOTA"
     | "UNAVAILABLE"
+    | "AUTHENTICATION"
+    | "ACCESS_DENIED"
+    | "INVALID_REQUEST"
     | "INVALID_RESPONSE"
     | "TIMEOUT"
     | "UNSAFE_URL"

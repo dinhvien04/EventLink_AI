@@ -250,3 +250,35 @@ test("stop fallback at sufficient results; quota and TTL / LRU bounded", async (
   now = 10;
   assert.equal(cache.get("a"), undefined);
 });
+
+test('Tavily 432 is documented credit/key/workspace quota refusal, unlike a 429 transient limit',async()=>{
+ const adapter=tavilyAdapter('FIXTURE_ONLY',async()=>new Response('{"detail":"synthetic credit limit"}',{status:432}));
+ await assert.rejects(adapter.search(query,signal),{message:'QUOTA'});
+ assert.deepEqual(configuredProviders({SERPER_API_KEY:'FIXTURE',TAVILY_API_KEY:'FIXTURE',EXA_API_KEY:'FIXTURE'}).map(p=>p.name),['tavily','exa']);
+ assert.deepEqual(configuredProviders({TAVILY_API_KEY:' ',EXA_API_KEY:''}),[]);
+});
+
+test("official provider HTTP classifications and Vietnam localization do not leak error bodies or spend on disabled keys", async () => {
+ const cases = [
+  [tavilyAdapter, 401, "sensitive key", "AUTHENTICATION"],
+  [tavilyAdapter, 432, "Workspace disabled; credit limit", "ACCESS_DENIED"],
+  [tavilyAdapter, 432, "credit limit reached", "QUOTA"],
+  [exaAdapter, 402, '{"tag":"X402_PAYMENT_REQUIRED","message":"sensitive"}', "AUTHENTICATION"],
+  [exaAdapter, 402, '{"tag":"INSUFFICIENT_CREDITS"}', "QUOTA"],
+  [exaAdapter, 400, "invalid search parameter", "INVALID_REQUEST"],
+  [exaAdapter, 403, "denied", "ACCESS_DENIED"],
+  [exaAdapter, 503, "overloaded", "UNAVAILABLE"],
+ ] as const;
+ for (const [adapter,status,body,code] of cases) {
+  const p=adapter("FIXTURE_ONLY",async()=>new Response(body,{status}));
+  await assert.rejects(p.search(query,signal), {message:code});
+ }
+ for (const [adapter,expected,value] of [[tavilyAdapter,"country","vietnam"],[exaAdapter,"userLocation","VN"]] as const) {
+  const p=adapter("FIXTURE_ONLY",async(_url,init)=>{
+   assert.equal(JSON.parse(String(init.body))[expected],value);
+   return Response.json({results:[]});
+  });
+  assert.deepEqual(await p.search({...query,country:"VN"},signal),[]);
+ }
+ assert.deepEqual(configuredProviders({SERPER_API_KEY:"FIXTURE_ONLY"}),[]);
+});

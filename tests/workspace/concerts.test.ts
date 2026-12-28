@@ -166,3 +166,52 @@ test("public sale projection uses the matching latest metadata snapshot, not old
  assert.equal(invalid.onSaleAt,null);
  assert.equal(invalid.event.evidence.some(e=>e.claim==="ticket_sale_start"),false);
 });
+
+test('authenticated cron refuses a trusted enabled source without a separate current collection permission', async t=>{
+ const db=new SqliteWorkspace();t.after(()=>db.close());
+ const original=process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;
+ process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS='organizer.fixture.example.org';
+ t.after(()=>{if(original===undefined)delete process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;else process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS=original;});
+ await db.query(sql('INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,?,1,?)','source',url,'event','2020-01-01T00:00:00.000Z'));
+ let calls=0;
+ const secret='x'.repeat(40);
+ const handler=createConcertCronHandler(async()=>{calls++;return {sourceId:'source',items:[],warnings:[],complete:true};},
+  {db:()=>db,env:()=>({CONCERT_CRON_ENABLED:'1',CRON_SECRET:secret})});
+ const response=await handler(new Request('https://fixture.example.org/api/concerts/cron',{headers:{authorization:'Bearer '+secret}}));
+ assert.equal(response.status,200);
+ const body=await response.json();
+ assert.equal(calls,0);
+ assert.equal(body.data.status,'failed');
+ assert.ok(body.data.warnings.includes('SOURCE_COLLECTION_PERMISSION_MISSING'));
+});
+
+test('collection permission is exact, expires, rejects ambiguous or partial attestations and allows a valid cron collection',async t=>{
+ const {collectionPermissionFor}=await import('../../src/server/concerts/collection-permission.ts');
+ const source={id:'source',url,kind:'event' as const};
+ const attestation={sourceId:source.id,sourceUrl:url,kind:'event',detailUrls:[],permissionRef:'synthetic-permission-001',expiresAt:'2030-01-01T00:00:00.000Z',scope:'scheduled_read_store_display_notify'};
+ const resolve=(v:unknown,at=T0)=>collectionPermissionFor(source,at,JSON.stringify(v));
+ assert.ok(resolve([attestation]));
+ for(const invalid of [[],[attestation,attestation],[{...attestation,scope:'interactive_read_only'}],[{...attestation,permissionRef:''}],
+  [{...attestation,sourceUrl:url+'/other'}],[{...attestation,sourceId:'different'}],[{...attestation,kind:'listing'}],
+  [{...attestation,detailUrls:[url+'/other']}],[{...attestation,expiresAt:T0}],[{...attestation,expiresAt:'2030-01-01'}],
+  [attestation,{...attestation,sourceId:'other',expiresAt:'invalid'}]]) assert.equal(resolve(invalid),null);
+ assert.equal(resolve([attestation],attestation.expiresAt),null);
+ const manifest=JSON.stringify([attestation]);
+ const db=new SqliteWorkspace();t.after(()=>db.close());
+ const old=process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;
+ process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS='organizer.fixture.example.org';
+ t.after(()=>{if(old===undefined)delete process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;else process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS=old;});
+ await db.query(sql('INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,?,1,?)',source.id,url,source.kind,'2020-01-01T00:00:00.000Z'));
+ const {collectConcertBatch}=await import('../../src/server/concerts/collector.ts');
+ const {fixturePage,fixtureEvent}=await import('../events/fixtures.ts');
+ let reads=0;
+ const secret='x'.repeat(40);
+ // Synthetic fixture at the real cron clock; no provider HTTP.
+ const handler=createConcertCronHandler((s,o)=>collectConcertBatch(s,{...o,reader:async(u,budget)=>{
+  assert.deepEqual(o.allowedUrls,[url]);assert.equal(u,url);reads++;budget.useRead();
+  return fixturePage(fixtureEvent({'@type':'MusicEvent',name:'SYNTHETIC authorized concert'}),u,o.now);
+ }}),{db:()=>db,env:()=>({CONCERT_CRON_ENABLED:'1',CRON_SECRET:secret,EVENTLINK_CONCERT_COLLECTION_PERMISSIONS:manifest})});
+ const response=await handler(new Request('https://fixture.example.org/api/concerts/cron',{headers:{authorization:'Bearer '+secret}}));
+ const body=await response.json();
+ assert.equal(response.status,200);assert.equal(reads,1);assert.equal(body.data.saved,1);
+});
