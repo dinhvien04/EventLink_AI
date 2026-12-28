@@ -14,6 +14,7 @@ import {
 } from "../search/types.ts";
 import { canonicalUrl } from "../search/url.ts";
 import type { Page } from "../search/reader.ts";
+import { concertArtistFollowKey, isConcertLifecycle, occurrencePropertyId, occurrenceValue } from "../concerts/identity-primitives.ts";
 export interface ExtractedEvent {
   event: Event;
   sourceUrl: string;
@@ -496,6 +497,23 @@ function numericPrice(value: unknown): number | null {
     return numericPrice(Number(value));
   return null;
 }
+/** A supplied invalid/conflicting status is not equivalent to absence. */
+function concertLifecycle(value: unknown) {
+  if (value === undefined) return { state: null, invalid: false };
+  const values = list(value).map(schemaName);
+  const unique = [...new Set(values)];
+  return unique.length === 1 && isConcertLifecycle(unique[0])
+    ? { state: unique[0], invalid: false }
+    : { state: null, invalid: true };
+}
+const validConcertAvailability = (raw: unknown): boolean => {
+  if (raw === undefined) return true;
+  const values = [...new Set(list(raw).map(schemaName))];
+  return values.length === 1 && [
+    "InStock", "LimitedAvailability", "SoldOut", "OutOfStock",
+    "Discontinued", "PreOrder", "BackOrder", "OnlineOnly", "InStoreOnly", "PreSale",
+  ].includes(values[0]);
+};
 function extractOfferStatus(
   offer: Record<string, unknown>,
   event: Record<string, unknown>,
@@ -504,9 +522,11 @@ function extractOfferStatus(
   vietnam: boolean,
   concertMode = false,
   concertEnd: string | null = null,
-): { status: TicketStatus; reason: string; signals: string[]; diagnostic?: "INVALID_OFFER_SALE_BOUNDARY" } {
-  const availability = list(offer.availability).map(schemaName).filter(Boolean);
-  const eventState = list(event.eventStatus).map(schemaName);
+): { status: TicketStatus; reason: string; signals: string[]; diagnostic?: "INVALID_OFFER_SALE_BOUNDARY" | "CONFLICTING_EVENT_LIFECYCLE" | "INVALID_CONCERT_AVAILABILITY" } {
+  const rawAvailability = list(offer.availability).map(schemaName).filter(Boolean);
+  const rawEventState = list(event.eventStatus).map(schemaName);
+  const availability = concertMode ? [...new Set(rawAvailability)] : rawAvailability;
+  const eventState = concertMode ? [...new Set(rawEventState)] : rawEventState;
   const window = concertMode ? concertSaleWindow(offer) : null;
   const start = window ? window.start : parseDate(offer.availabilityStarts, vietnam).timestamp;
   const end = window ? window.end : parseDate(offer.availabilityEnds, vietnam).timestamp;
@@ -522,6 +542,12 @@ function extractOfferStatus(
     ...(window?.invalidEnd ? ["availabilityEnds=invalid"] : []),
     ...(eventEnd ? [`endDate=${eventEnd}`] : []),
   ];
+  if (concertMode && concertLifecycle(event.eventStatus).invalid)
+    return { status: "UNKNOWN", reason: "Event lifecycle is invalid or contradictory.",
+      signals, diagnostic: "CONFLICTING_EVENT_LIFECYCLE" };
+  if (concertMode && !validConcertAvailability(offer.availability))
+    return { status: "UNKNOWN", reason: "Inventory signal is invalid or contradictory.",
+      signals, diagnostic: "INVALID_CONCERT_AVAILABILITY" };
   if (window && (window.invalidStart || window.invalidEnd))
     return {
       status: "UNKNOWN", reason: "Explicit sale boundary is invalid or ambiguous.",
@@ -730,6 +756,22 @@ export function extractEvents(
       "event_identity",
       `name=${title}; ${text(raw._labelEvidence, 120) ?? `startDate=${text(raw.startDate, 80)}`}${end.localDate ? `; endDate=${text(raw.endDate, 80)}` : ""}`,
     );
+    const lifecycle = concertMetadata && isConcert ? concertLifecycle(raw.eventStatus) : null;
+    if (lifecycle?.invalid) diagnostics?.add("CONFLICTING_EVENT_LIFECYCLE");
+    if (concertMetadata && isConcert && authority && fresh && eventWideLabels && !offPage) {
+      if (lifecycle?.state)
+        add("event_lifecycle", "eventStatus=" + lifecycle.state,
+          "Explicit event lifecycle; not a ticket stock claim.");
+      // A publisher identifier is only a candidate. Lead must separately approve
+      // this exact property as a durable individual occurrence identifier.
+      const identifiers = list(raw.identifier);
+      const identifier = identifiers.length === 1 ? identifiers[0] : null;
+      if (isRecord(identifier) && list(identifier["@type"]).map(schemaName).includes("PropertyValue") &&
+          occurrencePropertyId(identifier.propertyID) && occurrenceValue(identifier.value))
+        add("concert_occurrence_identifier",
+          "identifier.propertyID=" + identifier.propertyID + "; value=" + identifier.value,
+          "Publisher-declared identifier; durability and individual showing scope require source-specific approval.");
+    }
     if (venue || city || country)
       add("location", [venue, city, country].filter(Boolean).join("; "));
     if (organizer) add("organizer", organizer);
@@ -1030,7 +1072,8 @@ export function extractEvents(
         const name = text(rawName, 120);
         if (!name || !normalized(name) || /^(?:https?:|@|tba\b|tbd\b|unknown\b|chua cong bo\b|dang cap nhat\b)/i.test(name) ||
             /^(?:tba|tbd|unknown|chua cong bo|dang cap nhat)$/.test(normalized(name))) continue;
-        const identity = concertArtistIdentity(name);
+        const identity = concertArtistFollowKey(rawName) && concertArtistFollowKey(name);
+        if (!identity) continue;
         if (!artists.has(identity)) {
           if (artists.size >= 12) { diagnostics?.add("CONCERT_PERFORMER_LIMIT"); break; }
           artists.set(identity, name);
@@ -1051,9 +1094,10 @@ export function extractEvents(
       });
       const starts = windows.map(window => !window || window.invalidStart || window.invalidEnd || window.conflicting ? null : window.start);
       const conflictingStarts = new Set(starts.filter(at => at !== null)).size > 1;
-      const saleWindowAmbiguous = conflictingStarts || windows.some(window =>
+      const lifecycleSuppressesSale = lifecycle?.invalid || (lifecycle?.state != null && lifecycle.state !== "EventScheduled");
+      const saleWindowAmbiguous = Boolean(lifecycleSuppressesSale) || conflictingStarts || windows.some(window =>
         window && (window.invalidStart || window.invalidEnd || window.conflicting));
-      const onSaleAt = rawOffers.length > 0 && rawOffers.length <= 12 &&
+      const onSaleAt = !lifecycleSuppressesSale && rawOffers.length > 0 && rawOffers.length <= 12 &&
         starts[0] && starts.every(at => at === starts[0]) ? starts[0] : null;
       if (conflictingStarts) diagnostics?.add("CONFLICTING_ON_SALE_AT");
       if (onSaleAt)
@@ -1083,7 +1127,11 @@ export function extractEvents(
         city,
         country,
         officialUrl,
-        offers: [...merged.values()],
+        offers: [...merged.values()].map(o => lifecycle && (lifecycle.invalid ||
+          (lifecycle.state !== null && lifecycle.state !== "EventScheduled")) &&
+          o.status !== "UNKNOWN" && !(lifecycle.state === "EventCancelled" && o.status === "CLOSED_OR_ENDED")
+          ? { ...o, status: "UNKNOWN" as const, explanation: "Event lifecycle requires a new verified offer observation." }
+          : o),
         accessibility: {
           status: accessDetails ? "verified" : "unknown",
           details: accessDetails,

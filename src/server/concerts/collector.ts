@@ -37,6 +37,8 @@ export interface ConcertObservation {
   artistNames: string[];
   onSaleAt: string | null;
   observedAt: string;
+  /** Server-derived exact observation scope; absent means notification-ineligible. */
+  provenance?: { sourceUrl: string; direct: boolean };
 }
 export interface ConcertBatchResult {
   sourceId: string;
@@ -142,11 +144,13 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
   );
   const primary = sorted[0], base = primary.data.event;
   const others = sorted.slice(1);
+  const direct = !primary.listingOnly && candidates.length === 1;
   const saleWindowAmbiguous = sorted.some(c => c.data.concertDetails?.saleWindowAmbiguous);
   const evidence = new Map<string, Evidence>();
   // An explicit invalid/conflicting window is not a mere absence of metadata.
   // Do not resurrect a common release claim from a different duplicate page.
   const retain = (e: Evidence) => {
+    if (!direct && ["concert_occurrence_identifier", "event_lifecycle"].includes(e.claim)) return;
     if (!(saleWindowAmbiguous && e.claim === "ticket_sale_start")) evidence.set(e.id, e);
   };
   for (const e of base.evidence) retain(e);
@@ -215,6 +219,11 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
     artistNames,
     onSaleAt,
     observedAt: primary.observedAt,
+    provenance: {
+      sourceUrl: primary.data.sourceUrl,
+      // A merged or inline observation is not an exact single direct snapshot.
+      direct,
+    },
   };
 }
 
