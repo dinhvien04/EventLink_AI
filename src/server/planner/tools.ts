@@ -16,7 +16,7 @@ export const plannerTools=[
  {name:"plan_event_trip",description:"Calculate an itemized attendance plan from explicit user-provided amounts/time and optionally trusted event catalog prices. Do not invent fares, routes, costs or travel time. Use null for unknown inputs.",parameters:plannerParameters},
  {name:"calculate_budget",description:"Calculate an attendance budget using the same input contract. Returns partial totals and unknowns rather than assuming zero.",parameters:plannerParameters}
 ] as const;
-export async function executePlannerTool(name:"plan_event_trip"|"calculate_budget",input:unknown,db:WorkspaceDb|null=null){
+export async function executePlannerTool(name:"plan_event_trip"|"calculate_budget",input:unknown,db:WorkspaceDb|null=null,now?:string){
  if(name!=="plan_event_trip"&&name!=="calculate_budget")throw new Error("Unknown planner tool.");
- return planEventTrip(input,db);
+ return planEventTrip(input,db,now);
 }

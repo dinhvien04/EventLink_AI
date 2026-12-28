@@ -1,4 +1,4 @@
-import { one,sql } from "../db/client.ts";
+import { one,sql,WorkspaceError } from "../db/client.ts";
 import type { WorkspaceDb,Statement } from "../db/client.ts";
 import { authoritative,evidenceInput,fresh,ticketStatus } from "../db/catalog.ts";
 import type { CatalogStatus } from "../db/catalog.ts";
@@ -78,7 +78,7 @@ async function timedVerify(verify:WatchVerifier,request:WatchVerificationRequest
  })]);}finally{if(handle!==undefined)clearTimeout(handle);}
 }
 /**
- * Lead invokes from a scheduled Worker/cron; no public cron endpoint.
+ * Lead invokes from a scheduled Worker or an authenticated cron endpoint.
  * Shared target lease prevents overlapping workers from issuing the same check.
  * Each reserved check must ALSO pass B's provider-level quota and timeout.
  * No SMS/email/push calls; successful checks only create source-linked inbox rows.
@@ -104,7 +104,10 @@ export async function runWatchScheduler(db:WorkspaceDb,verify:WatchVerifier,opts
    const completed=clock();
    const observation=checkedObservation(raw,completed,target,event?.sole_offer_id??null);
    await save(db,target,observation,completed);report.checked++;
-  }catch{
+  }catch(error){
+   if(error instanceof WorkspaceError&&["QUOTA_EXCEEDED","RATE_LIMITED"].includes(error.code)){
+    await postpone(db,target,clock(),"Shared retrieval budget exhausted.",true);report.deferred++;report.quotaExhausted=true;break;
+   }
    // Never replace evidence with invented results, or turn downtime into "sold out".
    await postpone(db,target,clock(),"Ticket verification failed or timed out.");report.failed++;
   }

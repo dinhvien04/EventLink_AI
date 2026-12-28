@@ -1,7 +1,7 @@
 import { one, rows, sql, WorkspaceError } from "../db/client.ts";
 import type { WorkspaceDb } from "../db/client.ts";
 import type { Evidence, WatchRecord, TicketStatus } from "../../contracts/eventlink.ts";
-import { requireCatalogEvent, fresh } from "../db/catalog.ts";
+import { requireWatchableCatalogEvent, fresh } from "../db/catalog.ts";
 import { bad,bool,consent,id,nowIso,obj } from "../db/validation.ts";
 
 type WatchRow={id:string;event_id:string;offer_key:string;title:string;enabled:number;notify_status:number;notify_release:number;
@@ -31,7 +31,7 @@ export async function addWatch(db:WorkspaceDb,ownerId:string,input:unknown,now=n
  const eventId=id(x.eventId,"eventId"),offerId=x.offerId==null?"":id(x.offerId,"offerId");
  const notifyStatus=bool(x.notifyStatus,"notifyStatus",true),notifyRelease=bool(x.notifyRelease,"notifyRelease",true);
  if(!notifyStatus&&!notifyRelease)return bad("Select at least one alert condition.");
- const event=await requireCatalogEvent(db,eventId,now);
+ const event=await requireWatchableCatalogEvent(db,eventId,now);
  if(offerId&&!event.offers.some(o=>o.id===offerId))throw new WorkspaceError("OFFER_NOT_FOUND","Ticket offer is not in the catalog.",404);
  // Do not seed verified monitoring status from the browser. Fresh checks establish baseline.
  const targetId=crypto.randomUUID(),watchId=crypto.randomUUID();

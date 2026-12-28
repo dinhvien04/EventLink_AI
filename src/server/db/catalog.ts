@@ -110,7 +110,7 @@ export async function persistCatalogEvent(db:WorkspaceDb,input:unknown,now=nowIs
  */
 export async function persistDiscoveryResult(db:WorkspaceDb,result:SearchEventsResponse,now=nowIso()):Promise<string[]>{
  const ids:string[]=[];
- for(const event of result.events.slice(0,10)){
+ for(const event of result.events.slice(0,12)){
    if(ids.includes(event.id))continue;
    await persistCatalogEvent(db,event,now);
    ids.push(event.id);
@@ -140,6 +140,14 @@ export async function getCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()
 export async function requireCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()){
  const event=await getCatalogEvent(db,eventId,now);
  if(!event)throw new WorkspaceError("EVENT_NOT_FOUND","Event is not in the verified server catalog. Discover or verify it first.",404);
+ return event;
+}
+/** Monitoring needs a durable reviewed official reference, not process-local
+ * discovery cache or a URL supplied by the caller. B rechecks trust and SSRF. */
+export async function requireWatchableCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()){
+ const event=await requireCatalogEvent(db,eventId,now);
+ if(!event.officialUrl||!event.evidence.some(e=>e.url===event.officialUrl&&authoritative(e.sourceType)))
+   throw new WorkspaceError("OFFICIAL_SOURCE_UNAVAILABLE","No reviewed official event source is available for monitoring.",422);
  return event;
 }
 /** Narrow indexed candidate search; not a substitute for B's real discovery. */

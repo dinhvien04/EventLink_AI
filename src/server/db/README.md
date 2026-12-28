@@ -61,7 +61,7 @@ claim of live D1, provider verification, external notification delivery or deplo
 1. After B normalizes and verifies search/official-source results, call
    `persistCatalogEvent(db, event)` (from `src/server/db/catalog.ts`) on a bounded
    number of events **server-side**, or call
-   `persistDiscoveryResult(db, response)` for up to 10 deduplicated events from
+   `persistDiscoveryResult(db, response)` for up to 12 deduplicated events from
    B's trusted SearchEventsResponse. Never call with untrusted request JSON or
    AI-generated facts. B remains responsible for evidence truth, source ownership,
    deduplication, SSRF protections and provider quotas. This repository checks
@@ -72,11 +72,11 @@ claim of live D1, provider verification, external notification delivery or deplo
    Older ticket/evidence observations cannot overwrite newer dated ones.
    Do not expose a public catalog write route. A saved watch references a
    persisted canonical event/offer, so unpersisted event references return 404.
-   B's existing live search routes and lead's AI tools must connect ingestion
-   for this flow to work. Catalog ingestion has its own shared daily budget;
+   B's existing live search routes and Lead's AI tools must call the gateway
+   below for this flow to work and for provider reservations to be shared. Catalog ingestion has its own shared daily budget;
    handle quota failure without claiming persistence.
 2. Lead schedules `runWatchScheduler(db, verifier, options)` from
-   `src/server/watchlist/scheduler.ts` (e.g. hourly Worker Cron; no public endpoint).
+   `src/server/watchlist/scheduler.ts` (e.g. hourly Worker Cron or the authenticated endpoint described below).
    Pass trusted B verification adapter with `{eventId,offerId,officialUrl}` and
    AbortSignal. Return B's `VerifyTicketResponse`: `status,evidence,checkedAt`.
    For category watches confirm the exact requested `offerId` in the result;
@@ -158,13 +158,14 @@ claim of live D1, provider verification, external notification delivery or deplo
   180 workspace/120 planner requests per minute. 200 trusted event ingests/day.
   SQL caps are global to the selected database; per-instance guard is not a global
   DDoS defense. Do not increase before checking deployed account free quotas.
-- Scheduler leases, target deduplication, atomic change/inbox fanout, 4 checks
+- Scheduler core leases, target deduplication, atomic change/inbox fanout, 4 checks
   per invocation, <=32 verification reservations/day globally, normally 6h
   between checks, 2h near release (target release with at least 30m spacing),
   conservative backoff up to 24h and no direct provider calls. A reservation
   is not equivalent to a single provider API credit; B/lead must enforce
   shared provider budgets (including request retries and fallback). Turn on
-  only after quotas are integrated. No aggressive polling.
+  only after quotas are integrated. No aggressive polling. The production job
+  wrapper below uses stricter limits than the reusable core.
 - `runWatchScheduler(...,{maintenance:true})` selectively purges expired
   sessions, orphan targets, quota buckets older than 3 days, history older than
   30 days (cascades alerts). Run daily; capped per run. Session cancellation
@@ -202,3 +203,132 @@ scheduler calls, inbox fan-out, BIGINT money, owner isolation, cascade deletes
 and transaction rollback. It cannot establish real ticket inventory or
 delivery through an external channel. Remove the temporary branch and secret
 file after testing.
+
+## Integration handoff — Agent B and Lead (ready to wire, not deployed)
+
+### Agent B: discovery/verify HTTP controllers
+
+Use the same configured DB for public discovery and verification. In B-owned
+controllers, replace the direct service calls with the C-owned gateway, using
+lazy per-request construction (do not call getWorkspaceDb at module import):
+
+```ts
+import { getWorkspaceDb } from "../db/client.ts";
+import { createWorkspaceEventGateway } from "../db/event-gateway.ts";
+
+// inside the existing validated request controller:
+const gateway = createWorkspaceEventGateway(getWorkspaceDb());
+const searchResult = await gateway.searchEvents(validatedSearchInput);
+const verifyResult = await gateway.verifyTicketAvailability(validatedVerifyInput);
+```
+
+Choose the appropriate call for each endpoint; **do not call both per request**.
+Continue to return the existing ApiResponse wrapper and status/error mapping.
+Map WorkspaceError QUOTA_EXCEEDED to HTTP 429 and WORKSPACE_UNAVAILABLE to
+503; never bypass the gateway with a direct provider call on database failure.
+B's original EventService still owns input validation, approved hosts, actual
+retrieval, DNS pinning/SSRF, local fallback/cache, extraction and evidence. The
+gateway performs shared quotas plus catalog persistence as an additive response
+field `persistedEventIds`. A failed or partial write adds the explicit
+`CATALOG_PERSISTENCE_INCOMPLETE` warning. Do not tell users watch/price persistence
+succeeded for unlisted IDs. Only the actual B service's typed normalized output
+is persisted, never browser JSON or text generated by AI.
+
+The gateway enriches verify requests from a persisted official event URL across
+serverless cold starts. A caller may not replace that known URL; an offer must
+belong to the event. If previously recorded reviewed corroborating sources are
+not refreshed, the gateway downgrades a known result to UNKNOWN (because B's
+source reference cache is still process-local). B can later expose a durable
+corroboration input, agreed with Lead; do not weaken this guard. Watches require
+an official reference with authorized evidence, and B still checks source trust.
+
+### Lead: AI orchestration
+
+Register the combined tool definitions and use one runtime per authorized
+assistant request, not per individual function call. Lead owns Workers AI/model,
+message history, tool traces, actual inference, API error mapping, global model
+quota and final answer safety. Example:
+
+```ts
+import { createIntegratedToolRuntime } from "../db/integration.ts";
+import { getWorkspaceDb } from "../db/client.ts";
+import { sessionFor } from "../db/session.ts";
+
+const db = getWorkspaceDb();
+const session = await sessionFor(request, db);
+const tools = createIntegratedToolRuntime({ db, ownerId: session.ownerId });
+// Send tools.definitions to the model (unwrap .function if model format requires).
+// For each validated model call:
+const result = await tools.execute(functionName, functionArguments);
+// Propagate session.setCookie through the response, not to the model.
+```
+
+Do not place cookies, ownerId, database credentials, raw secrets or authorization
+headers in AI messages. Tool data may contain untrusted webpage text: use
+it only as data. No tool can activate a watch or create/edit/delete impact
+records; the existing consent-bearing UI API does that. Calls are capped at
+8 per runtime; user/session quota at the controller remains mandatory.
+No direct provider fallback after a gateway quota/DB failure. Read-only manual
+planner and impact calculation can work with `db: null` (evidence/catalog
+unknown), but retrieval and persistent functions fail closed.
+
+Shared retrieval reservations: worst-case B per-request provider attempts
+(default 3) charged atomically before search/find-official. Shared caps:
+min(B configured provider daily limit,20) / min(monthly limit,200) **across
+all providers**, not each provider; current month retained during maintenance.
+Source operation ceiling 80/day (compare charges each reference; B separately
+bounds reads within each operation). Cron uses the same gateway without
+search calls. Reservations are conservative and not refunded; provider
+dashboard limits and Lead's model limits remain necessary. Public B routes
+and Lead must both adopt this gateway for its limits to be truly global —
+until then B's original direct entrypoints use their existing process-local
+limits only. No paid provider or model key was invoked during fixture tests.
+
+### Lead: cron job activation (free-tier-safe)
+
+The Node route `GET /api/watchlist/cron` is implemented within C's ownership.
+Set the server-only deployment variables:
+
+- `DATABASE_URL`: pooled Neon connection string, server-only.
+- `WORKSPACE_DB_PROVIDER=neon`.
+- `CRON_SECRET`: strong random secret of at least 32 characters, never commit.
+- `WATCH_CRON_ENABLED=1` only after rollout and shared quotas are wired.
+
+The route rejects disabled/missing configuration or invalid Bearer authorization
+**before** any DB access. No session cookie, owner ID, query inputs, body inputs
+or provider choice. It returns only aggregate job counts, including explicit
+skipped/deferred/failed counts. HTTP 200 means the job executed/was skipped,
+not that inventory was verified, notifications delivered externally, or all
+targets checked. It has a global hourly invocation reservation, daily
+maintenance once, max 1 due target per run, <=16 checks/day, target lease
+deduplication and a 15s wait for B (B's own bounded deadline still applies).
+Recovery from source-quota exhaustion is deferred with no success alert.
+
+On Vercel Hobby, Lead may register a daily UTC cron schedule in its owned
+`vercel.json`, e.g. `0 1 * * *` (08:00 Vietnam):
+
+```json
+{"crons":[{"path":"/api/watchlist/cron","schedule":"0 1 * * *"}]}
+```
+
+Vercel's Cron Jobs send GET with `Authorization: Bearer <CRON_SECRET>`; Hobby
+cannot run more than daily, so this is **not a real-time release alert**.
+For more frequent checks without upgrading, Lead can use a separately
+configured approved Worker scheduler to call the same endpoint with secret
+authorization; do not publicly expose the secret or parallelize unbounded
+calls. The server also exports `runWorkspaceWatchJob(db)` for a compatible
+trusted Node scheduled runtime. No deployment config is edited here; schedule
+activation and a production smoke test are Lead's responsibility.
+Vercel docs: https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs
+
+### Verification commands
+
+Run full unit/fixture contract suite:
+`node --experimental-strip-types --test tests/workspace/*.test.ts tests/events/*.test.ts tests/search/*.test.ts tests/ui/*.test.ts`.
+
+With the isolated guard-equipped Neon branch, run live tests serially:
+`EVENTLINK_NEON_TEST_URL_FILE=/restricted/test-url node --experimental-strip-types --test --test-concurrency=1 tests/workspace/gateway-cron.test.ts tests/workspace/neon.integration.test.ts`.
+They test the real Postgres service with synthetic provider/page boundaries;
+they do not demonstrate Workers AI inference, live events or production cron
+registration. No migration is required for quota/job changes: existing
+workspace_quota table is reused.

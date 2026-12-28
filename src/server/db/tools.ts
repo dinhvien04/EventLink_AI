@@ -37,12 +37,12 @@ function parseToolArgs(name:WorkspaceToolName,input:unknown){
 }
 /** The context is passed only by the trusted server orchestrator. No tool
  * can create/update personal measurements or activate a watch. */
-export async function executeWorkspaceTool(name:string,input:unknown,context:{db?:WorkspaceDb|null;ownerId?:string}={}):Promise<unknown>{
+export async function executeWorkspaceTool(name:string,input:unknown,context:{db?:WorkspaceDb|null;ownerId?:string;now?:string}={}):Promise<unknown>{
  if(!allTools.some(t=>t.name===name))return bad("Unknown workspace tool.");
  const tool=name as WorkspaceToolName;
  const args=parseToolArgs(tool,input);
- if(tool==="plan_event_trip"||tool==="calculate_budget")return executePlannerTool(tool,args,context.db??null);
+ if(tool==="plan_event_trip"||tool==="calculate_budget")return executePlannerTool(tool,args,context.db??null,context.now);
  if(tool==="compare_resource_impact")return executeImpactTool(args);
  if(!context.db)throw new WorkspaceError("WORKSPACE_UNAVAILABLE","Persistent workspace storage is not configured.",503);
- return executeWatchTool(tool,args,context.db,context.ownerId);
+ return executeWatchTool(tool,args,context.db,context.ownerId,context.now);
 }

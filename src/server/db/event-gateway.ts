@@ -1,0 +1,124 @@
+import type { Event, SearchEventsRequest, SearchEventsResponse, VerifyTicketRequest, VerifyTicketResponse } from "../../contracts/eventlink.ts";
+import { eventService, type EventService } from "../events/service.ts";
+import { parseSearch,parseOfficial,parseRead,parseVerify,object } from "../events/validation.ts";
+import { canonicalUrl } from "../search/url.ts";
+import { RetrievalError } from "../search/types.ts";
+import { authoritative,fresh,getCatalogEvent,persistCatalogEvent } from "./catalog.ts";
+import { WorkspaceError,type WorkspaceDb } from "./client.ts";
+import { reserveQuota } from "./session.ts";
+import { nowIso } from "./validation.ts";
+
+export interface PersistedDiscovery { persistedEventIds:string[]; warnings:string[] }
+type SourceResult={events:Event[];evidence:SearchEventsResponse["evidence"];warnings:string[]};
+type GatewayService=Pick<EventService,"searchEvents"|"findOfficialSource"|"verifyTicketAvailability"|"compareTickets"|"readWebpage"|"gate">;
+const denyQuota=()=>new WorkspaceError("QUOTA_EXCEEDED","Shared retrieval budget exhausted.",429);
+/** Durable, conservative provider reservations. A search can consume up to
+ * B's configured per-request search calls, including fallback. Charge that
+ * entire allowance before any call; no refunds on ambiguous failures.
+ * All providers share the lower of the application's and B's limits.
+ * B/Lead MUST use this boundary on every retrieval entrypoint for this cap
+ * to be global, and still configure provider account-level spending limits.
+ */
+async function reserveDiscovery(db:WorkspaceDb,service:GatewayService,now:string){
+ const {callsPerDay,callsPerMonth,perRequestSearchCalls}=service.gate.limits;
+ if(!await reserveQuota(db,"retrieval:provider-day",Math.min(20,callsPerDay),now,perRequestSearchCalls))throw denyQuota();
+ if(!await reserveQuota(db,"retrieval:provider-month",Math.min(200,callsPerMonth),now.slice(0,7)+"-01",perRequestSearchCalls))throw denyQuota();
+}
+async function reserveRead(db:WorkspaceDb,now:string,units=1){
+ if(!await reserveQuota(db,"retrieval:source-operations",80,now,units))throw denyQuota();
+}
+/** Only called on actual normalized B service results, never model/browser-supplied Event JSON.
+ * All 12 possible B results are considered; partial failures do not fabricate saved IDs.
+ */
+async function storeResult<T extends SourceResult>(db:WorkspaceDb,result:T,now:string):Promise<T & PersistedDiscovery>{
+ const ids:string[]=[];const seen=new Set<string>();let incomplete=false;
+ for(const event of result.events.slice(0,12)){
+  if(seen.has(event.id))continue;
+  seen.add(event.id);
+  try{await persistCatalogEvent(db,event,now);ids.push(event.id);}
+  catch{incomplete=true;}
+ }
+ if(result.events.length>12)incomplete=true;
+ return {...result,persistedEventIds:ids,warnings:[...new Set([...result.warnings,...(incomplete?["CATALOG_PERSISTENCE_INCOMPLETE"]:[])])]};
+}
+type Prepared={request:VerifyTicketRequest;relatedUrls:string[]};
+/** Retrieve a durable official reference on cold starts. Model URLs cannot
+ * override a known catalog identity. B still applies its own allowlist/SSRF.
+ */
+async function prepareVerification(db:WorkspaceDb,input:VerifyTicketRequest,now:string):Promise<Prepared>{
+ if(!input.eventId)return {request:input,relatedUrls:[]};
+ const event=await getCatalogEvent(db,input.eventId,now);
+ if(!event)return {request:input,relatedUrls:[]};
+ if(input.offerId&&!event.offers.some(o=>o.id===input.offerId))throw new WorkspaceError("OFFER_NOT_FOUND","Offer is not in the catalog.",404);
+ const primary=canonicalUrl(event.officialUrl??"");
+ if(input.officialUrl&&primary&&canonicalUrl(input.officialUrl)!==primary)throw new WorkspaceError("INVALID_INPUT","Official URL does not match the persisted event.",400);
+ if(!primary)return {request:input,relatedUrls:[]};
+ const relatedUrls=[...new Set(event.evidence.filter(e=>authoritative(e.sourceType)).map(e=>canonicalUrl(e.url)).filter((u):u is string=>!!u&&u!==primary))].slice(0,2);
+ return {request:{...input,officialUrl:primary},relatedUrls};
+}
+/** B's current corroboration references are process-local. Unless B's result
+ * confirms every previously known related authorized source with a *fresh*
+ * ticket_status observation, fail conservatively to UNKNOWN on a cold start.
+ */
+function conservativeVerification(result:VerifyTicketResponse,relatedUrls:string[],now:string):VerifyTicketResponse{
+ if(!relatedUrls.length||result.status==="UNKNOWN")return result;
+ const observed=new Set(result.evidence.filter(e=>authoritative(e.sourceType)&&e.claim==="ticket_status"&&fresh(e.retrievedAt,now,120_000)).map(e=>canonicalUrl(e.url)));
+ if(relatedUrls.every(url=>observed.has(url)))return result;
+ return {...result,status:"UNKNOWN",warnings:[...new Set([...result.warnings,"PERSISTED_CORROBORATION_NOT_REFRESHED"])],explanation:"Previously recorded official sources were not all refreshed; current availability is unknown."};
+}
+/** B/Lead entrypoint using the same selected database as planner/watch/impact.
+ * No provider call proceeds if shared quota storage is unavailable.
+ */
+export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayService=eventService,clock=nowIso){
+ return {
+  async searchEvents(input:unknown):Promise<SearchEventsResponse & PersistedDiscovery>{
+   const args:SearchEventsRequest=parseSearch(input);
+   const start=clock();await reserveDiscovery(db,service,start);await reserveRead(db,start);
+   return storeResult(db,await service.searchEvents(args),clock());
+  },
+  async findOfficialSource(input:unknown){
+   const args=parseOfficial(input);const start=clock();
+   await reserveDiscovery(db,service,start);await reserveRead(db,start);
+   return storeResult(db,await service.findOfficialSource(args),clock());
+  },
+  async verifyTicketAvailability(input:unknown):Promise<VerifyTicketResponse>{
+   const p=await prepareVerification(db,parseVerify(input),clock());
+   await reserveRead(db,clock());
+   try{return conservativeVerification(await service.verifyTicketAvailability(p.request),p.relatedUrls,clock());}
+   catch(error){if(error instanceof RetrievalError&&(error.code==="RATE_LIMIT"||error.code==="QUOTA"))throw denyQuota();throw error;}
+  },
+  async compareTickets(input:VerifyTicketRequest[]){
+   if(!Array.isArray(input)||input.length<2||input.length>3)throw new WorkspaceError("INVALID_INPUT","Compare two or three ticket references.");
+   const prepared=await Promise.all(input.map(args=>prepareVerification(db,parseVerify(args),clock())));
+   await reserveRead(db,clock(),prepared.length);
+   const result=await service.compareTickets(prepared.map(p=>p.request));
+   return {...result,tickets:result.tickets.map((t,i)=>{
+    const verification=conservativeVerification(t.verification,prepared[i].relatedUrls,clock());
+    return {...t,offer:t.offer?{...t.offer,status:verification.status}:null,verification};
+   })};
+  },
+  async readWebpage(input:unknown){
+   const args=parseRead(input);await reserveRead(db,clock());return service.readWebpage(args);
+  },
+ };
+}
+export function parseEventToolArguments(input:unknown):unknown{
+ if(typeof input!=="string")return input;
+ if(input.length>16000)throw new WorkspaceError("INVALID_INPUT","Tool arguments exceed maximum size.");
+ try{return JSON.parse(input);}catch{throw new WorkspaceError("INVALID_INPUT","Invalid tool argument JSON.");}
+}
+export async function executePersistedEventTool(name:string,input:unknown,gateway:ReturnType<typeof createWorkspaceEventGateway>):Promise<unknown>{
+ const args=parseEventToolArguments(input);
+ switch(name){
+  case "search_events":return gateway.searchEvents(args);
+  case "find_official_source":return gateway.findOfficialSource(args);
+  case "check_ticket_availability":return gateway.verifyTicketAvailability(args);
+  case "read_webpage":return gateway.readWebpage(args);
+  case "compare_tickets":{
+   const x=object(args,["tickets"]);
+   if(!Array.isArray(x.tickets)||x.tickets.length<2||x.tickets.length>3)throw new WorkspaceError("INVALID_INPUT","Compare two or three ticket references.");
+   return gateway.compareTickets(x.tickets.map(parseVerify));
+  }
+  default:throw new WorkspaceError("INVALID_INPUT","Unknown event tool.");
+ }
+}
