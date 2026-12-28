@@ -1,0 +1,137 @@
+import { one, rows, sql, WorkspaceError } from "./client.ts";
+import type { WorkspaceDb, Statement, SqlValue } from "./client.ts";
+import { reserveQuota } from "./session.ts";
+import { array,bad,currency,id,instant,json,moneyToMinor,minorToMoney,obj,optionalString,publicUrl,string,nowIso } from "./validation.ts";
+
+import { TICKET_STATUSES } from "../../contracts/eventlink.ts";
+import type { Event, Evidence, TicketOffer, TicketStatus, SourceType, SeatingType, AccessibilityInfo } from "../../contracts/eventlink.ts";
+export type CatalogStatus=TicketStatus;
+const SOURCE_TYPES=["official_organizer","authorized_seller","secondary","unknown"] as const;
+export function ticketStatus(value:unknown):CatalogStatus {
+  if(typeof value!=="string"||!TICKET_STATUSES.includes(value as CatalogStatus)) return bad("Invalid ticket status.");
+  return value as CatalogStatus;
+}
+export function authoritative(sourceType:unknown):boolean {
+  return sourceType==="official_organizer"||sourceType==="authorized_seller";
+}
+export function fresh(at:string|null,now=nowIso(),maxAge=6*3600000):boolean{
+  if(!at)return false;
+  const t=Date.parse(at),n=Date.parse(now);
+  return Number.isFinite(t)&&t<=n&&n-t<=maxAge;
+}
+const normalizedText=(value:unknown)=>typeof value==="string"?value.replace(/\s+/gu," ").trim():value;
+export function evidenceInput(input:unknown){
+  const x=obj(input,"evidence");
+  const sourceType=string(x.sourceType,"sourceType");
+  if(!SOURCE_TYPES.includes(sourceType as typeof SOURCE_TYPES[number]))return bad("Invalid evidence source type.");
+  const url=publicUrl(x.url);
+  const retrievedAt=instant(x.retrievedAt,"retrievedAt");
+  if(!url||!retrievedAt)return bad("Evidence must include URL and observation timestamp.");
+  const limitations=Array.isArray(x.limitations)?array(x.limitations,"limitations",10).map(v=>string(v,"limitation",300)).join("; "):optionalString(normalizedText(x.limitations),"limitations",2000);
+  return {id:id(x.id,"evidence id"),url,title:string(normalizedText(x.title??url),"evidence title",2048),sourceType:sourceType as SourceType,retrievedAt,
+    claim:string(normalizedText(x.claim),"claim",500),excerpt:optionalString(normalizedText(x.excerpt),"excerpt",1500),limitations};
+}
+type EvidenceRecord=Evidence;
+type EventRow={id:string;title:string;category:string;organizer:string|null;starts_at:string|null;ends_at:string|null;timezone:string|null;venue:string|null;city:string|null;country:string|null;official_url:string|null;accessibility_json:string;updated_at:string};
+type OfferRow={id:string;category:string;seating_type:string;price_min:number|null;price_max:number|null;currency:string|null;status:CatalogStatus;booking_url:string|null;checked_at:string|null;evidence_ids_json:string};
+type EvidenceRow={id:string;url:string;title:string;source_type:string;retrieved_at:string;claim:string;excerpt:string|null;limitations:string|null};
+function decodeEvidence(r:EvidenceRow):EvidenceRecord{
+ return {id:r.id,url:r.url,title:r.title,sourceType:r.source_type as SourceType,retrievedAt:r.retrieved_at,claim:r.claim,excerpt:r.excerpt,limitations:r.limitations};
+}
+function parseOffer(input:unknown,evidence:Map<string,EvidenceRecord>,now:string){
+ const x=obj(input,"offer");
+ const evidenceIds=array(x.evidenceIds??[],"evidenceIds",12).map(v=>id(v,"evidence id"));
+ if(evidenceIds.some(key=>!evidence.has(key)))return bad("Offer references missing evidence.");
+ const checkedAt=instant(x.checkedAt,"checkedAt");
+ let status=ticketStatus(x.status);
+ if(status!=="UNKNOWN"&&(!fresh(checkedAt,now)||!evidenceIds.some(key=>{
+   const e=evidence.get(key)!;return authoritative(e.sourceType)&&fresh(e.retrievedAt,now);
+ }))) status="UNKNOWN";
+ const c=x.currency==null?null:currency(x.currency);
+ if(c===null&&(x.priceMin!=null||x.priceMax!=null)&&!(x.priceMin===0&&x.priceMax===0))return bad("Nonzero ticket prices require currency.");
+ const priceMin=moneyToMinor(x.priceMin,c??"VND","priceMin"),priceMax=moneyToMinor(x.priceMax,c??"VND","priceMax");
+ if(priceMin!==null&&priceMax!==null&&priceMin>priceMax)return bad("Price range is invalid.");
+ const seatingType=x.seatingType??"unknown";
+ if(!["standing","seated","unknown"].includes(String(seatingType)))return bad("Invalid seatingType.");
+ return {id:id(x.id,"offer id"),category:string(x.category,"offer category",160),seatingType:String(seatingType),
+ priceMin,priceMax,currency:c,status,bookingUrl:publicUrl(x.bookingUrl,"bookingUrl"),checkedAt,evidenceIds};
+}
+/** Trusted server-only catalog ingestion. Never call this from a client POST or AI-generated tool args.
+ * B supplies normalized, source-verified events. This is not a source verifier.
+ * Older observations cannot overwrite newer ones. D1 batches are transactional.
+ */
+export async function persistCatalogEvent(db:WorkspaceDb,input:unknown,now=nowIso()):Promise<void>{
+ const x=obj(input,"event"),eventId=id(x.id,"event id");
+ const evidence=array(x.evidence??[],"event evidence",40).map(evidenceInput);
+ const evidenceMap=new Map(evidence.map(e=>[e.id,e]));
+ if(evidenceMap.size!==evidence.length)return bad("Duplicate evidence IDs.");
+ const offers=array(x.offers??[],"offers",20).map(o=>parseOffer(o,evidenceMap,now));
+ if(new Set(offers.map(o=>o.id)).size!==offers.length)return bad("Duplicate offer IDs.");
+ const startsAt=instant(x.startsAt,"startsAt"),endsAt=instant(x.endsAt,"endsAt");
+ if(startsAt&&endsAt&&endsAt<startsAt)return bad("Event date range is invalid.");
+ const supplied=x.accessibility==null?{}:obj(x.accessibility,"accessibility");
+ const details=optionalString(supplied.details,"accessibility details",2000);
+ const accessEvidence=array(supplied.evidenceIds??[],"accessibility evidenceIds",12).map(v=>id(v));
+ const accessVerified=supplied.status==="verified"&&details!==null&&accessEvidence.some(key=>{const e=evidenceMap.get(key);return e&&authoritative(e.sourceType);});
+ const accessibility:AccessibilityInfo=accessVerified?{status:"verified",details,evidenceIds:accessEvidence.filter(key=>evidenceMap.has(key))}:{status:"unknown",details:null,evidenceIds:[]};
+ if(!await reserveQuota(db,"catalog-ingest",200,now))throw new WorkspaceError("QUOTA_EXCEEDED","Catalog persistence daily budget exhausted.",429);
+ const observedAt=evidence.map(e=>e.retrievedAt).filter(t=>t<=now).sort().at(-1)??now;
+ const stmts:Statement[]=[sql(`INSERT INTO workspace_events(id,title,category,organizer,starts_at,ends_at,timezone,venue,city,country,official_url,accessibility_json,updated_at)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,category=excluded.category,
+ organizer=excluded.organizer,starts_at=excluded.starts_at,ends_at=excluded.ends_at,timezone=excluded.timezone,venue=excluded.venue,
+ city=excluded.city,country=excluded.country,official_url=excluded.official_url,accessibility_json=excluded.accessibility_json,updated_at=excluded.updated_at
+ WHERE workspace_events.updated_at<=excluded.updated_at`,eventId,string(x.title,"title",300),string(x.category,"category",120),
+ optionalString(x.organizer,"organizer",300),startsAt,endsAt,optionalString(x.timezone,"timezone",80),
+ optionalString(x.venue,"venue",300),optionalString(x.city,"city",120),optionalString(x.country,"country",120),publicUrl(x.officialUrl,"officialUrl"),json(accessibility),observedAt)];
+ // Multi-row upserts stay below D1's 100 bound-variable limit.
+ const groupRows=(data:SqlValue[][],size:number,prefix:string,suffix:string)=>{
+   for(let offset=0;offset<data.length;offset+=size){
+     const chunk=data.slice(offset,offset+size);
+     const placeholders=chunk.map(r=>"("+r.map(()=>"?").join(",")+")").join(",");
+     stmts.push(sql(prefix+placeholders+suffix,...chunk.flat()));
+   }
+ };
+ groupRows(evidence.map(e=>[e.id,eventId,e.url,e.title,e.sourceType,e.retrievedAt,e.claim,e.excerpt,e.limitations]),10,
+ `INSERT INTO workspace_evidence(id,event_id,url,title,source_type,retrieved_at,claim,excerpt,limitations) VALUES`,
+ ` ON CONFLICT(event_id,id) DO UPDATE SET url=excluded.url,title=excluded.title,source_type=excluded.source_type,
+ retrieved_at=excluded.retrieved_at,claim=excluded.claim,excerpt=excluded.excerpt,limitations=excluded.limitations
+ WHERE workspace_evidence.retrieved_at<=excluded.retrieved_at`);
+ groupRows(offers.map(o=>[eventId,o.id,o.category,o.seatingType,o.priceMin,o.priceMax,o.currency,o.status,o.bookingUrl,o.checkedAt,json(o.evidenceIds)]),8,
+ `INSERT INTO workspace_offers(event_id,id,category,seating_type,price_min,price_max,currency,status,booking_url,checked_at,evidence_ids_json) VALUES`,
+ ` ON CONFLICT(event_id,id) DO UPDATE SET category=excluded.category,seating_type=excluded.seating_type,
+ price_min=excluded.price_min,price_max=excluded.price_max,currency=excluded.currency,status=excluded.status,
+ booking_url=excluded.booking_url,checked_at=excluded.checked_at,evidence_ids_json=excluded.evidence_ids_json
+ WHERE workspace_offers.checked_at IS NULL OR excluded.checked_at>=workspace_offers.checked_at`);
+ await db.batch(stmts);
+}
+export type CatalogEvent = Omit<Event,"offers"> & {offers:(TicketOffer & {priceSourceAvailable:boolean;lastObservedStatus:TicketStatus})[]};
+export async function getCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()):Promise<CatalogEvent|null>{
+ const e=await one<EventRow>(db,"SELECT * FROM workspace_events WHERE id=?",eventId);
+ if(!e)return null;
+ const [offerResult,evidenceResult]=await db.batch([sql("SELECT * FROM workspace_offers WHERE event_id=? ORDER BY id LIMIT 20",eventId),
+ sql("SELECT * FROM workspace_evidence WHERE event_id=? ORDER BY retrieved_at DESC LIMIT 100",eventId)]);
+ const evidence=(evidenceResult.rows as unknown as EvidenceRow[]).map(decodeEvidence);
+ const evidenceMap=new Map(evidence.map(x=>[x.id,x]));
+ const offers=(offerResult.rows as unknown as OfferRow[]).map(o=>{
+   const evidenceIds=JSON.parse(o.evidence_ids_json) as string[];
+   const trusted=fresh(o.checked_at,now,2*60_000)&&evidenceIds.some(key=>{const ev=evidenceMap.get(key);return ev&&authoritative(ev.sourceType)&&fresh(ev.retrievedAt,now,2*60_000);});
+   const priceSourceAvailable=fresh(o.checked_at,now)&&evidenceIds.some(key=>{const ev=evidenceMap.get(key);return ev&&authoritative(ev.sourceType)&&fresh(ev.retrievedAt,now)&&["ticket_offer","free_admission"].includes(ev.claim);});
+   return {id:o.id,category:o.category,seatingType:o.seating_type as SeatingType,priceMin:minorToMoney(o.price_min,o.currency??"VND"),priceMax:minorToMoney(o.price_max,o.currency??"VND"),currency:o.currency,
+     status:trusted?o.status:"UNKNOWN" as const,bookingUrl:o.booking_url,checkedAt:o.checked_at,evidenceIds,
+     priceSourceAvailable,lastObservedStatus:o.status};
+ });
+ return {id:e.id,title:e.title,category:e.category,organizer:e.organizer,startsAt:e.starts_at,endsAt:e.ends_at,timezone:e.timezone,
+ venue:e.venue,city:e.city,country:e.country,officialUrl:e.official_url,accessibility:JSON.parse(e.accessibility_json) as AccessibilityInfo,
+ offers,evidence};
+}
+export async function requireCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()){
+ const event=await getCatalogEvent(db,eventId,now);
+ if(!event)throw new WorkspaceError("EVENT_NOT_FOUND","Event is not in the verified server catalog. Discover or verify it first.",404);
+ return event;
+}
+/** Narrow indexed candidate search; not a substitute for B's real discovery. */
+export async function alternativeEventIds(db:WorkspaceDb,city:string,excluded:string,category:string,from:string,to:string):Promise<string[]>{
+ const candidates=await rows<{id:string}>(db,`SELECT id FROM workspace_events WHERE city=? AND starts_at>=? AND starts_at<=? AND id<>? AND category=?
+ ORDER BY starts_at,id LIMIT 5`,city,from,to,excluded,category);
+ return candidates.map(e=>e.id);
+}
