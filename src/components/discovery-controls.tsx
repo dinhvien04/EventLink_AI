@@ -1,4 +1,5 @@
 "use client";
+import { useId } from "react";
 import { ShieldCheck, ShieldQuestion, Clock3, SlidersHorizontal, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Event } from "@/contracts/eventlink";
 import { useI18n } from "@/i18n/locale";
@@ -33,32 +34,33 @@ export function DiscoveryControls({ value, onChange, scope, chronological = fals
   value: DiscoveryFilters; onChange: (value: DiscoveryFilters) => void; scope: "page" | "result"; chronological?: boolean;
 }) {
   const { t } = useI18n();
+  const id = useId();
   return <fieldset className="discovery-refine">
     <legend><SlidersHorizontal size={17} aria-hidden="true" /> {scope === "page" ? t("Lọc trên trang hiện tại", "Filter this page") : t("Lọc kết quả đã nhận", "Filter returned results")}</legend>
     <div className="discovery-refine-grid">
-      <label className="field">{t("Nguồn sự kiện", "Event source")}
-        <select value={value.source} onChange={e => onChange({ ...value, source: e.target.value as DiscoveryFilters["source"] })}>
+      <label className="field"><span id={id+"-source"}>{t("Nguồn sự kiện", "Event source")}</span>
+        <select aria-labelledby={id+"-source"} value={value.source} onChange={e => onChange({ ...value, source: e.target.value as DiscoveryFilters["source"] })}>
           <option value="all">{t("Tất cả", "All")}</option>
           <option value="verified">{t("Đã xác minh nguồn", "Verified source")}</option>
           <option value="older">{t("Nguồn đã cũ", "Older evidence")}</option>
           <option value="unverified">{t("Chưa xác minh", "Unverified")}</option>
         </select>
       </label>
-      <label className="field">{t("Tình trạng vé", "Ticket status")}
-        <select value={value.ticket} onChange={e => onChange({ ...value, ticket: e.target.value as DiscoveryFilters["ticket"] })}>
+      <label className="field"><span id={id+"-ticket"}>{t("Tình trạng vé", "Ticket status")}</span>
+        <select aria-labelledby={id+"-ticket"} value={value.ticket} onChange={e => onChange({ ...value, ticket: e.target.value as DiscoveryFilters["ticket"] })}>
           <option value="all">{t("Tất cả", "All")}</option>
           {Object.entries(ticketLabels).map(([key,[vi,en]]) => <option key={key} value={key}>{t(vi,en)}</option>)}
         </select>
       </label>
-      <label className="field">{t("Ngân sách vé (VND)", "Ticket budget (VND)")}
-        <select value={value.budget} onChange={e => onChange({ ...value, budget: e.target.value })}>
+      <label className="field"><span id={id+"-budget"}>{t("Ngân sách vé (VND)", "Ticket budget (VND)")}</span>
+        <select aria-labelledby={id+"-budget"} value={value.budget} onChange={e => onChange({ ...value, budget: e.target.value })}>
           <option value="">{t("Tất cả giá", "Any price")}</option>
           <option value="0">{t("Miễn phí đã có giá", "Known free admission")}</option>
           {[100000, 300000, 500000, 1000000, 2000000].map(n => <option key={n} value={n}>{t("Tối đa", "Up to")} {n.toLocaleString(t("vi-VN", "en-US"))} ₫</option>)}
         </select>
       </label>
-      {!chronological && <label className="field">{t("Sắp xếp", "Sort")}
-        <select value={value.sort} onChange={e => onChange({ ...value, sort: e.target.value as DiscoveryFilters["sort"] })}>
+      {!chronological && <label className="field"><span id={id+"-sort"}>{t("Sắp xếp", "Sort")}</span>
+        <select aria-labelledby={id+"-sort"} value={value.sort} onChange={e => onChange({ ...value, sort: e.target.value as DiscoveryFilters["sort"] })}>
           <option value="default">{t("Thứ tự máy chủ", "Server order")}</option>
           <option value="soon">{t("Lịch gần nhất", "Earliest date")}</option>
           <option value="observed">{t("Nguồn cập nhật gần đây", "Recently observed")}</option>

@@ -62,7 +62,7 @@ test("Concert page refinements keep opaque pagination on empty matches; mobile a
   await expect(page.getByRole("button",{name:"Trang tiếp"})).toBeEnabled();
   await page.getByRole("button",{name:"Trang tiếp"}).click();
   await expect(page.getByRole("heading",{name:"SYNTHETIC UI fixture 2"})).toBeVisible();
-  await expect(page.getByText("Đã xác minh còn vé",{exact:true})).toBeVisible();
+  await expect(page.locator(".concert-card").getByText("Đã xác minh còn vé",{exact:true})).toBeVisible();
   expect(cursors).toEqual([null,"opaque-next"]);
   await page.getByRole("button",{name:/Chuyển sang tiếng Anh/}).click();
   await expect(page.getByText("Filter this page",{exact:true})).toBeVisible();

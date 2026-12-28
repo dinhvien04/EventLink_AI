@@ -70,7 +70,7 @@ test("desktop: discover, provenance and event detail with labeled fixture", asyn
   await expect(
     page.getByRole("heading", { name: fixture.title }),
   ).toBeVisible();
-  await expect(page.getByText("Đang bán · chưa xác minh còn vé")).toBeVisible();
+  await expect(page.locator(".event-card").getByText("Đang bán · chưa xác minh còn vé", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Chi tiết", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: fixture.title }),
