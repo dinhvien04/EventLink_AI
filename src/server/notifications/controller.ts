@@ -1,6 +1,6 @@
 import type { InboxNotification, NotificationInbox, NotificationKind, NotificationMutation, NotificationSettingsResult } from "../../contracts/notifications.ts";
 import { artistKey, isSmartNotificationKind, SMART_NOTIFICATION_KINDS } from "../../contracts/notifications.ts";
-import { WorkspaceError, type WorkspaceDb } from "../db/client.ts";
+import { getWorkspaceDb, WorkspaceError, type WorkspaceDb } from "../db/client.ts";
 import { expiredCookie, failure, guardOrigin, readJson, success, workspaceRoute } from "../db/session.ts";
 import { id, nowIso, obj } from "../db/validation.ts";
 import { listNotifications, listWatches, markNotificationRead } from "../watchlist/index.ts";
@@ -23,9 +23,9 @@ export function notificationMutation(raw: unknown): NotificationMutation {
     return { action: "artist", name: (x.name as string).normalize("NFC").trim(), enabled: x.enabled, consent: true };
   throw invalid();
 }
-const noSession: NotificationInbox = {
-  mode: "no_session", notifications: [], unreadCount: null, unreadCountExact: false, preferences: null, artistFollows: null,
-};
+const noSession = (smartAvailable: boolean): NotificationInbox => ({
+  mode: "no_session", smartAvailable, notifications: [], unreadCount: null, unreadCountExact: false, preferences: null, artistFollows: null,
+});
 /** Passive bell lookup must not create a workspace for anonymous navigation.
  * Cookie possession is not authorization: workspaceRoute verifies the actual
  * owner/session, expiry, origin and quotas before any private read or mutation.
@@ -69,12 +69,19 @@ export async function notificationInbox(db: WorkspaceDb, ownerId: string, store:
     unreadCountExact: rows.length < 50, preferences: null, artistFollows: null };
 }
 export function createNotificationController(storeFor: StoreFor = getSmartNotificationStore, route = workspaceRoute) {
+  // Resolve only the configured store adapter, not a session or SQL operation.
+  // A disabled/unsupported/unconfigured store must never reach workspaceRoute,
+  // which reserves shared quota and may allocate a private owner.
+  const configuredStore = (): SmartNotificationStore | null => {
+    try { return storeFor(getWorkspaceDb()); }
+    catch { return null; }
+  };
   return {
     async GET(req: Request) {
       if (new URL(req.url).search) return failure(invalid());
-      if (!hasWorkspaceCookie(req)) return success(noSession);
+      if (!hasWorkspaceCookie(req)) return success(noSession(!!configuredStore()));
       const response=await route(req, async (db, session) => success(await notificationInbox(db, session.ownerId, storeFor(db)), session),{existingOnly:true});
-      return response.status===401 ? success(noSession,{ownerId:"",setCookie:expiredCookie(req)}) : response;
+      return response.status===401 ? success(noSession(!!configuredStore()),{ownerId:"",setCookie:expiredCookie(req)}) : response;
     },
     async PATCH(req: Request) {
       let input:NotificationMutation;
@@ -83,17 +90,21 @@ export function createNotificationController(storeFor: StoreFor = getSmartNotifi
         if (new URL(req.url).search) throw invalid();
         input=notificationMutation(await readJson(req));
       }catch(error){return failure(error);}
+      // Legacy read receipts remain available when smart preferences are off.
+      const smartStore = input.action === "read" ? null : configuredStore();
+      if (input.action !== "read" && !smartStore) return failure(unavailable());
       return route(req, async (db, session) => {
-        const now=nowIso(),store=storeFor(db);
+        const now=nowIso();
         if (input.action === "read") {
+          const store=storeFor(db);
           const notification = await (store ? store.markRead(session.ownerId, input.id, now) : markNotificationRead(db, session.ownerId, input.id, now));
           if (notification.id !== input.id || !Number.isFinite(Date.parse(notification.readAt))) throw unavailable();
           return success({ notification: { id: notification.id, readAt: notification.readAt } }, session);
         }
-        if (!store) throw unavailable();
+        if (!smartStore) throw unavailable();
         const settings = input.action === "preference"
-          ? await store.setPreference(session.ownerId, input, now)
-          : await store.setArtistFollow(session.ownerId, input, now);
+          ? await smartStore.setPreference(session.ownerId, input, now)
+          : await smartStore.setArtistFollow(session.ownerId, input, now);
         return success(publicSettings(settings), session);
       },{existingOnly:true});
     },
@@ -104,9 +115,9 @@ export function createNotificationController(storeFor: StoreFor = getSmartNotifi
         const body=obj(await readJson(req));
         if(new URL(req.url).search||!keys(body,["action","consent"])||body.action!=="start"||body.consent!==true)throw invalid();
       }catch(error){return failure(error);}
+      const store = configuredStore();
+      if (!store) return failure(unavailable());
       return route(req,async(db,session)=>{
-        const store = storeFor(db);
-        if (!store) throw unavailable();
         return success(await notificationInbox(db, session.ownerId, store), session);
       });
     },

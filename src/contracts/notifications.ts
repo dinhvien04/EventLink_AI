@@ -30,15 +30,18 @@ export interface InboxNotification {
   channel: "in_app";
   deliveryStatus: "stored";
 }
-export interface NotificationInbox {
-  mode: "no_session" | "legacy" | "smart";
+export type NotificationInbox = {
   notifications: InboxNotification[];
   /** Legacy inbox is capped at 50: count only the returned rows if not exact. */
   unreadCount: number | null;
   unreadCountExact: boolean;
   preferences: NotificationPreferences | null;
   artistFollows: ArtistFollow[] | null;
-}
+} & (
+  /** Configured smart storage capability; not a session, consent or health check. */
+  { mode: "no_session"; smartAvailable: boolean } |
+  { mode: "legacy" | "smart"; smartAvailable?: never }
+);
 export type NotificationMutation =
   | { action: "read"; id: string }
   | { action: "preference"; kind: SmartNotificationKind; enabled: boolean; consent: true }

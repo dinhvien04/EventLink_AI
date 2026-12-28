@@ -330,3 +330,7 @@ node --experimental-strip-types --test tests/ui/*.test.ts tests/events/concert-c
 5. Only after one approved source is working proceed with price-limit alerts, broader coverage, and original social-impact evaluation in §14.4. A/B should not start overlapping redesigns or new provider work until corrections are reviewed.
 
 **Current status: integration review complete for inspected heads, merge/release blocked by reproduced evidence bugs and production permission/runtime gates.** New PR commits require renewed review; source readiness is not source approval.
+
+## 16. Sprint 4 P1 review follow-up (2026-12-28)
+
+See [Tech Lead 2 P1 handoff](docs/LEAD2_SPRINT4_P1_HANDOFF_2026-12-28.md). Review-only #27; no independent dependency merge, no production activation.

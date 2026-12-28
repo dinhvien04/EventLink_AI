@@ -1,7 +1,7 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { SqliteWorkspace } from "./sqlite-adapter.ts";
-import { one, sql } from "../../src/server/db/client.ts";
+import { one, sql, type WorkspaceDb } from "../../src/server/db/client.ts";
 import { deleteWorkspace } from "../../src/server/db/session.ts";
 import { addWatch } from "../../src/server/watchlist/index.ts";
 import { persistCatalogEvent } from "../../src/server/db/catalog.ts";
@@ -13,6 +13,7 @@ import { addSession, tick } from "./fixtures.ts";
 import { fixtureEvent, fixturePage } from "../events/fixtures.ts";
 import { configuredTrust, extractEvents } from "../../src/server/events/extraction.ts";
 import { neonSmartNotificationStoreFor } from "../../src/server/notifications/composition.ts";
+import { drainConcertNoticeQueue, NOTICE_MAX_ATTEMPTS } from "../../src/server/notifications/queue.ts";
 import { detectConcertNotices } from "../../src/server/notifications/detector.ts";
 import { configureSmartNotificationStore, type ConcertNoticeSnapshot, type NoticeOfferHistory } from "../../src/server/notifications/port.ts";
 
@@ -135,5 +136,116 @@ test("actual collector -> committed source sync -> persisted artist notification
   const failed=await runConcertSync(db,async()=>({sourceId:source,items:[],complete:false,warnings:["SOURCE_UNAVAILABLE"]}),{now:()=>t2});
   assert.equal(failed.status,"failed");
   assert.equal((await one<{continuous:number}>(db,"SELECT continuous FROM workspace_concert_notice_snapshots WHERE source_id=?",source))?.continuous,0);
+ }finally{db.close();}
+});
+
+test("snapshot and candidates roll back together on failed queue write",async t=>{
+ setup(t);const db=new SqliteWorkspace();
+ configureSmartNotificationStore(createDurableSmartNotificationStore);
+ t.after(()=>configureSmartNotificationStore(neonSmartNotificationStoreFor));
+ try{
+  await db.query(sql("INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,?,1,?)",source,url,"event",t0));
+  db.sqlite.exec("CREATE TRIGGER fail_queue BEFORE INSERT ON workspace_concert_notice_queue BEGIN SELECT RAISE(ABORT,'synthetic queue failure'); END");
+  const sync=await runConcertSync(db,(s,o)=>collectConcertBatch(s,{...o,reader:async(u,budget)=>{
+   budget.useRead();return fixturePage(raw(),u,t0);
+  }}),{now:()=>t0});
+  assert.equal(sync.status,"partial");assert.ok(sync.warnings.includes("SMART_NOTIFICATION_INCOMPLETE"));
+  for(const table of ["workspace_concert_notice_snapshots","workspace_concert_notice_queue"])
+   assert.equal((await one<{n:number}>(db,`SELECT count(*) n FROM ${table}`))?.n,0);
+ }finally{db.close();}
+});
+
+test("durable handoff survives stop before fanout, retries partial writes without duplicate or revoked/expired/late recipients",async t=>{
+ setup(t);const db=new SqliteWorkspace(),at=t1,retryAt=new Date(Date.parse(at)+61_000).toISOString();
+ const store=createDurableSmartNotificationStore(db);
+ configureSmartNotificationStore(createDurableSmartNotificationStore);
+ t.after(()=>configureSmartNotificationStore(neonSmartNotificationStoreFor));
+ try{
+  for(const owner of ["eligible","revoked","expired","late","erased"]){
+   await addSession(db,owner,t0);
+   if(owner==="late")continue;
+   await store.setPreference(owner,{kind:"ARTIST_CONCERT_NEW",enabled:true,consent:true},t0);
+   await store.setArtistFollow(owner,{name:"Hòa",enabled:true,consent:true},t0);
+  }
+  await db.query(sql("INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,?,1,?)",source,url,"event",at));
+  // Simulate abrupt stop at the claim boundary: the transaction has already
+  // committed, but no fan-out call or notification insert can have occurred.
+  const stopped:WorkspaceDb={dialect:"sqlite",batch:s=>db.batch(s),query:s=>{
+   if(s.sql.startsWith("UPDATE workspace_concert_notice_queue SET status='leased'"))throw new Error("synthetic process interruption");
+   return db.query(s);
+  }};
+  const first=await runConcertSync(stopped,(s,o)=>collectConcertBatch(s,{...o,reader:async(u,budget)=>{
+   budget.useRead();return fixturePage(raw(),u,at);
+  }}),{now:()=>at});
+  assert.equal(first.status,"success");assert.ok(first.warnings.includes("SMART_NOTIFICATION_RETRY_PENDING"));
+  const queued=await one<{status:string;attempts:number}>(db,"SELECT status,attempts FROM workspace_concert_notice_queue");
+  assert.deepEqual({...queued},{status:"pending",attempts:0});
+  assert.equal((await one<{continuous:number}>(db,"SELECT continuous FROM workspace_concert_notice_snapshots"))?.continuous,1);
+  assert.equal((await one<{n:number}>(db,"SELECT count(*) n FROM workspace_smart_notifications"))?.n,0);
+  await store.setPreference("revoked",{kind:"ARTIST_CONCERT_NEW",enabled:false,consent:true},retryAt);
+  await db.query(sql("UPDATE workspace_sessions SET expires_at=? WHERE id=?",at,"expired"));
+  await deleteWorkspace(db,"erased",retryAt);
+  await store.setPreference("late",{kind:"ARTIST_CONCERT_NEW",enabled:true,consent:true},retryAt);
+  await store.setArtistFollow("late",{name:"Hòa",enabled:true,consent:true},retryAt);
+  // Re-approve a different property ID: DO NOT reinterpret the queued proof.
+  const approval=process.env.EVENTLINK_SMART_NOTICE_SOURCE_APPROVALS!;
+  process.env.EVENTLINK_SMART_NOTICE_SOURCE_APPROVALS=JSON.stringify([{sourceId:source,sourceUrl:url,propertyId:"different"}]);
+  assert.equal((await drainConcertNoticeQueue(db,store,()=>retryAt)).done,0);
+  process.env.EVENTLINK_SMART_NOTICE_SOURCE_APPROVALS=approval;
+  const failure=await drainConcertNoticeQueue(db,{async enqueueEligible(c,now,fence){
+   await store.enqueueEligible(c,now,fence);
+   throw new Error("synthetic interruption after durable inbox insert");
+  }},()=>retryAt);
+  assert.equal(failure.retry,1);
+  assert.equal((await store.list("eligible")).unreadCount,1);
+  assert.equal((await one<{status:string}>(db,"SELECT status FROM workspace_concert_notice_queue"))?.status,"pending");
+  const recoveredAt=new Date(Date.parse(retryAt)+61_000).toISOString();
+  const result=await Promise.all([runConcertSync(db,async()=>{throw Error("idle must not fetch");},{now:()=>recoveredAt}),drainConcertNoticeQueue(db,store,()=>recoveredAt)]);
+  assert.equal(result[0].status,"idle");
+  assert.deepEqual({...await one<Record<string,unknown>>(db,"SELECT status,attempts FROM workspace_concert_notice_queue")},{status:"done",attempts:2});
+  assert.equal((await store.list("eligible")).unreadCount,1);
+  assert.equal((await store.list("late")).unreadCount,0);
+  assert.equal((await store.list("revoked")).unreadCount,0);
+  assert.equal((await one<{n:number}>(db,"SELECT count(*) n FROM workspace_smart_notifications"))?.n,1);
+ }finally{db.close();}
+});
+
+test("expired lease recovery, stale acknowledgement fencing, terminal expiry and attempt cap",async t=>{
+ setup(t);const db=new SqliteWorkspace(),at=t1,later=new Date(Date.parse(at)+121_000).toISOString();
+ configureSmartNotificationStore(createDurableSmartNotificationStore);
+ t.after(()=>configureSmartNotificationStore(neonSmartNotificationStoreFor));
+ try{
+  await db.query(sql("INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,?,1,?)",source,url,"event",at));
+  let calls=0;
+  configureSmartNotificationStore(d=>({...createDurableSmartNotificationStore(d),async enqueueEligible(){calls++;throw Error("temporary");}}));
+  await runConcertSync(db,(s,o)=>collectConcertBatch(s,{...o,reader:async(u,budget)=>{
+   budget.useRead();return fixturePage(raw(),u,at);
+  }}),{now:()=>at});
+  assert.equal(calls,1);
+  const job=await one<{candidate_key:string}>(db,"SELECT candidate_key FROM workspace_concert_notice_queue");
+  assert.ok(job);
+  // A killed worker leaves a lease behind; the next worker reclaims only after expiry.
+  await db.query(sql("UPDATE workspace_concert_notice_queue SET status='leased',lease_token=?,lease_until=? WHERE candidate_key=?","old",later,job.candidate_key));
+  assert.equal((await drainConcertNoticeQueue(db,{async enqueueEligible(){throw Error("must not claim");}},()=>at)).done,0);
+  const afterLease=new Date(Date.parse(later)+1).toISOString();
+  const result=await drainConcertNoticeQueue(db,{async enqueueEligible(c,_now,fence){
+   assert.notEqual(fence?.token,"old");
+   // Simulate replacement worker acquiring the job while this worker was paused.
+   await db.query(sql("UPDATE workspace_concert_notice_queue SET lease_token=? WHERE candidate_key=?","replacement",c.key));
+   return 0;
+  }},()=>afterLease);
+  assert.equal(result.done,0);assert.equal(result.retry,1);
+  assert.deepEqual({...await one<Record<string,unknown>>(db,"SELECT status,lease_token FROM workspace_concert_notice_queue")},{status:"leased",lease_token:"replacement"});
+  await db.query(sql("UPDATE workspace_concert_notice_queue SET attempts=?,lease_until=? WHERE candidate_key=?",NOTICE_MAX_ATTEMPTS,afterLease,job.candidate_key));
+  const dead=await drainConcertNoticeQueue(db,{async enqueueEligible(){throw Error("terminal must not deliver");}},()=>afterLease);
+  assert.equal(dead.dead,1);
+  assert.deepEqual({...await one<Record<string,unknown>>(db,"SELECT status,last_error,lease_token FROM workspace_concert_notice_queue")},{status:"dead",last_error:"RETRY_EXHAUSTED",lease_token:null});
+  // Separate terminal expiry, using the same synthetic payload in a second
+  // independent fixture row, not a real candidate or production operation.
+  await db.query(sql(`INSERT INTO workspace_concert_notice_queue(candidate_key,source_id,source_url,property_id,observed_at,candidate_json,created_at,available_at,expires_at)
+    SELECT ?,source_id,source_url,property_id,observed_at,candidate_json,created_at,created_at,? FROM workspace_concert_notice_queue WHERE candidate_key=?`,
+    "b".repeat(64),later,job.candidate_key));
+  assert.equal((await drainConcertNoticeQueue(db,{async enqueueEligible(){throw Error("expired must not deliver");}},()=>afterLease)).dead,1);
+  assert.deepEqual({...await one<Record<string,unknown>>(db,"SELECT status,last_error FROM workspace_concert_notice_queue WHERE candidate_key=?","b".repeat(64))},{status:"dead",last_error:"EXPIRED"});
  }finally{db.close();}
 });

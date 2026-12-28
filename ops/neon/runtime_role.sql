@@ -1,6 +1,6 @@
 -- MANUAL, reviewed administrator operation, not an automatic migration.
 -- Apply transactionally only to the explicitly authorized EventLink database
--- after 0001 through 0005. Existing role name is an error: do not widen a role silently.
+-- after 0001 through 0006. Existing role name is an error: do not widen a role silently.
 -- NOLOGIN until the owner provisions a password through a secure channel.
 CREATE ROLE eventlink_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 -- Apply only while connected to the explicitly authorized target database.
@@ -56,3 +56,9 @@ GRANT UPDATE (artist_name, enabled, updated_at, smart_requested_at, smart_update
 GRANT SELECT, INSERT ON public.workspace_concert_notice_snapshots TO eventlink_runtime;
 GRANT UPDATE (observed_at, current_json, previous_json, continuous)
   ON public.workspace_concert_notice_snapshots TO eventlink_runtime;
+
+-- 0006 transactional handoff. Payload, consent-independent identity and
+-- expiry are immutable; only bounded retry state may be updated.
+GRANT SELECT, INSERT ON public.workspace_concert_notice_queue TO eventlink_runtime;
+GRANT UPDATE (available_at, status, attempts, lease_token, lease_until, last_error, finished_at)
+  ON public.workspace_concert_notice_queue TO eventlink_runtime;

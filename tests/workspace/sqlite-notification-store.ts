@@ -50,10 +50,10 @@ function notification(n:InboxRow):InboxNotification {
  oldValue:n.old_value,newValue:n.new_value,observedAt:n.observed_at,createdAt:n.created_at,readAt:n.read_at,
  evidence:JSON.parse(n.evidence_json) as Evidence[],channel:"in_app",deliveryStatus:"stored"};
 }
-function validateCandidate(c:NotificationCandidate,now:string) {
+function validateCandidate(c:NotificationCandidate,now:string,fenced=false) {
  time(now);time(c.observedAt);
  if(!/^[a-f0-9]{64}$/.test(c.key)||!isSmartNotificationKind(c.kind)||c.observedAt>now||
-  Date.parse(now)-Date.parse(c.observedAt)>120_000||!/^event_[a-f0-9]{24}$/.test(c.eventId)||
+  (!fenced&&Date.parse(now)-Date.parse(c.observedAt)>120_000)||!/^event_[a-f0-9]{24}$/.test(c.eventId)||
   (c.previousEventId!==null&&!/^event_[a-f0-9]{24}$/.test(c.previousEventId))||
   (c.offerId!==null&&!/^offer_[a-f0-9]{24}$/.test(c.offerId))||
   !c.evidence.length||c.evidence.length>40||
@@ -125,8 +125,10 @@ export function createDurableSmartNotificationStore(db:WorkspaceDb):SmartNotific
    if(input.enabled&&!write.rows.length)throw new WorkspaceError("ARTIST_LIMIT","At most 30 artist subscriptions per workspace.",429);
    return decodeSettings(p,f);
   },
-  async enqueueEligible(candidate,now){
-   const evidence=validateCandidate(candidate,now);
+  async enqueueEligible(candidate,now,fence){
+   const evidence=validateCandidate(candidate,now,!!fence);
+   const fenceSql=fence?" AND EXISTS(SELECT 1 FROM workspace_concert_notice_queue q JOIN workspace_concert_sources src ON src.id=q.source_id WHERE q.candidate_key=? AND q.status='leased' AND q.lease_token=? AND q.lease_until>? AND q.expires_at>? AND src.enabled=1 AND src.url=q.source_url)":"";
+   const fenceParams=fence?[candidate.key,fence.token,now,now]:[];
    const artist=candidate.kind==="ARTIST_CONCERT_NEW", release=candidate.kind==="SALE_UPCOMING"||candidate.kind==="SALE_OPEN";
    const matching=artist
     ? "EXISTS(SELECT 1 FROM workspace_artist_subscriptions a WHERE a.owner_id=p.owner_id AND a.artist_key=? AND a.enabled=1 AND a.created_at<=? AND a.updated_at<=?)"
@@ -140,8 +142,8 @@ export function createDurableSmartNotificationStore(db:WorkspaceDb):SmartNotific
    for(let batch=0;batch<maxFanoutBatches;batch++){
    const [eligible]=await db.batch([sql(`SELECT p.owner_id FROM workspace_smart_notification_preferences p JOIN workspace_sessions s ON s.id=p.owner_id
     WHERE p.kind=? AND p.enabled=1 AND p.updated_at<=? AND s.expires_at>? AND ${predicate}
-    AND NOT EXISTS(SELECT 1 FROM workspace_smart_notifications n WHERE n.owner_id=p.owner_id AND n.candidate_key=?)
-    ORDER BY p.owner_id LIMIT ${cap}`,candidate.kind,candidate.observedAt,now,...matchParams,candidate.key)]);
+    AND NOT EXISTS(SELECT 1 FROM workspace_smart_notifications n WHERE n.owner_id=p.owner_id AND n.candidate_key=?)${fenceSql}
+    ORDER BY p.owner_id LIMIT ${cap}`,candidate.kind,candidate.observedAt,now,...matchParams,candidate.key,...fenceParams)]);
    // Select is only a bounded worklist, NEVER authorization. Recheck every
    // predicate during each atomic INSERT; row locks fence revokes/erasure in
    // PostgreSQL, serializable batch retries write conflicts. The unique key
@@ -155,8 +157,8 @@ export function createDurableSmartNotificationStore(db:WorkspaceDb):SmartNotific
     const eligibility= db.dialect==="postgres" ? predicate.replace(/\)$/, " FOR SHARE)") : predicate;
     return sql(`INSERT INTO workspace_smart_notifications(id,owner_id,candidate_key,kind,event_id,offer_id,artist_name,title,old_value,new_value,observed_at,created_at,evidence_json)
      SELECT ?,p.owner_id,?,?,?,?,?,?,?,?,?,?,? FROM workspace_smart_notification_preferences p JOIN workspace_sessions s ON s.id=p.owner_id
-     WHERE p.owner_id=? AND p.kind=? AND p.enabled=1 AND p.updated_at<=? AND s.expires_at>? AND ${eligibility}${lock}
-     ON CONFLICT(owner_id,candidate_key) DO NOTHING RETURNING id`,notificationId,candidate.key,candidate.kind,candidate.eventId,candidate.offerId,candidate.artistName,candidate.title,candidate.oldValue,candidate.newValue,candidate.observedAt,now,evidence,owner,candidate.kind,candidate.observedAt,now,...matchParams);
+     WHERE p.owner_id=? AND p.kind=? AND p.enabled=1 AND p.updated_at<=? AND s.expires_at>? AND ${eligibility}${fenceSql}${lock}
+     ON CONFLICT(owner_id,candidate_key) DO NOTHING RETURNING id`,notificationId,candidate.key,candidate.kind,candidate.eventId,candidate.offerId,candidate.artistName,candidate.title,candidate.oldValue,candidate.newValue,candidate.observedAt,now,evidence,owner,candidate.kind,candidate.observedAt,now,...matchParams,...fenceParams);
    });
    const results=await db.batch(mutations);
    total+=results.reduce((n,r)=>n+r.rows.length,0);

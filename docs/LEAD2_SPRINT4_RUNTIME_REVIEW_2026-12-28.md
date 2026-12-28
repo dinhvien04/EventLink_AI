@@ -55,3 +55,5 @@ See security review and #12 / integration PR for exact final testing/CI evidence
 - Local full Node globs: 179 total, 171 pass, 0 failures, 8 opt-in skips; above separately exercises three of those live skips (2 runtime + 1 smart). Remaining preexisting old schema-guard live tests require a separate test database/guard. npm test 26/26, lint/typecheck/build PASS. An initial Turbopack build failed because dependencies were symlinked outside the project; with local dependency copy the unchanged app built successfully.
 - Local Playwright: 34 tests discovered; first launch failed because Chromium executable missing, 33 not run; obtain exact-head GitHub CI evidence before review. No browser assertion failures claimed from missing binary.
 - npm audit production dependencies: 0 reported advisories, exit 0. Targeted security results in companion review.
+
+> **P1 follow-up:** see [current handoff](LEAD2_SPRINT4_P1_HANDOFF_2026-12-28.md) for 0006, actual pooled login, and current HOLD gates. The above is historical.

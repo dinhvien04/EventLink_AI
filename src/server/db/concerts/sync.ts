@@ -7,6 +7,8 @@ import { one, sql, WorkspaceError, type WorkspaceDb, type Statement } from "../c
 import { reserveQuota } from "../session.ts";
 import { afterMs, instant, json, moneyToMinor, nowIso } from "../validation.ts";
 import { verifiedSaleStart } from "./sale-evidence.ts";
+import { drainConcertNoticeQueue } from "../../notifications/queue.ts";
+import { getSmartNotificationStore } from "../../notifications/port.ts";
 import { noticeSourceEnabled, invalidateNoticeContinuity, processCommittedConcertObservation } from "../../notifications/committed.ts";
 
 /** Interface assigned to Agent B; collection never receives model/client URLs. */
@@ -94,9 +96,21 @@ async function finish(db:WorkspaceDb,source:Claimed,runId:string,now:string,stat
 }
 /** One bounded, independently leased source per invocation; no public entrypoint. */
 export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{now?:()=>string;approved?:(url:string)=>boolean;deadlineMs?:number}={}){
- const clock=opts.now??nowIso,started=clock(),source=await claim(db,started);
- if(!source)return {claimed:0,saved:0,status:"idle" as const,warnings:[] as string[]};
- const runId=crypto.randomUUID(),warnings:string[]=[];
+ const clock=opts.now??nowIso,started=clock(),source=await claim(db,started),warnings:string[]=[];
+ // Drain on idle invocations too; no source fetch or quota reservation for retry.
+ // A failed dispatch is independent of the already-committed observation.
+ const drain=async()=>{
+  if(process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED!=="1")return;
+  const store=getSmartNotificationStore(db);
+  if(!store)return;
+  try{
+   const work=await drainConcertNoticeQueue(db,store,clock);
+   if(work.retry)warnings.push("SMART_NOTIFICATION_RETRY_PENDING");
+   if(work.dead)warnings.push("SMART_NOTIFICATION_RETRY_DEAD");
+  }catch{warnings.push("SMART_NOTIFICATION_RETRY_PENDING");}
+ };
+ if(!source){await drain();return {claimed:0,saved:0,status:"idle" as const,warnings};}
+ const runId=crypto.randomUUID();
  let saved=0,status:"success"|"partial"|"failed"="failed";
  await db.batch([
  sql("UPDATE workspace_concert_runs SET status='failed',completed_at=?,warnings_json=? WHERE source_id=? AND status='running'",started,json(["ABANDONED_RUN"]),source.id),
@@ -140,5 +154,6 @@ export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{no
   try{await invalidateNoticeContinuity(db,source,source.lease_token,clock());}catch{warnings.push("SMART_NOTIFICATION_INCOMPLETE");}
  }
  await finish(db,source,runId,clock(),status,saved,warnings);
+ await drain();
  return {claimed:1,saved,status,warnings:[...new Set(warnings)]};
 }

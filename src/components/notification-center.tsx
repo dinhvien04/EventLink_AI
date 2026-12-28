@@ -97,6 +97,7 @@ export function NotificationCenter() {
   async function change(input: {action:"preference";kind:SmartNotificationKind;enabled:boolean;consent:true} | {action:"artist";name:string;enabled:boolean;consent:true}) {
     if (lock.current || inbox?.mode !== "smart" || !workspaceIsActive()) return;
     lock.current=true; setBusy(true); setError(null); setStatus("");
+    let unavailable=false;
     try {
       const data = await apiRequest(notificationPath,isNotificationSettings,{method:"PATCH",body:JSON.stringify(input)});
       const matches = input.action === "preference" ? data.preferences[input.kind].enabled === input.enabled :
@@ -108,19 +109,36 @@ export function NotificationCenter() {
         if(input.action==="artist"&&input.enabled) setArtist("");
         setStatus(t("Đã lưu lựa chọn.","Preference saved."));
       }
-    } catch(err) { if(alive.current && workspaceIsActive()) setError(err); }
-    finally {lock.current=false; if(alive.current) setBusy(false);}
+    } catch(err) {
+      if (alive.current && workspaceIsActive()) {
+        setError(err);
+        if(err instanceof ApiRequestError && err.code==="SMART_NOTIFICATIONS_UNAVAILABLE"){
+          unavailable=true;
+          setInbox(null);
+        }
+      }
+    } finally {lock.current=false; if(alive.current) setBusy(false);}
+    if(unavailable) void refresh(true);
   }
   async function start() {
-    if(lock.current || !workspaceIsActive())return;
+    if(lock.current || inbox?.mode !== "no_session" || !inbox.smartAvailable || !workspaceIsActive())return;
     lock.current=true;setBusy(true);setError(null);
     try {
       const data=await apiRequest(notificationPath,isNotificationInbox,{method:"POST",body:JSON.stringify({action:"start",consent:true})});
       if(data.mode!=="smart") throw new ApiRequestError("INVALID_RESPONSE",200);
       if(alive.current&&workspaceIsActive())setInbox(data);
-    }catch(err){if(alive.current&&workspaceIsActive())setError(err);}
-    finally{lock.current=false;if(alive.current)setBusy(false);}
+    }catch(err){
+      if(alive.current&&workspaceIsActive()){
+        setError(err);
+        // A flag can change between the passive read and an explicit start.
+        // The server's unavailable response wins over a stale capability.
+        if(err instanceof ApiRequestError && err.code==="SMART_NOTIFICATIONS_UNAVAILABLE")
+          setInbox(old=>old?.mode==="no_session"?{...old,smartAvailable:false}:old);
+      }
+    }finally{lock.current=false;if(alive.current)setBusy(false);}
   }
+  const canShowSettings = !!inbox && (inbox.mode !== "no_session" || inbox.smartAvailable);
+  const activeTab = canShowSettings ? tab : "inbox";
   const count = inbox?.unreadCount;
   const shown = inbox?.notifications.filter(n=>!unreadOnly||n.readAt===null)??[];
   const badge = count !== null && count !== undefined && count>0 ? (count>99?"99+":String(count)+(!inbox?.unreadCountExact?"+":"")) : null;
@@ -139,8 +157,8 @@ export function NotificationCenter() {
         <button ref={closeButton} className="icon-action" type="button" onClick={close} aria-label={t("Đóng thông báo","Close notifications")}><X size={20} aria-hidden="true"/></button>
       </div>
       <div className="notification-controls">
-        <button type="button" aria-pressed={tab==="inbox"} className="notification-tab" onClick={()=>setTab("inbox")}>{t("Hộp thư","Inbox")}</button>
-        <button type="button" aria-pressed={tab==="settings"} className="notification-tab" onClick={()=>setTab("settings")}><Settings2 size={16} aria-hidden="true"/>{t("Cài đặt","Settings")}</button>
+        <button type="button" aria-pressed={activeTab==="inbox"} className="notification-tab" onClick={()=>setTab("inbox")}>{t("Hộp thư","Inbox")}</button>
+        {canShowSettings&&<button type="button" aria-pressed={activeTab==="settings"} className="notification-tab" onClick={()=>setTab("settings")}><Settings2 size={16} aria-hidden="true"/>{t("Cài đặt","Settings")}</button>}
         <button type="button" className="icon-action refresh-inbox" onClick={()=>void refresh()} disabled={busy} aria-label={t("Làm mới thông báo","Refresh notifications")}><RefreshCw size={17} aria-hidden="true"/></button>
       </div>
       <div className="notification-body" aria-busy={busy}>
@@ -148,8 +166,8 @@ export function NotificationCenter() {
         {status&&<p className="notification-feedback" role="status">{status}</p>}
         {busy&&!inbox&&<p role="status">{t("Đang tải…","Loading…")}</p>}
         {!busy&&!inbox&&!error&&<p>{t("Chưa tải được hộp thư. Hãy làm mới.","Inbox not loaded. Refresh to try again.")}</p>}
-        {tab==="inbox" && inbox?.mode==="no_session" && <div className="notification-empty"><Bell size={29} aria-hidden="true"/><h3>{t("Chưa có phiên theo dõi","No active workspace")}</h3><p>{t("Theo dõi concert để quản lý thông báo trong ứng dụng.","Watch a concert to manage in-app notifications.")}</p><Link href="/concerts" className="button primary" onClick={close}>{t("Khám phá concert","Explore concerts")}</Link></div>}
-        {tab==="inbox" && inbox && inbox.mode!=="no_session" && <>
+        {activeTab==="inbox" && inbox?.mode==="no_session" && <div className="notification-empty"><Bell size={29} aria-hidden="true"/><h3>{t("Chưa có phiên theo dõi","No active workspace")}</h3><p>{t("Theo dõi concert để quản lý thông báo trong ứng dụng.","Watch a concert to manage in-app notifications.")}</p><Link href="/concerts" className="button primary" onClick={close}>{t("Khám phá concert","Explore concerts")}</Link></div>}
+        {activeTab==="inbox" && inbox && inbox.mode!=="no_session" && <>
           <div className="notification-filter"><label><input type="checkbox" checked={unreadOnly} onChange={e=>setUnreadOnly(e.target.checked)}/>{t("Chỉ chưa đọc","Unread only")}</label></div>
           {!shown.length?<div className="notification-empty"><Check size={26} aria-hidden="true"/><h3>{unreadOnly?t("Không có mục chưa đọc trong danh sách","No unread items shown"):t("Chưa có thông báo được lưu","No stored notifications")}</h3><p>{t("Thông báo chỉ xuất hiện khi dịch vụ có dữ liệu đã xác minh và bạn đã cho phép.","Notifications appear only after verified updates and your consent.")}</p><Link href="/watchlist" onClick={close}>{t("Xem danh sách theo dõi","View watchlist")}</Link></div>:
             <ul className="notification-list">{shown.map(n=><li key={n.id} className={n.readAt===null?"notice-row is-unread":"notice-row"}>
@@ -165,9 +183,9 @@ export function NotificationCenter() {
             </li>)}</ul>}
           {!inbox.unreadCountExact&&<p className="notice-time">{t("Chỉ hiển thị tối đa 50 mục gần nhất.","Showing up to 50 recent items.")}</p>}
         </>}
-        {tab==="settings"&&inbox?.mode==="no_session"&&<div className="notification-empty"><p>{t("Mở không gian riêng để chỉnh quyền nhận thông báo. Hành động này không tự bật bất kỳ loại thông báo nào.","Start a private workspace to manage preferences. No notification type is enabled automatically.")}</p><button type="button" className="button primary" disabled={busy} onClick={()=>void start()}>{t("Mở cài đặt thông báo","Start notification settings")}</button></div>}
-        {tab==="settings"&&inbox?.mode==="legacy"&&<div className="notification-empty"><h3>{t("Cài đặt chi tiết chưa khả dụng","Detailed preferences unavailable")}</h3><p>{t("Bạn vẫn có thể bật hoặc tạm dừng các theo dõi hiện có. Chưa thể lưu quyền nhận từng loại thông báo mới.","You can still resume or pause existing watches. Per-type smart notification settings are not available yet.")}</p><Link href="/watchlist" className="button primary" onClick={close}>{t("Quản lý theo dõi","Manage watches")}</Link></div>}
-        {tab==="settings"&&inbox?.mode==="smart"&&inbox.preferences&&inbox.artistFollows&&<>
+        {activeTab==="settings"&&inbox?.mode==="no_session"&&inbox.smartAvailable&&<div className="notification-empty"><p>{t("Mở không gian riêng để chỉnh quyền nhận thông báo. Hành động này không tự bật bất kỳ loại thông báo nào.","Start a private workspace to manage preferences. No notification type is enabled automatically.")}</p><button type="button" className="button primary" disabled={busy} onClick={()=>void start()}>{t("Mở cài đặt thông báo","Start notification settings")}</button></div>}
+        {activeTab==="settings"&&inbox?.mode==="legacy"&&<div className="notification-empty"><h3>{t("Cài đặt chi tiết chưa khả dụng","Detailed preferences unavailable")}</h3><p>{t("Bạn vẫn có thể bật hoặc tạm dừng các theo dõi hiện có. Chưa thể lưu quyền nhận từng loại thông báo mới.","You can still resume or pause existing watches. Per-type smart notification settings are not available yet.")}</p><Link href="/watchlist" className="button primary" onClick={close}>{t("Quản lý theo dõi","Manage watches")}</Link></div>}
+        {activeTab==="settings"&&inbox?.mode==="smart"&&inbox.preferences&&inbox.artistFollows&&<>
           <p className="notification-setting-note">{t("Chỉ lưu trong ứng dụng khi có dữ liệu nguồn đã xác minh. Bật từng loại để đồng ý nhận thông báo từ các theo dõi phù hợp.","In-app only, when verified source data is available. Enable each type to consent to notices from matching follows.")}</p>
           <ul className="notification-settings-list">{SMART_NOTIFICATION_KINDS.map(kind=>{
             const enabled=inbox.preferences![kind].enabled;

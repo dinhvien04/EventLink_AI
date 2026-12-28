@@ -90,7 +90,7 @@ function candidateInput(c: NotificationCandidate, now: string) {
  * erasure and concurrent inserts contend and are retried by fromNeon's
  * rollback-only serialization/deadlock retry policy.
  */
-function enqueuePage(c: NotificationCandidate, now: string): Statement {
+function enqueuePage(c: NotificationCandidate, now: string, fence?: {token:string}): Statement {
   const {at,processingAt,artist,evidenceJson}=candidateInput(c,now);
   const isArtist=c.kind==="ARTIST_CONCERT_NEW";
   const match=isArtist?`JOIN workspace_artist_subscriptions a ON a.owner_id=p.owner_id AND a.artist_key=x.artist_key
@@ -103,16 +103,24 @@ function enqueuePage(c: NotificationCandidate, now: string): Statement {
         AND CASE WHEN x.kind IN ('SALE_UPCOMING','SALE_OPEN') THEN w.notify_release=1 ELSE w.notify_status=1 END
       ORDER BY w.id LIMIT 1 FOR SHARE OF w,t
     ) AS matched ON true`;
+  // Lock the durable queue lease and exact enabled source in every fanout
+  // transaction. A replacement lease cannot race a stale worker's inserts.
+  const dispatch=fence?`dispatch AS MATERIALIZED (
+      SELECT q.candidate_key FROM workspace_concert_notice_queue q
+      JOIN workspace_concert_sources src ON src.id=q.source_id AND src.enabled=1 AND src.url=q.source_url AND src.kind='event'
+      CROSS JOIN x WHERE q.candidate_key=x.candidate_key AND q.status='leased' AND q.lease_token=?
+       AND q.lease_until>GREATEST(x.processing_at,clock_timestamp()) AND q.expires_at>GREATEST(x.processing_at,clock_timestamp())
+      FOR SHARE OF q,src),`:"";
   return sql(`WITH x AS (SELECT ?::text AS candidate_key,?::text AS kind,?::text AS event_id,
       ?::text AS previous_event_id,?::text AS offer_id,?::text AS artist_key,?::text AS artist_name,
       ?::text AS title,?::text AS old_value,?::text AS new_value,?::timestamptz AS observed_at,
       ?::timestamptz AS processing_at,?::text AS evidence_json),
-    eligible AS MATERIALIZED (
+    ${dispatch} eligible AS MATERIALIZED (
       SELECT p.owner_id,s.expires_at,${isArtist?"NULL::text":"matched.id"} AS watch_id
       FROM x JOIN workspace_smart_notification_preferences p ON p.kind=x.kind
       JOIN workspace_sessions s ON s.id=p.owner_id
       ${match}
-      WHERE p.enabled=1 AND p.updated_at<=x.observed_at
+      WHERE p.enabled=1 AND p.updated_at<=x.observed_at ${fence?"AND EXISTS(SELECT 1 FROM dispatch)":""}
         AND s.created_at<=x.observed_at AND s.expires_at>GREATEST(x.processing_at,statement_timestamp())
         AND EXISTS (SELECT 1 FROM workspace_events e WHERE e.id=x.event_id AND e.category='concert')
         AND (x.offer_id IS NULL OR EXISTS (SELECT 1 FROM workspace_offers o WHERE o.event_id=x.event_id AND o.id=x.offer_id))
@@ -127,8 +135,8 @@ function enqueuePage(c: NotificationCandidate, now: string): Statement {
       FROM eligible e CROSS JOIN x
       WHERE e.expires_at>GREATEST(x.processing_at,clock_timestamp())
       ON CONFLICT(smart_owner_id,smart_candidate_key) DO NOTHING RETURNING id
-    ) SELECT (SELECT count(*) FROM eligible) AS selected,(SELECT count(*) FROM inserted) AS inserted`,
-    c.key,c.kind,c.eventId,c.previousEventId,c.offerId,artist,c.artistName,c.title,c.oldValue,c.newValue,at,processingAt,evidenceJson);
+    ) SELECT (SELECT count(*) FROM eligible) AS selected,(SELECT count(*) FROM inserted) AS inserted${fence?",EXISTS(SELECT 1 FROM dispatch) AS fenced":""}`,
+    c.key,c.kind,c.eventId,c.previousEventId,c.offerId,artist,c.artistName,c.title,c.oldValue,c.newValue,at,processingAt,evidenceJson,...(fence?[fence.token]:[]));
 }
 
 /** PostgreSQL-only store. The API factory is explicitly disabled until the
@@ -203,13 +211,14 @@ export function createNeonSmartNotificationStore(db: WorkspaceDb): SmartNotifica
       }
       return current;
     },
-    async enqueueEligible(candidate,now) {
-      const stmt=enqueuePage(candidate,now);let stored=0;
+    async enqueueEligible(candidate,now,fence) {
+      const stmt=enqueuePage(candidate,now,fence);let stored=0;
       // Each page excludes already-stored keys. This is a durable progress
       // marker even after timeout, process crash or a concurrent fanout.
       for(let page=0;page<MAX_PAGES;page++){
         const [result]=await db.batch([stmt]);
-        const r=result.rows[0] as {selected:number;inserted:number};
+        const r=result.rows[0] as {selected:number;inserted:number;fenced?:boolean};
+        if(fence&&!r.fenced)throw new WorkspaceError("SMART_FANOUT_RETRY","Notification lease no longer valid.",503);
         stored+=Number(r.inserted);
         if(Number(r.selected)<PAGE)return stored;
       }

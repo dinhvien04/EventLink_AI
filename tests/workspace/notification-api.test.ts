@@ -5,6 +5,7 @@ import { sessionFor, deleteWorkspace } from "../../src/server/db/session.ts";
 import { persistCatalogEvent } from "../../src/server/db/catalog.ts";
 import { addWatch, runWatchScheduler } from "../../src/server/watchlist/index.ts";
 import { createNotificationController, notificationMutation } from "../../src/server/notifications/controller.ts";
+import "../../src/server/notifications/composition.ts";
 import { createDurableSmartNotificationStore } from "./sqlite-notification-store.ts";
 import { isNotificationInbox, isNotificationSettings, applyInboxRead } from "../../src/lib/notifications.ts";
 import { SqliteWorkspace } from "./sqlite-adapter.ts";
@@ -16,6 +17,35 @@ const request=(cookie:string|null, method="GET", body?:unknown, suffix="",origin
  ...(body===undefined?{}:{body:JSON.stringify(body)}),
 });
 const data=async (response:Response)=>{const result=await response.json();assert.equal(result.ok,true);return result.data;};
+
+test("disabled smart notification start and settings mutations cannot allocate a session or consume quotas",async()=>{
+ const db=new SqliteWorkspace();configureWorkspaceDb(db);
+ const previousFlag=process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED;
+ process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED="0";
+ try{
+  const api=createNotificationController();
+  const start=await api.POST(request(null,"POST",{action:"start",consent:true}));
+  assert.equal(start.status,503);assert.equal(start.headers.get("set-cookie"),null);
+  assert.equal((await start.json()).error.code,"SMART_NOTIFICATIONS_UNAVAILABLE");
+  const anonymous=await api.GET(request(null));
+  assert.equal((await data(anonymous)).smartAvailable,false);
+  assert.equal(anonymous.headers.get("set-cookie"),null);
+  const disablePatch=await api.PATCH(request(null,"PATCH",{action:"preference",kind:"PRICE_CHANGED",enabled:true,consent:true}));
+  assert.equal(disablePatch.status,503);assert.equal(disablePatch.headers.get("set-cookie"),null);
+  assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_sessions"))?.n,0);
+  assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_quota"))?.n,0);
+  // Even an authenticated legacy session's attempt must not spend its quota.
+  const session=await sessionFor(request(null),db,T0),cookie=session.setCookie!.split(";")[0];
+  const before=(await one<{n:number}>(db,"SELECT COALESCE(SUM(used),0) n FROM workspace_quota"))?.n;
+  assert.equal((await api.POST(request(cookie,"POST",{action:"start",consent:true}))).status,503);
+  assert.equal((await api.PATCH(request(cookie,"PATCH",{action:"artist",name:"Hòa",enabled:true,consent:true}))).status,503);
+  assert.equal((await one<{n:number}>(db,"SELECT COALESCE(SUM(used),0) n FROM workspace_quota"))?.n,before);
+  assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_sessions"))?.n,1);
+ }finally{
+  if(previousFlag===undefined)delete process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED;else process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED=previousFlag;
+  db.close();
+ }
+});
 
 test("actual legacy SQLite inbox, same-owner read and erasure; anonymous bell does not create a workspace",async()=>{
  const db=new SqliteWorkspace();configureWorkspaceDb(db);
@@ -71,8 +101,19 @@ test("smart controller uses durable SQLite settings, owner isolation, consent an
   assert.equal((await api.POST(request(null,"POST",{action:"start",consent:false}))).status,400);
   assert.equal((await api.PATCH(request(null,"PATCH",{action:"preference",kind:"PRICE_CHANGED",enabled:true,consent:true}))).status,401);
   assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_sessions"))?.n,0);
-  const a=await sessionFor(request(null),db,T0),b=await sessionFor(request(null),db,T0);
-  const ca=a.setCookie!.split(";")[0],cb=b.setCookie!.split(";")[0];
+  const beforePassive=(await one<{n:number}>(db,"SELECT COALESCE(SUM(used),0) n FROM workspace_quota"))?.n;
+  const passive=await api.GET(request(null));
+  assert.equal((await data(passive)).smartAvailable,true);
+  assert.equal(passive.headers.get("set-cookie"),null);
+  assert.equal((await one<{n:number}>(db,"SELECT COALESCE(SUM(used),0) n FROM workspace_quota"))?.n,beforePassive);
+  const start=await api.POST(request(null,"POST",{action:"start",consent:true}));
+  assert.ok(start.headers.get("set-cookie"));
+  const started=await data(start);assert.equal(started.mode,"smart");
+  assert.equal(Object.values(started.preferences).every(p=>(p as {enabled:boolean}).enabled===false),true);
+  assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_sessions"))?.n,1);
+  const ca=start.headers.get("set-cookie")!.split(";")[0];
+  const a=await sessionFor(request(ca),db),b=await sessionFor(request(null),db);
+  const cb=b.setCookie!.split(";")[0];
   const enabled=await data(await api.PATCH(request(ca,"PATCH",{action:"preference",kind:"PRICE_CHANGED",enabled:true,consent:true})));
   assert.ok(isNotificationSettings(enabled));assert.equal(enabled.preferences.PRICE_CHANGED.enabled,true);
   assert.equal((await data(await api.GET(request(cb)))).preferences.PRICE_CHANGED.enabled,false);
@@ -100,7 +141,9 @@ test("smart controller uses durable SQLite settings, owner isolation, consent an
   assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_artist_subscriptions"))?.n,0);
   assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_smart_notification_preferences"))?.n,0);
   assert.equal((await createDurableSmartNotificationStore(db).list(b.ownerId)).artistFollows.length,0);
-  assert.equal((await data(await api.GET(request(ca)))).mode,"no_session");
+  const stale=await api.GET(request(ca));
+  const staleInbox=await data(stale);assert.equal(staleInbox.mode,"no_session");assert.equal(staleInbox.smartAvailable,true);
+  assert.ok(stale.headers.get("set-cookie")?.includes("Max-Age=0"));
   assert.equal((await api.PATCH(request(ca,"PATCH",{action:"artist",name:"Hòa",enabled:true,consent:true}))).status,401);
   assert.equal((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_sessions"))?.n,1);
  }finally{
@@ -114,6 +157,8 @@ test("notification input validation and response guards distinguish unavailable 
  assert.throws(()=>notificationMutation({action:"artist",name:" ",enabled:true,consent:true}));
  assert.deepEqual(notificationMutation({action:"artist",name:" Hòa ",enabled:true,consent:true}),{action:"artist",name:"Hòa",enabled:true,consent:true});
  const missing={mode:"no_session",notifications:[],unreadCount:null,unreadCountExact:false,preferences:null,artistFollows:null};
- assert.ok(isNotificationInbox(missing));assert.equal(isNotificationInbox({...missing,unreadCount:0}),false);
+ assert.equal(isNotificationInbox(missing),false);
+ assert.ok(isNotificationInbox({...missing,smartAvailable:false}));assert.ok(isNotificationInbox({...missing,smartAvailable:true}));
+ assert.equal(isNotificationInbox({...missing,smartAvailable:false,unreadCount:0}),false);
  assert.equal(isNotificationInbox({mode:"smart",notifications:[],unreadCount:0,unreadCountExact:true,preferences:null,artistFollows:null}),false);
 });

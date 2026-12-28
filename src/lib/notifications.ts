@@ -40,9 +40,9 @@ export function isNotificationInbox(x: unknown): x is NotificationInbox {
       x.notifications.length > 50 || !x.notifications.every(notification) ||
       new Set(x.notifications.map(n => n.id)).size !== x.notifications.length ||
       typeof x.unreadCountExact !== "boolean") return false;
-  if (x.mode === "no_session") return x.notifications.length === 0 && x.unreadCount === null && !x.unreadCountExact &&
+  if (x.mode === "no_session") return typeof x.smartAvailable === "boolean" && x.notifications.length === 0 && x.unreadCount === null && !x.unreadCountExact &&
     x.preferences === null && x.artistFollows === null;
-  if (typeof x.unreadCount !== "number" || !Number.isSafeInteger(x.unreadCount) || x.unreadCount < x.notifications.filter(n=>n.readAt===null).length) return false;
+  if (Object.hasOwn(x,"smartAvailable") || typeof x.unreadCount !== "number" || !Number.isSafeInteger(x.unreadCount) || x.unreadCount < x.notifications.filter(n=>n.readAt===null).length) return false;
   if (x.mode === "legacy") return x.preferences === null && x.artistFollows === null &&
     x.unreadCount === x.notifications.filter(n=>n.readAt===null).length && (!x.unreadCountExact || x.notifications.length < 50);
   return x.unreadCountExact && isNotificationSettings(x);

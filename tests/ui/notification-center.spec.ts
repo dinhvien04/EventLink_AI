@@ -68,6 +68,38 @@ test("legacy mode remains honest; mobile center fits and preferences are unavail
  await expect(modal).not.toBeVisible();
 });
 
+for (const viewport of [{width:1280,height:800},{width:320,height:740}]) {
+ test(`disabled smart settings stay hidden without session or quota at ${viewport.width}px`,async({page})=>{
+  const {SqliteWorkspace}=await import("../workspace/sqlite-adapter.ts");
+  const {configureWorkspaceDb,one}=await import("../../src/server/db/client.ts");
+  const {createNotificationController}=await import("../../src/server/notifications/controller.ts");
+  const db=new SqliteWorkspace();configureWorkspaceDb(db);
+  const api=createNotificationController(()=>null);
+  let writes=0;let cookies=0;
+  try{
+   await page.setViewportSize(viewport);
+   await page.route("**/api/notifications",async route=>{
+    const req=route.request(),method=req.method() as "GET"|"POST"|"PATCH";
+    if(method!=="GET")writes++;
+    const headers=new Headers(await req.allHeaders());
+    const response=await api[method](new Request(req.url(),{method,headers,...(method==="GET"?{}:{body:req.postData()??""})}));
+    if(response.headers.has("set-cookie"))cookies++;
+    await route.fulfill({status:response.status,contentType:"application/json",body:await response.text()});
+   });
+   await page.goto("/");
+   await page.getByRole("button",{name:/Thông báo,/}).click();
+   const modal=page.getByRole("dialog",{name:"Thông báo"});
+   await expect(modal.getByText("Chưa có phiên theo dõi")).toBeVisible();
+   await expect(modal.getByRole("button",{name:"Cài đặt"})).toHaveCount(0);
+   await expect(modal.getByRole("button",{name:"Mở cài đặt thông báo"})).toHaveCount(0);
+   await expect(modal.getByRole("link",{name:"Khám phá concert"})).toBeVisible();
+   expect(writes).toBe(0);expect(cookies).toBe(0);
+   expect((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_sessions"))?.n).toBe(0);
+   expect((await one<{n:number}>(db,"SELECT COUNT(*) n FROM workspace_quota"))?.n).toBe(0);
+  }finally{db.close();}
+ });
+}
+
 test("mobile smart settings use actual persistent repository and API, default off, reload and unfollow",async({page})=>{
  const {SqliteWorkspace}=await import("../workspace/sqlite-adapter.ts");
  const {configureWorkspaceDb}=await import("../../src/server/db/client.ts");

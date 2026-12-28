@@ -1,29 +1,16 @@
 import type { Evidence } from "../../contracts/eventlink.ts";
 import type { ConcertObservation } from "../concerts/collector.ts";
-import { verifiedNoticeIdentity, type ApprovedOccurrenceContract } from "../concerts/notice-identity.ts";
-import { occurrencePropertyId } from "../concerts/identity-primitives.ts";
+import { verifiedNoticeIdentity } from "../concerts/notice-identity.ts";
 import { one, sql, type WorkspaceDb } from "../db/client.ts";
 import { moneyToMinor } from "../db/validation.ts";
 import "./composition.ts";
 import { getSmartNotificationStore, type ConcertNoticeSnapshot, type NoticeOfferHistory } from "./port.ts";
-import { processConcertNotices } from "./detector.ts";
+import { detectConcertNotices } from "./detector.ts";
+import { approvalFor, durableCandidateStatements } from "./queue.ts";
 
 type Source = {id:string;url:string;kind:"listing"|"event"};
 type Baseline = {observed_at:string;current_json:string;previous_json:string|null;continuous:number};
 
-/** Strict, explicit Lead approval of the exact B #26 contract. Empty,
- * malformed or ambiguous configuration never authorizes a source. */
-function approvalFor(source:Source):ApprovedOccurrenceContract|undefined {
- if(process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED!=="1"||source.kind!=="event")return;
- const raw=process.env.EVENTLINK_SMART_NOTICE_SOURCE_APPROVALS??"";
- if(!raw||raw.length>16384)return;
- try{
-  const entries:unknown=JSON.parse(raw);
-  if(!Array.isArray(entries)||entries.length>50)return;
-  const matches=entries.filter((a):a is ApprovedOccurrenceContract=>!!a&&typeof a==="object"&&a.sourceId===source.id&&a.sourceUrl===source.url);
-  if(matches.length===1&&occurrencePropertyId(matches[0].propertyId))return matches[0];
- }catch{/* fail closed */}
-}
 export function noticeSourceEnabled(db:WorkspaceDb,source:Source):boolean {return !!approvalFor(source)&&!!getSmartNotificationStore(db);}
 function history(s:ConcertNoticeSnapshot|null):NoticeOfferHistory[] {
  return s?s.event.offers.map(o=>({
@@ -42,9 +29,9 @@ export async function invalidateNoticeContinuity(db:WorkspaceDb,source:Source,le
  * No provider calls or inferred occurrence identity. */
 export async function processCommittedConcertObservation(db:WorkspaceDb,source:Source,item:ConcertObservation,complete:boolean,knownAt:string|null,leaseToken:string,now:string) {
  if(!noticeSourceEnabled(db,source))return;
- const store=getSmartNotificationStore(db);
- if(!store)return;
- const identity=verifiedNoticeIdentity(source.id,item,complete,approvalFor(source));
+ const approval=approvalFor(source);
+ if(!approval)return;
+ const identity=verifiedNoticeIdentity(source.id,item,complete,approval);
  if(!identity){await invalidateNoticeContinuity(db,source,leaseToken,now);throw new Error("NOTICE_OCCURRENCE_UNREVIEWED");}
  const key=identity.occurrenceKey;
  // Verify the exact source/observation, lease, and canonical evidence has
@@ -93,13 +80,14 @@ export async function processCommittedConcertObservation(db:WorkspaceDb,source:S
  const previous=replay?(read.previous_json?JSON.parse(read.previous_json) as ConcertNoticeSnapshot:null):
   prior?{...prior,complete:prior.complete&&read!.continuous===1}:null;
  if(replay&&JSON.stringify(current)!==read.current_json)return;
- const done=await db.query(sql(`INSERT INTO workspace_concert_notice_snapshots(source_id,occurrence_key,observed_at,current_json,previous_json,continuous)
+ const currentJson=JSON.stringify(current),previousJson=previous?JSON.stringify(previous):null;
+ const candidates=detectConcertNotices({current,previous,history:history(previous),now});
+ await db.batch([sql(`INSERT INTO workspace_concert_notice_snapshots(source_id,occurrence_key,observed_at,current_json,previous_json,continuous)
   SELECT ?,?,?,?,?,1 WHERE EXISTS(SELECT 1 FROM workspace_concert_sources WHERE id=? AND enabled=1 AND lease_token=? AND lease_until>?)
   ON CONFLICT(source_id,occurrence_key) DO UPDATE SET observed_at=excluded.observed_at,current_json=excluded.current_json,
   previous_json=excluded.previous_json,continuous=1
   WHERE workspace_concert_notice_snapshots.observed_at=? AND workspace_concert_notice_snapshots.continuous=? RETURNING occurrence_key`,
-  source.id,key,item.observedAt,JSON.stringify(current),previous?JSON.stringify(previous):null,source.id,leaseToken,now,
-  read?.observed_at??item.observedAt,read?.continuous??1));
- if(!done.rows.length)return;
- await processConcertNotices({current,previous,history:history(previous),now},store);
+  source.id,key,item.observedAt,currentJson,previousJson,source.id,leaseToken,now,
+  read?.observed_at??item.observedAt,read?.continuous??1),
+  ...durableCandidateStatements({source,propertyId:approval.propertyId,occurrenceKey:key,observedAt:item.observedAt,currentJson,previousJson,sourceLease:leaseToken,now,candidates})]);
 }
