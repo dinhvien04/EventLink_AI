@@ -46,6 +46,7 @@ test("enqueue is deterministic by existing inbox notification and channel",async
   assert.equal(result?.id,"queue1");
   assert.match(statements[0].sql,/ON CONFLICT\(notification_id,channel\) DO NOTHING/);
   assert.match(statements[0].sql,/p.email_enabled=1/);
+  assert.match(statements[0].sql,/n.created_at>=p.updated_at/);
   await assert.rejects(enqueueDelivery(db,"owner","notification1","sms" as "email",AT),/Invalid channel/);
 });
 test("claims are fenced, SKIP LOCKED, consent-aware and bounded",async()=>{
@@ -59,6 +60,7 @@ test("claims are fenced, SKIP LOCKED, consent-aware and bounded",async()=>{
   assert.match(statements[0].sql,/FOR UPDATE OF o SKIP LOCKED/);
   assert.match(statements[0].sql,/s.expires_at>/);
   assert.match(statements[0].sql,/p.email_enabled=1/);
+  assert.match(statements[0].sql,/n.created_at>=p.updated_at/);
   assert.match(statements[0].sql,/workspace_notification_attempts/);
   await assert.rejects(claimDelivery(db,AT,0),/Invalid lease duration/);
 });
