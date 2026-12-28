@@ -90,11 +90,13 @@ export interface DiscoveryLead {
 }
 export interface SearchEventsResponse extends CatalogPersistence {
   discoveryLeads?: DiscoveryLead[];
+  searchSource?: "catalog" | "live";
   events: Event[];
   evidence: Evidence[];
   warnings: string[];
   freshness: Freshness;
 }
+export interface CatalogSearchResponse extends SearchEventsResponse { nextCursor: string | null }
 /** Persisted concert feed; source metadata may be unknown. */
 export interface ConcertItem { event: Event; artistNames: string[]; onSaleAt: ISODateTime | null; lastSyncedAt: ISODateTime | null }
 export interface ConcertCatalogResponse { items: ConcertItem[]; nextCursor: string | null; lastSuccessfulSyncAt: ISODateTime | null }

@@ -195,6 +195,10 @@ export function Warnings({ warnings }: { warnings: string[] }) {
     ACCESSIBILITY_NOT_VERIFIED: t("Thông tin hỗ trợ tiếp cận chưa được xác minh.", "Accessibility information is not verified."),
     CONCERT_IDENTITY_CONFLICT: t("Một số nguồn có thông tin sự kiện mâu thuẫn nên chưa được hiển thị.", "Conflicting event identities were withheld."),
     CONFLICTING_SOURCE: t("Các nguồn có thông tin vé mâu thuẫn; hãy kiểm tra lại.", "Ticket sources conflict; please recheck."),
+    CATALOG_SNAPSHOT: t("Kết quả từ danh mục đã lưu; tình trạng vé hiện tại chưa xác minh.", "Saved catalog results; current ticket availability is not verified."),
+    CATALOG_EMPTY: t("Chưa có sự kiện phù hợp trong danh mục đã kiểm duyệt.", "No matching event in the reviewed catalog."),
+    CATALOG_PROVIDER_UNAVAILABLE: t("Tìm kiếm trực tuyến đang gián đoạn hoặc hết hạn mức. Danh mục lưu sẵn vẫn khả dụng.", "Live search is unavailable or at its limit. The saved catalog remains available."),
+    CATALOG_ACCESSIBILITY_UNCONFIRMED: t("Thông tin tiếp cận trong danh mục chưa được kiểm tra trực tiếp.", "Catalog accessibility information has not been checked live."),
     CATALOG_PERSISTENCE_INCOMPLETE: t(
       "Một số sự kiện chưa được xác nhận lưu vào danh mục máy chủ. Hãy mở chi tiết để kiểm tra trước khi theo dõi.",
       "Some events are not confirmed in the server catalog. Open their details to check before creating a watch.",

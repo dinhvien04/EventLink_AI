@@ -7,6 +7,7 @@ import { authoritative,fresh,getCatalogEvent,persistCatalogEvent } from "./catal
 import { WorkspaceError,type WorkspaceDb } from "./client.ts";
 import { reserveQuota } from "./session.ts";
 import { createSequentialSearchQuota, SEARCH_MONTHLY_CAP, SEARCH_DAILY_CAP } from "./search-quota.ts";
+import { catalogEnabled,queryCatalog } from "./catalog-search.ts";
 import { nowIso } from "./validation.ts";
 
 export interface PersistedDiscovery { persistedEventIds:string[]; warnings:string[] }
@@ -73,13 +74,25 @@ function conservativeVerification(result:VerifyTicketResponse,relatedUrls:string
 /** B/Lead entrypoint using the same selected database as planner/watch/impact.
  * No provider call proceeds if shared quota storage is unavailable.
  */
-export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayService=eventService,clock=nowIso){
+export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayService=eventService,clock=nowIso,options:{catalogFirst?:boolean}={}){
  const priority=service.usesCreditPriority?createSequentialSearchQuota(db,service.gate.limits,clock):undefined;
  return {
   async searchEvents(input:unknown):Promise<SearchEventsResponse & PersistedDiscovery>{
    const args:SearchEventsRequest=parseSearch(input);
-   const start=clock();if(!priority)await reserveDiscovery(db,service,start);await reserveRead(db,start);
-   return storeResult(db,await service.searchEvents(args,priority),clock());
+   const start=clock();
+   const useCatalog=options.catalogFirst??catalogEnabled();
+   const snapshot=useCatalog?await queryCatalog(db,args,start):null;
+   if(snapshot?.events.length)return {...snapshot,persistedEventIds:snapshot.persistedEventIds??[]};
+   const fallback=()=>({...snapshot!,persistedEventIds:snapshot!.persistedEventIds??[],warnings:[...snapshot!.warnings,"CATALOG_PROVIDER_UNAVAILABLE"]});
+   try{
+    if(!priority)await reserveDiscovery(db,service,start);await reserveRead(db,start);
+    const result=await service.searchEvents(args,priority);
+    if(snapshot&&!result.events.length&&(result.warnings.includes("SEARCH_UNAVAILABLE")||result.warnings.includes("NO_SEARCH_PROVIDER_CONFIGURED")))return fallback();
+    return storeResult(db,{...result,searchSource:"live" as const},clock());
+   }catch(error){
+    if(snapshot&&((error instanceof WorkspaceError&&error.status===429)||(error instanceof RetrievalError&&["RATE_LIMIT","QUOTA","READ_LIMIT","UNAVAILABLE","TIMEOUT","AUTHENTICATION","ACCESS_DENIED","INVALID_RESPONSE"].includes(error.code))))return fallback();
+    throw error;
+   }
   },
   async findOfficialSource(input:unknown){
    const args=parseOfficial(input);const start=clock();

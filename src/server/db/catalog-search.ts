@@ -1,0 +1,98 @@
+import type { CatalogSearchResponse, SearchEventsRequest } from "../../contracts/eventlink.ts";
+import { configuredTrust, vietnamCity, type TrustPolicy } from "../events/extraction.ts";
+import { publicCatalogEvent } from "../events/catalog-view.ts";
+import { InputError, parseSearch } from "../events/validation.ts";
+import { authoritative, getCatalogEvents } from "./catalog.ts";
+import { rows, type SqlValue, type WorkspaceDb } from "./client.ts";
+
+export const catalogEnabled = () => process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED === "1";
+export const foldCatalog = (value: string) => value.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
+const cityAliases = [
+ ["ha noi","hanoi"],["ho chi minh","hcm","hcmc","sai gon","saigon"],["da nang","danang"],
+ ["hai phong","haiphong"],["da lat","dalat"],["quy nhon"],["quang ngai"],["can tho"],["hue"],["nha trang"],
+ ["vung tau"],["bien hoa"],["buon ma thuot"],["ha long"],
+];
+function cities(value:string) {
+ const key=vietnamCity(value), aliases=cityAliases.find(a=>a[0]===key);
+ return [...new Set([foldCatalog(value),...(aliases??[]).flatMap(a=>[a,"tp "+a,"thanh pho "+a,a+" city"])])];
+}
+type Candidate={id:string;starts_at:string|null};
+function decodeCursor(value:string|undefined):Candidate|null {
+ if(!value)return null;
+ try{
+  if(value.length>400||!/^[A-Za-z0-9_-]+$/.test(value))throw Error();
+  const [at,id,...rest]=JSON.parse(Buffer.from(value,"base64url").toString("utf8"));
+  if(rest.length||typeof id!=="string"||!/^[a-zA-Z0-9_-]{1,128}$/.test(id)||!(at===null||typeof at==="string"&&new Date(at).toISOString()===at))throw Error();
+  return {id,starts_at:at};
+ }catch{throw new InputError("Invalid catalog cursor.");}
+}
+const encodeCursor=(c:Candidate)=>Buffer.from(JSON.stringify([c.starts_at,c.id])).toString("base64url");
+const localMidnight=(value:string)=>new Date(value+"T00:00:00+07:00").toISOString();
+export function catalogQueryParams(url:URL){
+ const q=url.searchParams, allowed=new Set(["keyword","city","dateFrom","dateTo","categories","freeOnly","maxBudget","locale","limit","cursor"]);
+ if([...q.keys()].some(k=>!allowed.has(k)||q.getAll(k).length!==1))throw new InputError("Invalid catalog query.");
+ const raw:Record<string,unknown>={};
+ for(const k of ["keyword","city","dateFrom","dateTo","locale"])if(q.has(k))raw[k]=q.get(k);
+ if(q.has("categories"))raw.categories=q.get("categories")!.split(",");
+ if(q.has("freeOnly")){if(!["true","false"].includes(q.get("freeOnly")!))throw new InputError("Invalid freeOnly.");raw.freeOnly=q.get("freeOnly")==="true";}
+ if(q.has("maxBudget")){if(!/^\d{1,11}$/.test(q.get("maxBudget")!))throw new InputError("Invalid maxBudget.");raw.maxBudget=Number(q.get("maxBudget"));}
+ const limit=q.has("limit")&&/^\d{1,2}$/.test(q.get("limit")!)?Number(q.get("limit")):q.has("limit")?0:12;
+ if(limit<1||limit>20)throw new InputError("Invalid catalog limit.");
+ return {search:parseSearch(raw),limit,cursor:q.get("cursor")??undefined};
+}
+export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy}={}):Promise<CatalogSearchResponse>{
+ const limit=opts.limit??12;
+ if(!Number.isInteger(limit)||limit<1||limit>20)throw new InputError("Invalid catalog limit.");
+ const cursor=decodeCursor(opts.cursor), trust=opts.trust??configuredTrust();
+ const pg=db.dialect==="postgres";
+ const conditions=["e.official_url IS NOT NULL","EXISTS (SELECT 1 FROM workspace_evidence p WHERE p.event_id=e.id AND p.url=e.official_url AND p.claim='event_identity' AND p.source_type IN ('official_organizer','authorized_seller') AND p.retrieved_at<=?)"];
+ const params:SqlValue[]=[now];
+ const add=(predicate:string,...values:SqlValue[])=>{conditions.push(predicate);params.push(...values);};
+ if(search.city){
+  const alias=cities(search.city);
+  add("workspace_catalog_fold(e.city) IN ("+alias.map(()=>"?").join(",")+")",...alias);
+  if(vietnamCity(search.city))add("(e.country IS NULL OR workspace_catalog_fold(e.country) IN ('vn','viet nam','vietnam'))");
+ }
+ if(search.categories?.length)add("e.category IN ("+search.categories.map(()=>"?").join(",")+")",...search.categories);
+ if(search.dateFrom)add("e.starts_at>=?",localMidnight(search.dateFrom));
+ if(search.dateTo)add("e.starts_at<?",new Date(Date.parse(localMidnight(search.dateTo))+86400000).toISOString());
+ if(!search.dateFrom&&!search.dateTo)add("(e.starts_at IS NULL OR e.starts_at>=? OR e.ends_at>=?)",now,now);
+ const normalizedKeyword=foldCatalog(search.keyword??"");
+ // "concert" is a category intent, not a literal requirement in Vietnamese titles.
+ const genericConcert=/^(?:concert|hoa nhac|dem nhac|buoi hoa nhac|chuong trinh ca nhac)$/.test(normalizedKeyword);
+ const concertPrefix=/^concert(?: |$)/.test(normalizedKeyword);
+ if((genericConcert||concertPrefix)&&(!search.categories?.length||search.categories.includes("concert")))add("e.category='concert'");
+ const text=genericConcert?"":concertPrefix?normalizedKeyword.replace(/^concert(?: |$)/,""):normalizedKeyword;
+ const words=[...new Set(text.split(" ").filter(Boolean))];
+ if(search.keyword&&((!words.length&&!genericConcert)||words.length>12))return {events:[],evidence:[],persistedEventIds:[],freshness:{checkedAt:null,stale:true},searchSource:"catalog",warnings:["CATALOG_EMPTY"],nextCursor:null};
+ const eventText="workspace_catalog_fold(coalesce(e.title,'')||' '||coalesce(e.organizer,'')||' '||coalesce(e.venue,'')||' '||coalesce(e.city,''))";
+ for(const word of words){
+  if(pg)add("(to_tsvector('simple'::regconfig,"+eventText+") @@ to_tsquery('simple',?) OR e.id IN (SELECT m.event_id FROM workspace_concert_meta m WHERE to_tsvector('simple'::regconfig,workspace_catalog_fold(m.artist_names_json)) @@ to_tsquery('simple',?)))",word+":*",word+":*");
+  else add("(instr(' '||"+eventText+",?)>0 OR EXISTS(SELECT 1 FROM workspace_concert_meta m WHERE m.event_id=e.id AND instr(' '||workspace_catalog_fold(m.artist_names_json),?)>0))"," "+word," "+word);
+ }
+ if(search.freeOnly||search.maxBudget!==undefined){
+  const cap=search.freeOnly?0:Math.floor(search.maxBudget!);
+  add("EXISTS(SELECT 1 FROM workspace_offers o WHERE o.event_id=e.id AND (o.currency='VND' OR o.price_max=0) AND o.price_max<=? AND o.checked_at>=? AND o.checked_at<=?"+(search.freeOnly?" AND o.price_min=0":"")+")",cap,new Date(Date.parse(now)-21600000).toISOString(),now);
+ }
+ if(cursor){
+  if(cursor.starts_at===null)add("e.starts_at IS NULL AND e.id>?",cursor.id);
+  else add("(e.starts_at IS NULL OR e.starts_at>? OR (e.starts_at=? AND e.id>?))",cursor.starts_at,cursor.starts_at,cursor.id);
+ }
+ // Bounded candidate hydration; a page may be sparse after current trust/price checks.
+ const candidates=await rows<Candidate>(db,"SELECT e.id,e.starts_at FROM workspace_events e WHERE "+conditions.join(" AND ")+" ORDER BY e.starts_at ASC NULLS LAST,e.id LIMIT ?",...params,limit+1);
+ const selected=candidates.slice(0,limit);
+ const events=(await getCatalogEvents(db,selected.map(r=>r.id),now)).flatMap(entry=>{
+  // Re-evaluate current reviewed hosts rather than treating old authority as perpetual.
+  const evidence=entry.evidence.filter(e=>authoritative(e.sourceType)&&trust.sourceType(e.url)===e.sourceType);
+  if(!evidence.some(e=>e.url===entry.officialUrl&&e.claim==="event_identity"))return [];
+  const event=publicCatalogEvent({...entry,evidence},now);
+  if(!event.officialUrl)return [];
+  event.offers=event.offers.map(o=>({...o,status:"UNKNOWN",bookingUrl:o.bookingUrl&&authoritative(trust.sourceType(o.bookingUrl))&&evidence.some(e=>e.url===o.bookingUrl&&o.evidenceIds.includes(e.id))?o.bookingUrl:null,explanation:"Catalog snapshot; current availability is not verified."}));
+  if(search.freeOnly&&!event.offers.some(o=>o.priceMin===0&&o.priceMax===0))return [];
+  if(search.maxBudget!==undefined&&!event.offers.some(o=>o.priceMax!==null&&o.priceMax<=search.maxBudget!&&(o.currency==="VND"||o.priceMax===0)))return [];
+  return [event];
+ });
+ const evidence=[...new Map(events.flatMap(e=>e.evidence).map(e=>[e.id,e])).values()];
+ const checkedAt=evidence.map(e=>e.retrievedAt).sort().at(-1)??null;
+ return {events,evidence,persistedEventIds:events.map(e=>e.id),freshness:{checkedAt,stale:true},searchSource:"catalog",warnings:[events.length?"CATALOG_SNAPSHOT":"CATALOG_EMPTY",...(search.accessibilityPreferences?.length?["CATALOG_ACCESSIBILITY_UNCONFIRMED"]:[])],nextCursor:candidates.length>limit?encodeCursor(selected.at(-1)!):null};
+}
