@@ -20,3 +20,6 @@
 4. Review rollback: leave flags off; revert app to prior SHA only with Principal approval. Additive schema remains, no destructive rollback or grant widening. Verify exact preview using passive GET only, no production writes. Principal decides release.
 
 Latest CI/preview evidence belongs in PR #27 discussion (avoid committing evidence-only changes that invalidate the tested SHA).
+
+## Continuation
+Tech Lead 2 subsequently verified the handoff CI and coupled catalog, evidence, offers, metadata/history, snapshot and durable candidate inserts in one transaction. See [P2 handoff](LEAD2_SPRINT4_P2_HANDOFF_2026-12-28.md), [scoped security review](LEAD2_SPRINT4_P2_SECURITY_2026-12-28.md), and PR #27 for the new exact-head evidence. Release HOLD remains.

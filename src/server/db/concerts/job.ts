@@ -14,7 +14,14 @@ export function createConcertCronHandler(collector:Collector,deps:{db?:()=>Works
    if(req.method!=="GET")throw new WorkspaceError("METHOD_NOT_ALLOWED","GET is required.",405);
    const bearer=req.headers.get("authorization");
    if(!bearer||bearer.length>1024||!timingSafeEqual(hash(bearer),hash("Bearer "+secret)))throw new WorkspaceError("UNAUTHORIZED","Invalid cron authorization.",401);
-   return success(await runConcertSync((deps.db??getWorkspaceDb)(),collector));
+   const report=await runConcertSync((deps.db??getWorkspaceDb)(),collector);
+   // The platform may discard scheduled HTTP response bodies. Emit only
+   // aggregate health/warning codes after the server-only bearer check, so
+   // operators can monitor dead letters and backlog without exposing proof
+   // payloads, source URLs, recipient IDs or credentials in runtime logs.
+   const queueWarnings=report.warnings.filter(w=>w.startsWith("SMART_NOTIFICATION_"));
+   if(queueWarnings.length)console.warn("EVENTLINK_NOTICE_QUEUE_HEALTH",JSON.stringify({warnings:queueWarnings,health:report.noticeQueue??null}));
+   return success(report);
   }catch(e){return failure(e);}
  };
 }

@@ -8,6 +8,12 @@ import type { NotificationCandidate, SmartNotificationStore } from "./port.ts";
 
 export const NOTICE_MAX_ATTEMPTS = 8;
 const LEASE_MS = 120_000, MAX_AGE_MS = 24 * 3600_000, MAX_PER_DRAIN = 4;
+export const NOTICE_RECOMMENDED_CADENCE_MS = 60_000;
+export const NOTICE_BACKLOG_WARN_MS = 5 * NOTICE_RECOMMENDED_CADENCE_MS;
+const DRAIN_BUDGET_MS=8_000;
+export function noticeRetryDelay(attempt:number):number {
+ return Math.min(3600_000,NOTICE_RECOMMENDED_CADENCE_MS*2**Math.max(0,Math.min(attempt-1,7)));
+}
 type Source = {id:string;url:string;kind:"listing"|"event"};
 type Job = {candidate_key:string;candidate_json:string;observed_at:string;attempts:number;lease_token:string;expires_at:string};
 
@@ -88,6 +94,37 @@ async function claim(db:WorkspaceDb,now:string):Promise<Job|null> {
  return result.rows[0]??null;
 }
 
+export interface NoticeQueueHealth {
+ pending:number; leased:number; due:number; blocked:number; expiredUnfinalized:number;
+ dead:number; deadExpired:number; deadExhausted:number; oldestDueAt:string|null; dueLagMs:number;
+}
+/** Aggregate only: the authenticated cron/operations monitor receives no
+ * candidate keys, source URLs, payloads, recipients or untrusted errors.
+ * A dead letter remains visible across invocations until operator retention. */
+export async function noticeQueueHealth(db:WorkspaceDb,now:string):Promise<NoticeQueueHealth>{
+ const entries=approvals();
+ const params:SqlValue[]=entries.flatMap(a=>[a.sourceId,a.sourceUrl,a.propertyId]);
+ const allowed=entries.length?entries.map(()=>"(q.source_id=? AND q.source_url=? AND q.property_id=?)").join(" OR "):"1=0";
+ const ts=db.dialect==="postgres"?"?::timestamptz":"?";
+ const r=await db.query<Omit<NoticeQueueHealth,"dueLagMs">>(sql(`WITH cfg AS (SELECT ${ts} AS now_at),
+   work AS (SELECT q.status,q.last_error,q.available_at,q.expires_at,q.lease_until,q.attempts,cfg.now_at,
+    (s.id IS NOT NULL AND (${allowed})) AS approved
+    FROM workspace_concert_notice_queue q CROSS JOIN cfg
+    LEFT JOIN workspace_concert_sources s ON s.id=q.source_id AND s.enabled=1 AND s.kind='event' AND s.url=q.source_url),
+   stats AS (SELECT *, (status IN ('pending','leased') AND approved AND available_at<=now_at
+      AND expires_at>now_at AND attempts<${NOTICE_MAX_ATTEMPTS} AND (lease_until IS NULL OR lease_until<=now_at)) AS due_now FROM work)
+   SELECT count(*) FILTER(WHERE status='pending') AS pending,count(*) FILTER(WHERE status='leased') AS leased,
+    count(*) FILTER(WHERE due_now) AS due,count(*) FILTER(WHERE status IN('pending','leased') AND NOT approved AND expires_at>now_at) AS blocked,
+    count(*) FILTER(WHERE status IN('pending','leased') AND expires_at<=now_at) AS "expiredUnfinalized",
+    count(*) FILTER(WHERE status='dead') AS dead,
+    count(*) FILTER(WHERE status='dead' AND last_error='EXPIRED') AS "deadExpired",
+    count(*) FILTER(WHERE status='dead' AND last_error='RETRY_EXHAUSTED') AS "deadExhausted",
+    min(available_at) FILTER(WHERE due_now) AS "oldestDueAt" FROM stats`,now,...params));
+ const row=r.rows[0];
+ if(!row)throw new Error("NOTICE_QUEUE_HEALTH_UNAVAILABLE");
+ return {...row,dueLagMs:row.oldestDueAt?Math.max(0,Date.parse(now)-Date.parse(row.oldestDueAt)):0};
+}
+
 /** Bounded retry with dead-letter state. A stale worker may not acknowledge a
  * replacement's lease. The Neon fanout transaction also checks/locks the fence
  * on EVERY page, and atomically rechecks current owner, consent, expiry, watch
@@ -98,14 +135,14 @@ export async function drainConcertNoticeQueue(db:WorkspaceDb,store:Pick<SmartNot
  const result={done:0,retry:0,dead:0};
  if(process.env.EVENTLINK_SMART_NOTIFICATIONS_ENABLED!=="1")return result;
  result.dead=await expireJobs(db,clock());
- const start=Date.now();
- for(let i=0;i<Math.min(MAX_PER_DRAIN,Math.max(0,max))&&Date.now()-start<8000;i++){
+ const deadlineAt=Date.now()+DRAIN_BUDGET_MS;
+ for(let i=0;i<Math.min(MAX_PER_DRAIN,Math.max(0,max))&&Date.now()<deadlineAt;i++){
   const job=await claim(db,clock());
   if(!job)break;
   try{
    const candidate=JSON.parse(job.candidate_json) as NotificationCandidate;
    if(candidate.key!==job.candidate_key||candidate.observedAt!==job.observed_at)throw new Error("NOTICE_QUEUE_PAYLOAD_INVALID");
-   await store.enqueueEligible(candidate,clock(),{token:job.lease_token});
+   await store.enqueueEligible(candidate,clock(),{token:job.lease_token,deadlineAt});
    const at=clock();
    const ack=await db.query(sql(`UPDATE workspace_concert_notice_queue SET status='done',lease_token=NULL,lease_until=NULL,last_error=NULL,finished_at=?
     WHERE candidate_key=? AND status='leased' AND lease_token=? AND lease_until>? AND expires_at>?`,at,job.candidate_key,job.lease_token,at,at));
@@ -115,7 +152,7 @@ export async function drainConcertNoticeQueue(db:WorkspaceDb,store:Pick<SmartNot
    const at=clock(),terminal=job.attempts>=NOTICE_MAX_ATTEMPTS||job.expires_at<=at;
    const updated=await db.query(sql(`UPDATE workspace_concert_notice_queue SET status=?,lease_token=NULL,lease_until=NULL,last_error=?,available_at=?,finished_at=?
     WHERE candidate_key=? AND status='leased' AND lease_token=? AND lease_until>?`,terminal?"dead":"pending",
-    terminal?(job.expires_at<=at?"EXPIRED":"RETRY_EXHAUSTED"):"FANOUT_RETRY",afterMs(at,Math.min(3600_000,60_000*2**(job.attempts-1))),
+    terminal?(job.expires_at<=at?"EXPIRED":"RETRY_EXHAUSTED"):"FANOUT_RETRY",afterMs(at,noticeRetryDelay(job.attempts)),
     terminal?at:null,job.candidate_key,job.lease_token,at));
    if(terminal&&updated.changes)result.dead++;else result.retry++;
   }

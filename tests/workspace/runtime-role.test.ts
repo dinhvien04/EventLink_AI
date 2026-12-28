@@ -270,7 +270,8 @@ test("isolated Neon: transactional queue survives process interruption and enfor
   async batch(stmts){
    const result=await db.batch(stmts);
    if(stmts.some(s=>s.sql.includes("INSERT INTO workspace_concert_notice_queue"))){
-    assert.ok(stmts.some(s=>s.sql.includes("INSERT INTO workspace_concert_notice_snapshots")),"snapshot and candidate must commit in one transaction");
+    for(const table of ["workspace_events","workspace_evidence","workspace_offers","workspace_concert_meta","workspace_concert_observations","workspace_concert_notice_snapshots"])
+     assert.ok(stmts.some(s=>s.sql.includes("INSERT INTO "+table)),table+" and candidate must commit in one transaction");
     handoffCommitted=true;
    }
    return result;

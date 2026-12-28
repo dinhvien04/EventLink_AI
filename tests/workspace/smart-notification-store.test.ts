@@ -13,7 +13,7 @@ import { addSession, tick } from "./fixtures.ts";
 import { fixtureEvent, fixturePage } from "../events/fixtures.ts";
 import { configuredTrust, extractEvents } from "../../src/server/events/extraction.ts";
 import { neonSmartNotificationStoreFor } from "../../src/server/notifications/composition.ts";
-import { drainConcertNoticeQueue, NOTICE_MAX_ATTEMPTS } from "../../src/server/notifications/queue.ts";
+import { drainConcertNoticeQueue, noticeQueueHealth, noticeRetryDelay, NOTICE_MAX_ATTEMPTS } from "../../src/server/notifications/queue.ts";
 import { detectConcertNotices } from "../../src/server/notifications/detector.ts";
 import { configureSmartNotificationStore, type ConcertNoticeSnapshot, type NoticeOfferHistory } from "../../src/server/notifications/port.ts";
 
@@ -139,7 +139,7 @@ test("actual collector -> committed source sync -> persisted artist notification
  }finally{db.close();}
 });
 
-test("snapshot and candidates roll back together on failed queue write",async t=>{
+test("catalog, evidence, history, snapshot and candidates roll back together on failed queue write",async t=>{
  setup(t);const db=new SqliteWorkspace();
  configureSmartNotificationStore(createDurableSmartNotificationStore);
  t.after(()=>configureSmartNotificationStore(neonSmartNotificationStoreFor));
@@ -149,8 +149,8 @@ test("snapshot and candidates roll back together on failed queue write",async t=
   const sync=await runConcertSync(db,(s,o)=>collectConcertBatch(s,{...o,reader:async(u,budget)=>{
    budget.useRead();return fixturePage(raw(),u,t0);
   }}),{now:()=>t0});
-  assert.equal(sync.status,"partial");assert.ok(sync.warnings.includes("SMART_NOTIFICATION_INCOMPLETE"));
-  for(const table of ["workspace_concert_notice_snapshots","workspace_concert_notice_queue"])
+  assert.equal(sync.status,"failed");assert.ok(sync.warnings.includes("CATALOG_PERSISTENCE_INCOMPLETE"));
+  for(const table of ["workspace_events","workspace_evidence","workspace_offers","workspace_concert_meta","workspace_concert_observations","workspace_concert_notice_snapshots","workspace_concert_notice_queue"])
    assert.equal((await one<{n:number}>(db,`SELECT count(*) n FROM ${table}`))?.n,0);
  }finally{db.close();}
 });
@@ -247,5 +247,63 @@ test("expired lease recovery, stale acknowledgement fencing, terminal expiry and
     "b".repeat(64),later,job.candidate_key));
   assert.equal((await drainConcertNoticeQueue(db,{async enqueueEligible(){throw Error("expired must not deliver");}},()=>afterLease)).dead,1);
   assert.deepEqual({...await one<Record<string,unknown>>(db,"SELECT status,last_error FROM workspace_concert_notice_queue WHERE candidate_key=?","b".repeat(64))},{status:"dead",last_error:"EXPIRED"});
+  // Once terminal, count persists during later idle runs; no payload is exposed.
+  const next=await runConcertSync(db,async()=>{throw Error("must remain idle");},{now:()=>afterLease});
+  assert.equal(next.status,"idle");
+  assert.ok(next.warnings.includes("SMART_NOTIFICATION_RETRY_DEAD"));
+  assert.equal(next.noticeQueue?.dead,2);
+  assert.equal(next.noticeQueue?.deadExpired,1);
+  assert.equal(next.noticeQueue?.deadExhausted,1);
+  assert.equal(next.noticeQueue?.due,0);
+  assert.ok(!JSON.stringify(next.noticeQueue).includes(job.candidate_key));
+ }finally{db.close();}
+});
+
+test("lost atomic acknowledgement preserves committed snapshot; retries without duplicate",async t=>{
+ setup(t);const db=new SqliteWorkspace();
+ configureSmartNotificationStore(createDurableSmartNotificationStore);
+ t.after(()=>configureSmartNotificationStore(neonSmartNotificationStoreFor));
+ try{
+  await addSession(db,"fan",t0);
+  const store=createDurableSmartNotificationStore(db);
+  await store.setPreference("fan",{kind:"ARTIST_CONCERT_NEW",enabled:true,consent:true},t0);
+  await store.setArtistFollow("fan",{name:"Hòa",enabled:true,consent:true},t0);
+  await db.query(sql("INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,?,1,?)",source,url,"event",t1));
+  const lost:WorkspaceDb={dialect:"sqlite",query:s=>db.query(s),async batch(stmts){
+   const r=await db.batch(stmts);
+   if(stmts.some(s=>s.sql.includes("INSERT INTO workspace_concert_notice_queue")))throw Error("synthetic lost catalog+handoff acknowledgement");
+   return r;
+  }};
+  const result=await runConcertSync(lost,(s,o)=>collectConcertBatch(s,{...o,reader:async(u,budget)=>{
+   budget.useRead();return fixturePage(raw(),u,t1);
+  }}),{now:()=>t1});
+  assert.equal(result.status,"failed"); // caller cannot claim an uncertain write
+  assert.equal((await one<{continuous:number}>(db,"SELECT continuous FROM workspace_concert_notice_snapshots"))?.continuous,1);
+  assert.equal((await one<{n:number}>(db,"SELECT count(*) n FROM workspace_events"))?.n,1);
+  assert.equal((await store.list("fan")).unreadCount,1);
+  const next=await runConcertSync(db,async()=>{throw Error("must be idle");},{now:()=>t1});
+  assert.equal(next.status,"idle");assert.equal((await store.list("fan")).unreadCount,1);
+ }finally{db.close();}
+});
+
+test("queue health reports blocked and due backlog without exposing payloads; retry cadence is capped",async t=>{
+ setup(t);const db=new SqliteWorkspace();
+ configureSmartNotificationStore(d=>({...createDurableSmartNotificationStore(d),async enqueueEligible(){throw Error("temporary");}}));
+ t.after(()=>configureSmartNotificationStore(neonSmartNotificationStoreFor));
+ try{
+  await db.query(sql("INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,?,1,?)",source,url,"event",t0));
+  await runConcertSync(db,(s,o)=>collectConcertBatch(s,{...o,reader:async(u,budget)=>{
+   budget.useRead();return fixturePage(raw(),u,t0);
+  }}),{now:()=>t0});
+  const after=new Date(Date.parse(t0)+8*60_000).toISOString();
+  const approval=process.env.EVENTLINK_SMART_NOTICE_SOURCE_APPROVALS;
+  process.env.EVENTLINK_SMART_NOTICE_SOURCE_APPROVALS="[]";
+  const blocked=await noticeQueueHealth(db,after);
+  assert.equal(blocked.blocked,1);assert.equal(blocked.due,0);assert.equal(blocked.oldestDueAt,null);
+  process.env.EVENTLINK_SMART_NOTICE_SOURCE_APPROVALS=approval;
+  const due=await noticeQueueHealth(db,after);
+  assert.equal(due.blocked,0);assert.equal(due.due,1);assert.equal(due.dueLagMs,7*60_000);
+  assert.deepEqual([1,2,3,4,5,6,7,8].map(noticeRetryDelay),[60000,120000,240000,480000,960000,1920000,3600000,3600000]);
+  assert.ok(!JSON.stringify(due).includes(url));
  }finally{db.close();}
 });

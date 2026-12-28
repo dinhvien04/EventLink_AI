@@ -65,7 +65,7 @@ export interface SmartNotificationStore {
   setPreference(ownerId: string, input: { kind: SmartNotificationKind; enabled: boolean; consent: true }, now: string): Promise<NotificationSettingsResult>;
   setArtistFollow(ownerId: string, input: { name: string; enabled: boolean; consent: true }, now: string): Promise<NotificationSettingsResult>;
   /** Insert at most one inbox item per eligible owner/key, respecting bounded fanout and retries. */
-  enqueueEligible(candidate: NotificationCandidate, now: string, fence?: {token:string}): Promise<number>;
+  enqueueEligible(candidate: NotificationCandidate, now: string, fence?: {token:string;deadlineAt?:number}): Promise<number>;
 }
 /** Server composition binding only. C must wire a durable factory in the
  * runtime's composition root; absence deliberately exposes legacy-only mode.

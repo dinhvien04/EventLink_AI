@@ -216,6 +216,11 @@ export function createNeonSmartNotificationStore(db: WorkspaceDb): SmartNotifica
       // Each page excludes already-stored keys. This is a durable progress
       // marker even after timeout, process crash or a concurrent fanout.
       for(let page=0;page<MAX_PAGES;page++){
+        // The cron's wall-clock budget also applies BETWEEN fanout pages.
+        // A single bounded driver request may finish beyond it; any remaining
+        // recipients are recovered by the same durable candidate key.
+        if(fence?.deadlineAt!==undefined&&Date.now()>=fence.deadlineAt)
+          throw new WorkspaceError("SMART_FANOUT_RETRY","Notification fanout exceeded the drain budget.",503);
         const [result]=await db.batch([stmt]);
         const r=result.rows[0] as {selected:number;inserted:number;fenced?:boolean};
         if(fence&&!r.fenced)throw new WorkspaceError("SMART_FANOUT_RETRY","Notification lease no longer valid.",503);
