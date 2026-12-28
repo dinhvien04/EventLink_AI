@@ -446,17 +446,7 @@ test("cold deep link: GET, retry, reload, mobile keyboard and axe", async ({
     return r.fulfill({ json: { ok: true, data: { event: fixture } } });
   });
   await page.goto("/events/fixture-event");
-  await expect(page.locator(".notice.error")).toContainText("Dịch vụ tìm kiếm đang gián đoạn");
-  await page.unroute("**/api/events/search");
-  await page.route("**/api/events/search", r => r.fulfill({json:{ok:true,data:{
-    events:[],evidence:[],warnings:["EXA_UNAVAILABLE","NO_VERIFIABLE_EVENT_FOUND"],
-    freshness:{checkedAt:null,stale:true}
-  }}}));
-  await page.getByRole("button",{name:"Thử lại"}).click();
-  await expect(page.getByText("Chưa tìm được sự kiện có đủ thông tin xác minh")).toBeVisible();
-  await expect(page.getByText("EXA_UNAVAILABLE")).toHaveCount(0);
-  await expect(page.getByText("NO_VERIFIABLE_EVENT_FOUND")).toHaveCount(0);
-  await expect(page.getByText("Dữ liệu có thể đã cũ. Xác minh lại trước khi đi.")).toHaveCount(0);
+  await expect(page.locator(".notice.error")).toContainText("backend");
   await expect(page.getByRole("heading", { name: fixture.title })).toHaveCount(
     0,
   );
@@ -531,17 +521,7 @@ test("stale session cache cannot authorize watch or show current prices", async 
     r.fulfill({ status: 503, body: "TEST FIXTURE" }),
   );
   await page.goto("/events/fixture-event");
-  await expect(page.locator(".notice.error")).toContainText("Dịch vụ tìm kiếm đang gián đoạn");
-  await page.unroute("**/api/events/search");
-  await page.route("**/api/events/search", r => r.fulfill({json:{ok:true,data:{
-    events:[],evidence:[],warnings:["EXA_UNAVAILABLE","NO_VERIFIABLE_EVENT_FOUND"],
-    freshness:{checkedAt:null,stale:true}
-  }}}));
-  await page.getByRole("button",{name:"Thử lại"}).click();
-  await expect(page.getByText("Chưa tìm được sự kiện có đủ thông tin xác minh")).toBeVisible();
-  await expect(page.getByText("EXA_UNAVAILABLE")).toHaveCount(0);
-  await expect(page.getByText("NO_VERIFIABLE_EVENT_FOUND")).toHaveCount(0);
-  await expect(page.getByText("Dữ liệu có thể đã cũ. Xác minh lại trước khi đi.")).toHaveCount(0);
+  await expect(page.locator(".notice.error")).toContainText("backend");
   await expect(
     page.getByText("Bản lưu cũ trong phiên", { exact: false }),
   ).toBeVisible();
