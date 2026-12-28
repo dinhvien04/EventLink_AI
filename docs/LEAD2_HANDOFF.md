@@ -51,3 +51,16 @@ Server-only secret/settings names (never commit values):
 | Submission | Owner/Lead | Organizer eligibility/AI disclosure clarifications, video, final README, real demo and submission. |
 
 Do not close Issue #1 until each owner's remaining integration and production acceptance is confirmed. Re-read latest main before any new work, use scoped commits/no force, and append a new dated handoff or issue comment. Do not overwrite another AI's files or change the older UniAgent project. 
+
+## Task L2-02: CI and local browser/HTTP acceptance
+
+After L2-01 was published at `48f0ee8fa2126187e3d19f6a297ae0c5eebd2f9f`, added `.github/workflows/eventlink-ci.yml`. It runs on main push, PR and manual dispatch; read-only repository permissions, bounded timeout, stale-run cancellation, Node 24 + original lockfile, all five test directories, build and Chromium browser fixtures. Explicitly disables AI and watch cron, no production credentials or paid calls, no deployment operation. No change to Agent A's package scripts/lockfile.
+
+Local validation:
+- YAML parses; assertions verify triggers, read-only permissions, all test globs and disabled AI/cron.
+- Lint, typecheck, production build and combined unit suite again PASS: 59 passed, 2 live Neon opt-in skipped, 0 failed.
+- Browser fixture suite: **9/9 PASS**, including axe, desktop/mobile, language, consent, failure and source trace paths. Built-in distro Chromium wrapper lacked its executable; installed an ephemeral independent Chromium npm package outside repository and reran using PLAYWRIGHT_CHROMIUM_EXECUTABLE=/tmp/chromium. No lockfile/package changes. These tests do not prove live AI or providers.
+- Local HTTP smoke using explicit loopback hostname and running server/client in the same runner: GET /assistant 200; POST /api/assistant with AI disabled 503 SERVICE_UNAVAILABLE; malformed history role 400 BAD_REQUEST. This supersedes the earlier local-network blocker.
+- GitHub-hosted CI status must be checked in Actions following publication. Do not assume that the workflow ran merely because its file exists.
+
+Remaining production gates still apply. Live inference, provider search, public deploy and cron activation are not verified. 
