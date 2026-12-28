@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.workspace_artist_subscriptions (
   owner_id TEXT NOT NULL REFERENCES public.workspace_sessions(id) ON DELETE CASCADE,
   artist_key TEXT NOT NULL CHECK (length(artist_key) BETWEEN 1 AND 160),
   artist_name TEXT NOT NULL CHECK (length(artist_name) BETWEEN 1 AND 200),
-  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0,1)),
+  enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0,1)),
   notify_status INTEGER NOT NULL DEFAULT 1 CHECK (notify_status IN (0,1)),
   notify_release INTEGER NOT NULL DEFAULT 1 CHECK (notify_release IN (0,1)),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
