@@ -120,9 +120,10 @@ test("desktop concert catalog: navigation, catalog-only GET, filter artist/city/
     return r.abort();
   });
   await page.route("**/api/concerts?*", (r) => {
-    catalogCalls++;
     expect(r.request().method()).toBe("GET");
     const q = new URL(r.request().url()).searchParams;
+    if (q.get("limit") === "6") return r.fulfill({ json: respond([item]) });
+    catalogCalls++;
     expect(q.get("limit")).toBe("20");
     if (q.get("keyword")) {
       expect(q.get("keyword")).toBe("TEST FIXTURE Artist");
@@ -570,6 +571,8 @@ test("catalog distinguishes unsynced empty, synced no match and error; manual Di
     return r.abort();
   });
   await page.route("**/api/concerts?*", (r) => {
+    if (new URL(r.request().url()).searchParams.get("limit") === "6")
+      return r.fulfill({ json: respond([]) });
     calls++;
     if (calls === 1)
       return r.fulfill({

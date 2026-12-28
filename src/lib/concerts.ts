@@ -105,8 +105,9 @@ export const isConcertHistoryFor =
 export function concertPath(
   filters: ConcertFilters,
   cursor: string | null,
+  limit: 6 | 20 = 20,
 ): string {
-  const query = new URLSearchParams({ limit: "20" });
+  const query = new URLSearchParams({ limit: String(limit) });
   for (const [key, value] of Object.entries(filters))
     if (value.trim()) query.set(key, value.trim());
   if (cursor !== null) query.set("cursor", cursor);

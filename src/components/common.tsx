@@ -25,6 +25,7 @@ import {
 } from "@/lib/format";
 import { ApiRequestError } from "@/lib/api";
 import { catalogPersistence } from "@/lib/persistence";
+import { DiscoverySource } from "./discovery-controls";
 import type {
   Evidence,
   Event,
@@ -361,13 +362,15 @@ export function EventCard({
   event,
   persistedEventIds,
   stale = false,
+  discovery,
 }: {
   event: Event;
   persistedEventIds?: string[];
   stale?: boolean;
+  discovery?: { now: number; offer?: TicketOffer };
 }) {
   const { locale, t } = useI18n();
-  const offer = event.offers[0];
+  const offer = discovery ? discovery.offer : event.offers[0];
   return (
     <article className="event-card">
       <div className="event-top">
@@ -385,7 +388,7 @@ export function EventCard({
           <TicketBadge status="UNKNOWN" />
         )}
       </div>
-      {!event.officialUrl && <small className="source-kind">{event.evidence.some(e=>e.claim==="discovery_listing") ? t("Lịch đăng công khai · chưa xác minh", "Published listing · unverified") : t("Nguồn sự kiện chưa xác minh", "Event source unverified")}</small>}
+      {!discovery && !event.officialUrl && <small className="source-kind">{event.evidence.some(e=>e.claim==="discovery_listing") ? t("Lịch đăng công khai · chưa xác minh", "Published listing · unverified") : t("Nguồn sự kiện chưa xác minh", "Event source unverified")}</small>}
       <h3>
         <Link href={"/events/" + encodeURIComponent(event.id)}>
           {event.title}
@@ -440,12 +443,14 @@ export function EventCard({
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </div>
+      {discovery && <DiscoverySource event={event} now={discovery.now} stale={stale} />}
       <PersistenceBadge id={event.id} persistedEventIds={persistedEventIds} />
       <small className="event-freshness">
         <Clock3 size={13} aria-hidden="true" />{" "}
         {t("Kiểm tra vé", "Ticket checked")}:{" "}
         {dateTime(offer?.checkedAt, locale)} · {event.evidence.length}{" "}
         {t("nguồn", "sources")}
+        {discovery && event.offers.length > 1 && <> · {event.offers.length} {t("hạng vé", "ticket categories")}</>}
       </small>
     </article>
   );
