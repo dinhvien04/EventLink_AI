@@ -93,15 +93,15 @@ test("gateway monthly and daily provider cap survives maintenance and independen
  const env={EVENTLINK_PROVIDER_CALLS_PER_DAY:"6",EVENTLINK_PROVIDER_CALLS_PER_MONTH:"6"};
  try{
   const gateway=()=>createWorkspaceEventGateway(db,services(clock,count,env),clock);
-  await gateway().searchEvents({locale:"vi"});await gateway().searchEvents({locale:"vi"});
-  await assert.rejects(gateway().searchEvents({locale:"vi"}),/budget exhausted/);
+  await gateway().searchEvents({locale:"vi",keyword:"uncached one"});await gateway().searchEvents({locale:"vi",keyword:"uncached two"});
+  await assert.rejects(gateway().searchEvents({locale:"vi",keyword:"uncached three"}),/budget exhausted/);
   assert.equal(count.search,2);
   assert.equal((await one<{used:number}>(db,"SELECT used FROM workspace_quota WHERE bucket=?","retrieval:provider-month"))?.used,6);
   now="2026-12-15T02:00:00.000Z";await cleanExpiredWorkspace(db,now);
-  await assert.rejects(gateway().searchEvents({locale:"vi"}),/budget exhausted/);
+  await assert.rejects(gateway().searchEvents({locale:"vi",keyword:"uncached three"}),/budget exhausted/);
   assert.equal(count.search,2);
   now="2027-01-01T02:00:00.000Z";await cleanExpiredWorkspace(db,now);
-  await gateway().searchEvents({locale:"vi"});assert.equal(count.search,3);
+  await gateway().searchEvents({locale:"vi",keyword:"uncached four"});assert.equal(count.search,3);
   assert.equal(await reserveQuota(db,"zero",2,now,3),false);
   assert.equal(await reserveQuota(db,"zero",2,now,0),false);
  }finally{db.close();}
@@ -162,7 +162,7 @@ test("partial catalog storage is explicit and lost corroborating references fail
   assert.ok(result.warnings.some(w=>["PERSISTED_CORROBORATION_NOT_REFRESHED","CORROBORATION_CONTEXT_INVALID","CORROBORATION_SOURCES_INVALID"].includes(w)));
   // A successful search must not be presented as a successful catalog save.
   assert.equal(await reserveQuota(db,"catalog-ingest",200,FIXTURE_TIME,198),true);
-  const incomplete=await cold.searchEvents({locale:"vi",city:"Hà Nội"});
+  const incomplete=await cold.searchEvents({locale:"vi",city:"Hà Nội",keyword:"uncached event query"});
   assert.equal(incomplete.events.length,1);assert.deepEqual(incomplete.persistedEventIds,[]);
   assert.ok(incomplete.warnings.includes("CATALOG_PERSISTENCE_INCOMPLETE"));
  }finally{db.close();}

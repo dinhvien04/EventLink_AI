@@ -119,7 +119,9 @@ async function mergedBControllerFlow(db:WorkspaceDb){
  assert.equal("lastObservedStatus" in snapshot.offers[0],false);assert.equal(reads,before);
  const verification=await cold.verify(post("verify",{eventId:id,offerId:found.events[0].offers[0].id}));assert.equal(verification.status,200);assert.equal((await verification.json()).data.status,"SOLD_OUT");
  assert.equal((await api().search(post("search",{locale:"vi",city:"Hà Nội"}))).status,200);
- assert.equal((await api().search(post("search",{locale:"vi",city:"Hà Nội"}))).status,429);assert.equal(searches,2);
+ assert.equal((await api().search(post("search",{locale:"vi",city:"Hà Nội"}))).status,200);assert.equal(searches,1);
+ assert.equal((await api().search(post("search",{locale:"vi",city:"Hà Nội",keyword:"missing event"}))).status,200);
+ assert.equal((await api().search(post("search",{locale:"vi",city:"Hà Nội",keyword:"another absent event"}))).status,429);assert.equal(searches,2);
  now="2026-12-29T09:00:01.000Z";const stale=(await (await api().detail(id)).json()).data.event;
  assert.equal(stale.offers[0].status,"UNKNOWN");assert.equal(stale.offers[0].priceMax,null);
 }

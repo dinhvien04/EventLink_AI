@@ -184,6 +184,7 @@ export function ErrorNotice({
 export function Warnings({ warnings }: { warnings: string[] }) {
   const { t } = useI18n();
   const translations: Record<string, string> = {
+    CATALOG_SNAPSHOT: t("Kết quả từ danh mục đã lưu; giá và tình trạng vé có thể cần xác minh lại.", "Saved catalog results; recheck ticket price and availability."),
     NO_VERIFIABLE_EVENT_FOUND: t("Chưa có sự kiện nào đủ bằng chứng để hiển thị. Điều này không có nghĩa là không có sự kiện.", "No event had enough evidence to display. This does not mean there are no events."),
     SOURCE_READ_LIMIT: t("Đã đạt giới hạn đọc trang web của lần tìm kiếm này, không phải hết quota API.", "This search reached its webpage read limit, not its API credit limit."),
     DISCOVERY_LISTING_UNVERIFIED: t("Có sự kiện được đăng trong lịch công khai nhưng chưa đọc được trang chi tiết; tình trạng vé chưa xác minh.", "Some events are published in listings but their detail pages are unverified; ticket status is unknown."),

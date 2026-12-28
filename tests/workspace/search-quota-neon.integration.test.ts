@@ -21,8 +21,8 @@ test("guarded isolated Neon: actual pooled runtime, atomic priority, concurrent 
    (rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls OR pg_has_role(current_user,'neon_superuser','MEMBER')) AS dangerous
    FROM pg_roles WHERE rolname=current_user`),{db:"lead2_sprint4_p1_verify",role:"eventlink_runtime_p1_verify",login:"eventlink_runtime_p1_verify",dangerous:false});
  const period="2099-07-01",day="2099-07-19",nextPeriod="2099-08-01";
- const buckets=["retrieval:provider-month","retrieval:provider-month:tavily","retrieval:provider-month:exa","retrieval:provider-day","retrieval:provider-month:refused:tavily"];
- const scope="bucket IN (?,?,?,?,?) AND period IN (?,?,?)";
+ const buckets=["retrieval:provider-month","retrieval:provider-month:tavily","retrieval:provider-month:exa","retrieval:provider-day","retrieval:provider-month:refused:tavily","retrieval:provider-month:lane:automatic","retrieval:provider-month:lane:interactive"];
+ const scope="bucket IN (?,?,?,?,?,?,?) AND period IN (?,?,?)";
  const params=[...buckets,period,day,nextPeriod];
  assert.equal((await db.query(sql("SELECT bucket FROM workspace_quota WHERE "+scope,...params))).rows.length,0,"fixture periods must be empty");
  t.after(async()=>{await db.query(sql("DELETE FROM workspace_quota WHERE "+scope,...params));});
@@ -34,6 +34,7 @@ test("guarded isolated Neon: actual pooled runtime, atomic priority, concurrent 
  assert.equal(await reserveQuota(db,buckets[1],1000,period,999),true);
  assert.equal(await reserveQuota(db,buckets[2],2000,period,1999),true);
  assert.equal(await reserveQuota(db,buckets[0],3000,period,2998),true);
+ assert.equal(await reserveQuota(db,buckets[5],600,period,600),true);
  const before=[batches,reads];
  assert.deepEqual(await q.reserve("tavily"),{status:"reserved",period});
  assert.deepEqual([batches-before[0],reads-before[1]],[1,0]);

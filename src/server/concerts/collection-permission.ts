@@ -44,3 +44,16 @@ export function collectionPermissionFor(source:ConcertSource,now:string,raw:stri
   return entries.find(v=>v.sourceId===source.id&&v.sourceUrl===source.url&&v.kind===source.kind&&v.expiresAt>now)??null;
  }catch{return null;}
 }
+
+/** Daily event discovery reuses exact, direct-event collection attestations.
+ * Search hits may be inspected as leads, but only exact approved root URLs
+ * may be read. Never infer permission from a hostname or indexed snippet. */
+export function eventDiscoveryPermissions(now:string,raw:string|undefined):CollectionPermission[] {
+ if(!raw||raw.length>32768||parseConcertInstant(now)!==now)return [];
+ try{
+  const entries:unknown=JSON.parse(raw);
+  if(!Array.isArray(entries)||entries.length>50||!entries.every(valid)||
+    new Set(entries.map(v=>v.sourceId)).size!==entries.length||new Set(entries.map(v=>v.sourceUrl)).size!==entries.length)return [];
+  return entries.filter(v=>v.kind==="event"&&v.expiresAt>now);
+ }catch{return [];}
+}

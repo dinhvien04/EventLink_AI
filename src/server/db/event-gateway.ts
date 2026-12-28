@@ -8,6 +8,7 @@ import { WorkspaceError,type WorkspaceDb } from "./client.ts";
 import { reserveQuota } from "./session.ts";
 import { createSequentialSearchQuota, SEARCH_MONTHLY_CAP, SEARCH_DAILY_CAP } from "./search-quota.ts";
 import { nowIso } from "./validation.ts";
+import { searchCatalog } from "./catalog-search.ts";
 
 export interface PersistedDiscovery { persistedEventIds:string[]; warnings:string[] }
 type SourceResult={events:Event[];evidence:SearchEventsResponse["evidence"];warnings:string[]};
@@ -78,7 +79,9 @@ export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayServic
  return {
   async searchEvents(input:unknown):Promise<SearchEventsResponse & PersistedDiscovery>{
    const args:SearchEventsRequest=parseSearch(input);
-   const start=clock();if(!priority)await reserveDiscovery(db,service,start);await reserveRead(db,start);
+   const start=clock();const cached=await searchCatalog(db,args,start);
+   if(cached)return cached;
+   if(!priority)await reserveDiscovery(db,service,start);await reserveRead(db,start);
    return storeResult(db,await service.searchEvents(args,priority),clock());
   },
   async findOfficialSource(input:unknown){

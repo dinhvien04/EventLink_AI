@@ -7,6 +7,10 @@ export const TAVILY_MONTHLY_CAP=1000;
 export const EXA_MONTHLY_CAP=2000;
 export const SEARCH_MONTHLY_CAP=TAVILY_MONTHLY_CAP+EXA_MONTHLY_CAP;
 export const SEARCH_DAILY_CAP=120;
+export const SEARCH_AUTOMATIC_CAP=600;
+export const SEARCH_INTERACTIVE_CAP=2400;
+export type SearchPurpose="automatic"|"interactive";
+const lane=(purpose:SearchPurpose)=>"retrieval:provider-month:lane:"+purpose;
 const cap=(name:PreferredSearchProvider)=>name==='tavily'?TAVILY_MONTHLY_CAP:EXA_MONTHLY_CAP;
 const bucket=(name:PreferredSearchProvider)=>'retrieval:provider-month:'+name;
 const refused=(name:PreferredSearchProvider)=>'retrieval:provider-month:refused:'+name;
@@ -15,7 +19,7 @@ const denied=()=>new WorkspaceError('QUOTA_EXCEEDED','Shared retrieval budget ex
 
 /** DB-owned, UTC monthly state. No process-local or user/key-scoped reset.
  * A 402/432 provider refusal is a separate marker, not fabricated usage. */
-export function createSequentialSearchQuota(db:WorkspaceDb,limits:Limits,clock:()=>string):SequentialSearchQuota {
+export function createSequentialSearchQuota(db:WorkspaceDb,limits:Limits,clock:()=>string,purpose:SearchPurpose="interactive"):SequentialSearchQuota {
  async function exhaustedAt(name:PreferredSearchProvider,at:string){
   const {rows}=await db.query<{bucket:string;used:number}>(sql(
    'SELECT bucket,used FROM workspace_quota WHERE period=? AND bucket IN (?,?)',month(at),bucket(name),refused(name)));
@@ -30,15 +34,18 @@ export function createSequentialSearchQuota(db:WorkspaceDb,limits:Limits,clock:(
    // Never authorize Exa merely because a primary key is missing, a day is
    // capped, or a transient rate/transport/source error occurs.
    const date=db.dialect==='postgres'?'CAST(? AS DATE)':'?';
-   // All three caps are reserved atomically, before a network call. Neon
+   // All four caps are reserved atomically, before a network call. Neon
    // batches are serializable; SQLite/D1 batches are atomic. The conflict
    // guard is defense in depth even if a future driver changes isolation.
    const row='(CAST(? AS TEXT),'+date+',CAST(? AS INTEGER))';
-   const [result]=await db.batch([sql(`WITH caps(bucket,period,cap) AS (VALUES ${row},${row},${row})
+   const [result]=await db.batch([sql(`WITH caps(bucket,period,cap) AS (VALUES ${row},${row},${row},${row})
       INSERT INTO workspace_quota(bucket,period,used)
       SELECT c.bucket,c.period,1 FROM caps c WHERE NOT EXISTS (
         SELECT 1 FROM caps b JOIN workspace_quota q ON q.bucket=b.bucket AND q.period=b.period WHERE q.used>=b.cap
-      ) AND NOT EXISTS(SELECT 1 FROM workspace_quota q WHERE q.bucket=? AND q.period=${date} AND q.used>0)
+      ) AND (?='automatic' OR
+        COALESCE((SELECT used FROM workspace_quota WHERE bucket='retrieval:provider-month' AND period=${date}),0)
+        - COALESCE((SELECT used FROM workspace_quota WHERE bucket='retrieval:provider-month:lane:automatic' AND period=${date}),0)<?)
+      AND NOT EXISTS(SELECT 1 FROM workspace_quota q WHERE q.bucket=? AND q.period=${date} AND q.used>0)
       AND (?='tavily' OR EXISTS (
         SELECT 1 FROM workspace_quota q WHERE q.period=${date}
         AND ((q.bucket=? AND q.used>=?) OR (q.bucket=? AND q.used>0))
@@ -46,12 +53,12 @@ export function createSequentialSearchQuota(db:WorkspaceDb,limits:Limits,clock:(
       ON CONFLICT(bucket,period) DO UPDATE SET used=workspace_quota.used+1
       WHERE workspace_quota.used<(SELECT c.cap FROM caps c WHERE c.bucket=workspace_quota.bucket AND c.period=workspace_quota.period)
       RETURNING bucket`,
-    'retrieval:provider-day',now.slice(0,10),daily,'retrieval:provider-month',period,monthly,bucket(name),period,cap(name),refused(name),period,name,period,bucket('tavily'),TAVILY_MONTHLY_CAP,refused('tavily'))]);
-   if(result.rows.length===3)return {status:"reserved",period};
+    'retrieval:provider-day',now.slice(0,10),daily,'retrieval:provider-month',period,monthly,bucket(name),period,cap(name),lane(purpose),period,purpose==="automatic"?SEARCH_AUTOMATIC_CAP:SEARCH_INTERACTIVE_CAP,purpose,period,period,SEARCH_INTERACTIVE_CAP,refused(name),period,name,period,bucket('tavily'),TAVILY_MONTHLY_CAP,refused('tavily'))]);
+   if(result.rows.length===4)return {status:"reserved",period};
    if(result.rows.length!==0)throw new Error('Incomplete search quota reservation'); // fail closed; no network
    if(name==='exa'&&!await exhaustedAt('tavily',now))return {status:"primary_not_exhausted"};
    if(await exhaustedAt(name,now))return {status:"exhausted"};
-   throw denied(); // shared quota, not permission to consume the secondary pool
+   throw denied(); // shared or lane quota, not permission to consume the secondary pool
   },
  };
 }

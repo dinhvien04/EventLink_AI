@@ -33,6 +33,7 @@ test('independent instances reserve the last Tavily credit then Exa, no overspen
  assert.equal(await reserveQuota(db,'retrieval:provider-month:tavily',1000,month,999),true);
  assert.equal(await reserveQuota(db,'retrieval:provider-month:exa',2000,month,1999),true);
  assert.equal(await reserveQuota(db,'retrieval:provider-month',3000,month,2998),true);
+ assert.equal(await reserveQuota(db,'retrieval:provider-month:lane:automatic',600,month,600),true);
  const results=await Promise.allSettled(Array.from({length:4},()=>gateway(db,calls).searchEvents(args)));
  assert.equal(calls.filter(p=>p==='tavily').length,1);
  assert.equal(calls.filter(p=>p==='exa').length,1);

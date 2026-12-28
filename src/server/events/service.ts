@@ -38,10 +38,10 @@ import {
   parseVerify,
 } from "./validation.ts";
 const categoryTerms: Record<EventCategory, string> = {
-  education: "workshop hội thảo đào tạo",
+  education: "workshop OR hội thảo học thuật OR đào tạo",
   career: "hội chợ việc làm tuyển dụng",
   community: "hoạt động cộng đồng tình nguyện",
-  culture: "sự kiện văn hóa",
+  culture: "lễ hội OR sự kiện văn hóa",
   exhibition: "triển lãm",
   sports: "thể thao",
   concert: "concert OR hòa nhạc OR đêm nhạc OR liveshow",
@@ -359,11 +359,13 @@ const UNKNOWN = (
   offer: null,
   event: null,
 });
+/** Internal scheduler-only capability; never parse it from request/model data. */
+export interface ScheduledDiscoveryPolicy { canRead:(url:string)=>boolean; timeoutMs:number }
 export class EventService {
   readonly gate: LimitGate;
   private readonly searcher: SearchService;
   private readonly configuredRuntime:boolean;
-  get usesCreditPriority(){ return this.searcher.usesCreditPriority; }
+  get usesCreditPriority(){ return this.configuredRuntime || this.searcher.usesCreditPriority; }
   private readonly reader: PageReader;
   private readonly trust: TrustPolicy;
   private readonly now: () => number;
@@ -398,10 +400,10 @@ export class EventService {
     this.trust = options.trust ?? configuredTrust();
     this.now = options.now ?? Date.now;
   }
-  async searchEvents(input: unknown, quota?:SequentialSearchQuota): Promise<SearchEventsResponse> {
+  async searchEvents(input: unknown, quota?:SequentialSearchQuota, policy?:ScheduledDiscoveryPolicy): Promise<SearchEventsResponse> {
     if(this.configuredRuntime&&this.usesCreditPriority&&!quota)throw new RetrievalError("UNAVAILABLE");
     const req = parseSearch(input);
-    const budget = this.gate.start(true);
+    const budget = this.gate.start(true,policy?.timeoutMs);
     const items: ExtractedEvent[] = [];
     const warnings: string[] = [];
     const concerts = concertIntent(req);
@@ -415,7 +417,7 @@ export class EventService {
       const isDetail = (x: ExtractedEvent) => !x.concertDetails?.detailDeclared &&
         !x.event.evidence.some(e => e.claim === "published_event_link") &&
         (!diag.has("STRUCTURED_LIST_CONTAINER") || x.concertDetails?.selfDeclared);
-      const matches = extracted.filter(x => matchesSearch(x, req) &&
+      const matches = extracted.filter(x => (!policy || (isDetail(x) && !!x.event.officialUrl && policy.canRead(x.event.officialUrl) && x.event.officialUrl===canonicalUrl(candidate.url) && trusted(this.trust.sourceType(candidate.url)) && x.event.evidence.some(e=>e.claim==="event_identity"&&e.url===x.event.officialUrl&&trusted(e.sourceType)))) && matchesSearch(x, req) &&
         (!concerts || (x.event.category === "concert" ? isDetail(x) : Boolean(req.categories?.includes(x.event.category as EventCategory)))));
       // Complete structured event records on a fetched listing are useful
       // discovery evidence, even if their detail URLs are inaccessible.
@@ -441,7 +443,10 @@ export class EventService {
         ...(!req.city || vietnamCity(req.city) ? {country: "VN" as const} : {}) },
       budget,
       async (hit) => {
-        const page = await this.readDiscovery(hit.url, budget);
+        const url=canonicalUrl(hit.url);
+        if(policy&&(!url||!policy.canRead(url)||!trusted(this.trust.sourceType(url))))return false;
+        const page = policy ? await this.reader(url!,budget,url!) : await this.readDiscovery(hit.url, budget);
+        if(policy&&(canonicalUrl(page.url)!==url||!policy.canRead(url!)))return false;
         followed.add(hit.url);
         followed.add(canonicalUrl(page.url) ?? hit.url);
         const diagnostics = new Set<string>();
@@ -451,7 +456,7 @@ export class EventService {
         // Prefer all direct search hits over spending the whole read budget
         // on the first listing. Queue a bounded same-origin detail pass.
         const visible = visibleText(page);
-        if (concerts && !found.length && !suspiciousText(visible) &&
+        if (!policy && concerts && !found.length && !suspiciousText(visible) &&
             !/\b(?:verify you are human|captcha challenge|access denied|sign in to continue)\b/i.test(visible)) {
           const links = concertListingLinks(page);
           const urls: string[] = [];
@@ -470,7 +475,7 @@ export class EventService {
     );
     // Follow at most four distinct detail links, after direct results, using
     // the same HTTP/deadline budget and exact canonical URL binding.
-    if (concerts && dedupeEvents(items).length < 3 && !budget.signal.aborted) {
+    if (!policy && concerts && dedupeEvents(items).length < 3 && !budget.signal.aborted) {
       const details: string[] = [];
       for (const hit of discovery.hits) for (const url of listingCandidates.get(hit.url) ?? []) {
         if (followed.has(url) || details.length >= 4) continue;
@@ -491,7 +496,7 @@ export class EventService {
     // Direct detail wins; do not merge listing-only claims into direct identity
     // or persist a listing over a previously verified catalog record.
     const directItems = [...items];
-    const listingFallback = listingItems.filter(x=>!directItems.some(y=>duplicate(x,y)));
+    const listingFallback = (policy?[]:listingItems).filter(x=>!directItems.some(y=>duplicate(x,y)));
     items.push(...listingFallback);
     // A successful detail pass must remove the preliminary no-match warning.
     warnings.push(...discovery.warnings.filter(w => w !== "NO_VERIFIABLE_EVENT_FOUND" || !items.length));
@@ -553,7 +558,7 @@ export class EventService {
     )
       warnings.push("ACCESSIBILITY_NOT_VERIFIED");
     if (!events.length && !warnings.includes("SEARCH_UNAVAILABLE")) warnings.push("NO_VERIFIABLE_EVENT_FOUND");
-    const discoveryLeads = unverifiedLeads(discovery.hits, req, events);
+    const discoveryLeads = policy?[]:unverifiedLeads(discovery.hits, req, events);
     if (discoveryLeads.length) warnings.push("DISCOVERY_LEADS_UNVERIFIED");
     // Redacted per-request boundary counts, without query, URL, user data or keys.
     console.info("event_discovery", { providerAttempts:discovery.attempted, hits:discovery.hits.length,

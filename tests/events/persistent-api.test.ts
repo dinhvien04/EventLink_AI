@@ -134,9 +134,11 @@ test("POST search persists canonical IDs; independent HTTP controllers enforce t
   assert.ok(await getCatalogEvent(db, id, FIXTURE_TIME));
   const second = await search(controller(db, count, undefined, env));
   assert.deepEqual(second.persistedEventIds, [id]);
-  assert.equal(count.searches, 2);
+  assert.equal(count.searches, 1, "catalog hit must not spend provider quota");
+  assert.ok(second.warnings.includes("CATALOG_SNAPSHOT"));
+  assert.equal((await controller(db,count,undefined,env).search(request("search",{locale:"vi",keyword:"uncached query"}))).status,200);
   const blocked = await controller(db, count, undefined, env).search(
-    request("search", { locale: "vi" }),
+    request("search", { locale: "vi", keyword:"another uncached query" }),
   );
   await error(blocked, 429, "QUOTA_EXCEEDED");
   assert.equal(blocked.headers.get("retry-after"), "3600");
@@ -308,7 +310,7 @@ test("cold-start verification preserves C's corroboration guard and source quota
     "QUOTA_EXCEEDED",
   );
   await error(
-    await controller(db, count).search(request("search", { locale: "vi" })),
+    await controller(db, count).search(request("search", { locale: "vi",keyword:"not in catalog" })),
     429,
     "QUOTA_EXCEEDED",
   );

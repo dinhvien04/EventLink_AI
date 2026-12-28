@@ -177,7 +177,8 @@ test("API contract status, envelope, no-provider failure, strict input validatio
     db: () => db,
     clock: () => FIXTURE_TIME,
   });
-  const failure = await empty.search(request({ locale: "vi" }));
+  assert.equal((await empty.search(request({ locale: "vi" }))).status, 200);
+  const failure = await empty.search(request({ locale: "vi", keyword: "absent catalog result" }));
   assert.equal(failure.status, 503);
   assert.equal((await failure.json()).error.code, "SERVICE_UNAVAILABLE");
   const unknown = await api.verify(
