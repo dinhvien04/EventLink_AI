@@ -5,5 +5,5 @@ export default async function Page({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <EventDetail id={id} />;
+  return <EventDetail key={id} id={id} />;
 }

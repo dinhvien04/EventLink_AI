@@ -76,7 +76,11 @@ export interface Freshness {
   checkedAt: ISODateTime | null;
   stale: boolean;
 }
-export interface SearchEventsResponse {
+/** Optional additive confirmation from a successful server catalog write.
+ * Omitted means unknown; an empty list means no IDs confirmed by this response. */
+export interface CatalogPersistence { persistedEventIds?: string[] }
+export interface EventDetailResponse { event: Event }
+export interface SearchEventsResponse extends CatalogPersistence {
   events: Event[];
   evidence: Evidence[];
   warnings: string[];
@@ -113,7 +117,7 @@ export interface AssistantRequest {
   locale?: Locale;
   constraints?: SearchEventsRequest;
 }
-export interface AssistantResponse {
+export interface AssistantResponse extends CatalogPersistence {
   answer: string;
   events: Event[];
   evidence: Evidence[];
@@ -172,7 +176,21 @@ export interface WatchRecord {
   changes: string[];
   evidence: Evidence[];
 }
-export interface WatchlistResponse { watches: WatchRecord[] }
+export interface WatchNotification {
+  id: string;
+  watchId: string;
+  title: string;
+  kind: string;
+  oldValue: string | null;
+  newValue: string;
+  observedAt: ISODateTime;
+  createdAt: ISODateTime;
+  readAt: ISODateTime | null;
+  evidence: Evidence[];
+  channel: "in_app";
+  deliveryStatus: "stored";
+}
+export interface WatchlistResponse { watches: WatchRecord[]; notifications?: WatchNotification[] }
 export interface CreateWatchRequest {
   eventId: string;
   consent: true;
@@ -217,3 +235,6 @@ export const API_PATHS = {
   watchlist: "/api/watchlist",
   impact: "/api/impact",
 } as const;
+
+/** Canonical cold-start catalog lookup; always encode the public ID as one segment. */
+export const eventDetailPath = (id: string): string => "/api/events/" + encodeURIComponent(id);

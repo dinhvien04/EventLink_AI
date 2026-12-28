@@ -1779,3 +1779,19 @@ html[data-low-data="true"] * {
   box-shadow: none !important;
   animation: none !important;
 }
+
+/* Additive catalog and privacy states; keep text visible without color alone. */
+.persistence-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.chat-privacy {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--line);
+}

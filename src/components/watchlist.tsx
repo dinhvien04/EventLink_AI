@@ -2,7 +2,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bookmark, Clock3, Trash2, RefreshCw } from "lucide-react";
-import { API_PATHS, type WatchRecord } from "@/contracts/eventlink";
+import {
+  API_PATHS,
+  type WatchNotification,
+  type WatchRecord,
+} from "@/contracts/eventlink";
 import { apiRequest } from "@/lib/api";
 import { isDeletion, isWatchlist } from "@/lib/validate";
 import { useI18n } from "@/i18n/locale";
@@ -18,6 +22,9 @@ import {
 } from "./common";
 export function Watchlist() {
   const { locale, t } = useI18n();
+  const [notifications, setNotifications] = useState<
+    WatchNotification[] | undefined
+  >();
   const [records, setRecords] = useState<WatchRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
@@ -27,7 +34,10 @@ export function Watchlist() {
     const controller = new AbortController();
     apiRequest(API_PATHS.watchlist, isWatchlist, { signal: controller.signal })
       .then((data) => {
-        if (!controller.signal.aborted) setRecords(data.watches);
+        if (!controller.signal.aborted) {
+          setRecords(data.watches);
+          setNotifications(data.notifications);
+        }
       })
       .catch((e) => {
         if (!controller.signal.aborted) setError(e);
@@ -41,7 +51,9 @@ export function Watchlist() {
     setLoading(true);
     setError(null);
     try {
-      setRecords((await apiRequest(API_PATHS.watchlist, isWatchlist)).watches);
+      const data = await apiRequest(API_PATHS.watchlist, isWatchlist);
+      setRecords(data.watches);
+      setNotifications(data.notifications);
     } catch (e) {
       setError(e);
     } finally {
@@ -57,9 +69,10 @@ export function Watchlist() {
         isDeletion,
         { method: "DELETE" },
       );
-      if (data.deleted && data.id === id)
+      if (data.deleted && data.id === id) {
         setRecords((old) => old.filter((item) => item.id !== id));
-      else throw new Error("Deletion not confirmed");
+        setNotifications((old) => old?.filter((n) => n.watchId !== id));
+      } else throw new Error("Deletion not confirmed");
     } catch (e) {
       setMutationError(e);
     } finally {
@@ -80,7 +93,7 @@ export function Watchlist() {
             className="button secondary"
             type="button"
             onClick={() => void refresh()}
-            disabled={loading}
+            disabled={loading || deleting !== null}
           >
             <RefreshCw size={17} aria-hidden="true" />
             {t("Làm mới", "Refresh")}
@@ -91,8 +104,8 @@ export function Watchlist() {
         <Bookmark size={20} aria-hidden="true" />
         <p>
           {t(
-            "Chỉ bật theo dõi khi bạn đồng ý. Việc lưu không đồng nghĩa với thông báo đã được gửi.",
-            "Monitoring requires consent. Saving a watch does not mean alerts have been delivered.",
+            "Chỉ bật theo dõi khi bạn đồng ý. Thông báo chỉ trong ứng dụng; không cam kết email, SMS hoặc thời gian thực.",
+            "Monitoring requires consent. Alerts are in-app only; no email, SMS or real-time delivery is promised.",
           )}
         </p>
       </div>
@@ -167,6 +180,42 @@ export function Watchlist() {
           </div>
         )}
       </section>
+      {!loading && !error && (
+        <section className="panel">
+          <h2>{t("Thông báo trong ứng dụng", "In-app notifications")}</h2>
+          {notifications === undefined ? (
+            <p className="muted">
+              {t(
+                "Dịch vụ chưa cung cấp danh sách thông báo.",
+                "The service has not provided notification data.",
+              )}
+            </p>
+          ) : notifications.length === 0 ? (
+            <p className="muted">
+              {t(
+                "Chưa có thông báo được ghi nhận.",
+                "No stored notifications yet.",
+              )}
+            </p>
+          ) : (
+            <div className="source-list">
+              {notifications.map((n) => (
+                <article key={n.id} className="source-card">
+                  <h3>{n.title}</h3>
+                  <small>
+                    {t("Đã ghi nhận trong ứng dụng", "Stored in app")} ·{" "}
+                    {dateTime(n.observedAt, locale)}
+                  </small>
+                  <p>
+                    {n.oldValue ?? t("Chưa rõ", "Unknown")} → {n.newValue}
+                  </p>
+                  <Sources evidence={n.evidence} />
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }

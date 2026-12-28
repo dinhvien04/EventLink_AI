@@ -12,15 +12,15 @@ import {
   ChevronRight,
   Trash2,
 } from "lucide-react";
-import {
-  API_PATHS,
-  type AssistantResponse,
-  type ChatMessage,
-} from "@/contracts/eventlink";
+import { API_PATHS, type AssistantResponse } from "@/contracts/eventlink";
 import { useI18n } from "@/i18n/locale";
 import { apiRequest, jsonBody } from "@/lib/api";
 import { cacheEvents } from "@/lib/event-cache";
 import { isAssistant } from "@/lib/validate";
+import {
+  assistantRequest,
+  MAX_ASSISTANT_MESSAGE,
+} from "@/lib/assistant-history";
 import {
   Busy,
   ErrorNotice,
@@ -67,23 +67,17 @@ export function Assistant() {
     },
   ];
   async function send(text: string) {
-    const question = text.trim();
+    const question = text.trim().slice(0, MAX_ASSISTANT_MESSAGE);
     if (!question || pending) return;
     setPending(true);
     setPendingQuestion(question);
     setMessage("");
     setError(null);
-    const history: ChatMessage[] = turns
-      .flatMap((turn) => [
-        { role: "user" as const, content: turn.question },
-        { role: "assistant" as const, content: turn.response.answer },
-      ])
-      .slice(-12);
     try {
       const response = await apiRequest(
         API_PATHS.assistant,
         isAssistant,
-        jsonBody({ message: question, history, locale }),
+        jsonBody(assistantRequest(question, turns, locale)),
       );
       cacheEvents(response.events);
       setTurns((old) => [...old, { question, response }]);
@@ -110,11 +104,12 @@ export function Assistant() {
         )}
         action={
           <button
-            disabled={pending || turns.length === 0}
+            disabled={pending || (!turns.length && !message && !error)}
             type="button"
             className="button secondary"
             onClick={() => {
               setTurns([]);
+              setMessage("");
               setError(null);
               setPendingQuestion("");
             }}
@@ -143,6 +138,12 @@ export function Assistant() {
               </small>
             </div>
           </div>
+          <p id="assistant-privacy" className="chat-privacy muted">
+            {t(
+              "Nội dung chat, điều kiện tìm kiếm và kết quả công cụ công khai rút gọn được gửi đến dịch vụ AI đã cấu hình. Không nhập mật khẩu, API key hoặc thông tin nhạy cảm. Xóa hội thoại chỉ xóa nội dung trong giao diện này.",
+              "Chat, search constraints and compact public tool results are sent to the configured AI inference service. Do not enter passwords, API keys or sensitive information. Clear chat removes content from this interface only.",
+            )}
+          </p>
           <div className="chat-history" aria-live="polite">
             {!turns.length && !pending && !error && (
               <div className="chat-welcome">
@@ -157,7 +158,7 @@ export function Assistant() {
                 </h2>
                 <p>
                   {t(
-                    "Cho tao biết thành phố, thời gian, ngân sách và điều kiện tiếp cận của bạn.",
+                    "Cho chúng tôi biết thành phố, thời gian, ngân sách và điều kiện tiếp cận của bạn.",
                     "Tell me your city, dates, budget and access needs.",
                   )}
                 </p>
@@ -207,7 +208,11 @@ export function Assistant() {
                   {response.events.length > 0 && (
                     <div className="event-grid chat-events">
                       {response.events.map((e) => (
-                        <EventCard key={e.id} event={e} />
+                        <EventCard
+                          key={e.id}
+                          event={e}
+                          persistedEventIds={response.persistedEventIds}
+                        />
                       ))}
                     </div>
                   )}
@@ -261,6 +266,7 @@ export function Assistant() {
             )}
             {Boolean(error) && (
               <ErrorNotice
+                context="assistant"
                 error={error}
                 onRetry={() => void send(pendingQuestion)}
               />
@@ -271,9 +277,10 @@ export function Assistant() {
               {t("Tin nhắn cho AI", "Message to AI")}
             </label>
             <textarea
+              aria-describedby="assistant-privacy"
               id="message"
               rows={2}
-              maxLength={3000}
+              maxLength={MAX_ASSISTANT_MESSAGE}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder={t(

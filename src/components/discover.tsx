@@ -410,7 +410,12 @@ export function Discover() {
               {result.events.length ? (
                 <div className="event-grid">
                   {result.events.map((event) => (
-                    <EventCard key={event.id} event={event} />
+                    <EventCard
+                      key={event.id}
+                      event={event}
+                      persistedEventIds={result.persistedEventIds}
+                      stale={result.freshness.stale}
+                    />
                   ))}
                 </div>
               ) : (

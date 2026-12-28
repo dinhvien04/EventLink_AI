@@ -54,3 +54,29 @@ test("HTTP errors and malformed responses are not presented as success", async (
     globalThis.fetch = original;
   }
 });
+
+test("typed HTTP failures retain not-found, quota and timeout codes", async () => {
+  const original = globalThis.fetch;
+  try {
+    for (const [status, code] of [
+      [404, "NOT_FOUND"],
+      [429, "QUOTA_EXCEEDED"],
+      [504, "TIMEOUT"],
+    ] as const) {
+      globalThis.fetch = async () =>
+        Response.json(
+          { ok: false, error: { code, message: "TEST FIXTURE" } },
+          { status },
+        );
+      await assert.rejects(
+        apiRequest("/api/events/test", isSearch),
+        (e: unknown) =>
+          e instanceof ApiRequestError &&
+          e.code === code &&
+          e.status === status,
+      );
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});

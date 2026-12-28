@@ -2,6 +2,7 @@ import type {
   AssistantResponse,
   Evidence,
   Event,
+  EventDetailResponse,
   ImpactListResponse,
   ImpactResponse,
   PlannerResponse,
@@ -9,6 +10,7 @@ import type {
   TicketOffer,
   VerifyTicketResponse,
   WatchRecord,
+  WatchNotification,
   WatchlistResponse,
   CreateWatchResponse,
   DeleteResponse,
@@ -17,6 +19,8 @@ import { TICKET_STATUSES } from "../contracts/eventlink.ts";
 import { isRecord } from "./api.ts";
 const str = (x: unknown): x is string => typeof x === "string";
 const nullableString = (x: unknown) => x === null || str(x);
+const optionalNullableString = (x: unknown) =>
+  x === undefined || nullableString(x);
 const nullableNumber = (x: unknown) =>
   x === null || (typeof x === "number" && Number.isFinite(x));
 const strings = (x: unknown) => Array.isArray(x) && x.every(str);
@@ -29,7 +33,9 @@ const evidence = (x: unknown): x is Evidence =>
   str(x.title) &&
   str(x.claim) &&
   str(x.retrievedAt) &&
-  str(x.sourceType) &&
+  ["official_organizer", "authorized_seller", "secondary", "unknown"].includes(
+    String(x.sourceType),
+  ) &&
   nullableString(x.excerpt) &&
   nullableString(x.limitations);
 const offer = (x: unknown): x is TicketOffer =>
@@ -43,7 +49,8 @@ const offer = (x: unknown): x is TicketOffer =>
   nullableString(x.currency) &&
   nullableString(x.bookingUrl) &&
   nullableString(x.checkedAt) &&
-  strings(x.evidenceIds);
+  strings(x.evidenceIds) &&
+  optionalNullableString(x.explanation);
 export const isEvent = (x: unknown): x is Event =>
   isRecord(x) &&
   str(x.id) &&
@@ -66,12 +73,22 @@ export const isEvent = (x: unknown): x is Event =>
   isRecord(x.accessibility) &&
   ["verified", "unknown"].includes(String(x.accessibility.status)) &&
   nullableString(x.accessibility.details) &&
-  strings(x.accessibility.evidenceIds);
+  strings(x.accessibility.evidenceIds) &&
+  optionalNullableString(x.description) &&
+  optionalNullableString(x.registrationConditions);
+export const isEventDetail = (x: unknown): x is EventDetailResponse =>
+  isRecord(x) && isEvent(x.event);
+export const isEventDetailFor =
+  (id: string) =>
+  (x: unknown): x is EventDetailResponse =>
+    isEventDetail(x) && x.event.id === id;
+const persistenceIds = (x: unknown) => x === undefined || strings(x);
 const evidences = (x: unknown) => Array.isArray(x) && x.every(evidence);
 const events = (x: unknown) => Array.isArray(x) && x.every(isEvent);
 export const isSearch = (x: unknown): x is SearchEventsResponse =>
   isRecord(x) &&
   events(x.events) &&
+  persistenceIds(x.persistedEventIds) &&
   evidences(x.evidence) &&
   strings(x.warnings) &&
   isRecord(x.freshness) &&
@@ -82,20 +99,35 @@ export const isVerification = (x: unknown): x is VerifyTicketResponse =>
   status(x.status) &&
   evidences(x.evidence) &&
   nullableString(x.checkedAt) &&
-  strings(x.warnings);
+  strings(x.warnings) &&
+  optionalNullableString(x.explanation) &&
+  optionalNullableString(x.offerId);
 export const isAssistant = (x: unknown): x is AssistantResponse =>
   isRecord(x) &&
   str(x.answer) &&
   events(x.events) &&
+  persistenceIds(x.persistedEventIds) &&
   evidences(x.evidence) &&
   strings(x.warnings) &&
   Array.isArray(x.toolTrace) &&
   x.toolTrace.every(
     (v) =>
-      isRecord(v) && str(v.name) && str(v.status) && nullableString(v.detail),
+      isRecord(v) &&
+      str(v.name) &&
+      ["completed", "failed", "skipped"].includes(String(v.status)) &&
+      nullableString(v.detail),
   ) &&
   Array.isArray(x.suggestedActions) &&
-  x.suggestedActions.every((v) => isRecord(v) && str(v.type) && str(v.label));
+  x.suggestedActions.every(
+    (v) =>
+      isRecord(v) &&
+      ["view_event", "watch_event", "plan_trip", "search"].includes(
+        String(v.type),
+      ) &&
+      str(v.label) &&
+      optionalNullableString(v.eventId) &&
+      optionalNullableString(v.keyword),
+  );
 const watch = (x: unknown): x is WatchRecord =>
   isRecord(x) &&
   str(x.id) &&
@@ -107,8 +139,26 @@ const watch = (x: unknown): x is WatchRecord =>
   status(x.status) &&
   strings(x.changes) &&
   evidences(x.evidence);
+const notification = (x: unknown): x is WatchNotification =>
+  isRecord(x) &&
+  str(x.id) &&
+  str(x.watchId) &&
+  str(x.title) &&
+  str(x.kind) &&
+  nullableString(x.oldValue) &&
+  str(x.newValue) &&
+  str(x.observedAt) &&
+  str(x.createdAt) &&
+  nullableString(x.readAt) &&
+  evidences(x.evidence) &&
+  x.channel === "in_app" &&
+  x.deliveryStatus === "stored";
 export const isWatchlist = (x: unknown): x is WatchlistResponse =>
-  isRecord(x) && Array.isArray(x.watches) && x.watches.every(watch);
+  isRecord(x) &&
+  Array.isArray(x.watches) &&
+  x.watches.every(watch) &&
+  (x.notifications === undefined ||
+    (Array.isArray(x.notifications) && x.notifications.every(notification)));
 export const isWatchResponse = (x: unknown): x is CreateWatchResponse =>
   isRecord(x) && watch(x.watch);
 export const isDeletion = (x: unknown): x is DeleteResponse =>

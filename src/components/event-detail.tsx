@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Accessibility,
   ArrowLeft,
@@ -11,16 +11,24 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
-import { API_PATHS, type VerifyTicketResponse } from "@/contracts/eventlink";
+import {
+  API_PATHS,
+  eventDetailPath,
+  type Event,
+  type VerifyTicketResponse,
+} from "@/contracts/eventlink";
 import { useI18n } from "@/i18n/locale";
-import { useCachedEvent } from "@/lib/event-cache";
-import { apiRequest, jsonBody } from "@/lib/api";
-import { isVerification, isWatchResponse } from "@/lib/validate";
+import { cacheEvents, useCachedEvent } from "@/lib/event-cache";
+import { ApiRequestError, apiRequest, jsonBody } from "@/lib/api";
+import {
+  isEventDetailFor,
+  isVerification,
+  isWatchResponse,
+} from "@/lib/validate";
 import { dateTime, displayTicketStatus, safeUrl } from "@/lib/format";
 import {
   Busy,
   DiscoverLink,
-  Empty,
   ErrorNotice,
   OfferPrice,
   PageHeading,
@@ -31,7 +39,36 @@ import {
 } from "./common";
 export function EventDetail({ id }: { id: string }) {
   const { locale, t } = useI18n();
-  const event = useCachedEvent(id);
+  const cached = useCachedEvent(id);
+  const [attempt, setAttempt] = useState(0);
+  const [detail, setDetail] = useState<
+    | { status: "loading" }
+    | { status: "success"; event: Event }
+    | { status: "error"; error: unknown }
+  >({ status: "loading" });
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest(eventDetailPath(id), isEventDetailFor(id), {
+      signal: controller.signal,
+    })
+      .then(({ event }) => {
+        if (!controller.signal.aborted) {
+          cacheEvents([event]);
+          setDetail({ status: "success", event });
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setDetail({ status: "error", error });
+      });
+    return () => controller.abort();
+  }, [id, attempt]);
+  const confirmed = detail.status === "success";
+  const event = confirmed ? detail.event : cached;
+  function retry() {
+    setDetail({ status: "loading" });
+    setAttempt((n) => n + 1);
+  }
+
   const [selected, setSelected] = useState("");
   const [verification, setVerification] = useState<VerifyTicketResponse | null>(
     null,
@@ -47,17 +84,20 @@ export function EventDetail({ id }: { id: string }) {
       <>
         <PageHeading title={t("Chi tiết sự kiện", "Event details")} />
         <div className="panel">
-          <Empty
-            title={t(
-              "Chưa có dữ liệu sự kiện trong phiên này",
-              "No event data in this session",
-            )}
-            description={t(
-              "Tìm sự kiện qua Discover hoặc AI Assistant trước khi mở chi tiết. Không tạo thông tin từ mã sự kiện.",
-              "Find the event through Discover or AI Assistant first. Event details are never fabricated from an ID.",
-            )}
-            action={<DiscoverLink />}
-          />
+          {detail.status === "error" ? (
+            <>
+              <ErrorNotice
+                context="event"
+                error={detail.error}
+                onRetry={retry}
+              />
+              <DiscoverLink />
+            </>
+          ) : (
+            <Busy
+              label={t("Đang tải chi tiết sự kiện…", "Loading event details…")}
+            />
+          )}
         </div>
       </>
     );
@@ -68,6 +108,7 @@ export function EventDetail({ id }: { id: string }) {
       e.accessibility.evidenceIds.includes(source.id) && safeUrl(source.url),
   );
   async function verify() {
+    if (!confirmed || verifying) return;
     setVerifying(true);
     setVerifyError(null);
     setVerification(null);
@@ -90,7 +131,7 @@ export function EventDetail({ id }: { id: string }) {
     }
   }
   async function watch() {
-    if (!consent || watching) return;
+    if (!confirmed || !consent || watching || saved) return;
     setWatching(true);
     setWatchError(null);
     try {
@@ -99,7 +140,9 @@ export function EventDetail({ id }: { id: string }) {
         isWatchResponse,
         jsonBody({ eventId: e.id, consent: true }),
       );
-      setSaved(result.watch.enabled);
+      if (result.watch.eventId !== e.id || !result.watch.enabled)
+        throw new ApiRequestError("INVALID_RESPONSE", 200);
+      setSaved(true);
     } catch (err) {
       setWatchError(err);
     } finally {
@@ -112,6 +155,25 @@ export function EventDetail({ id }: { id: string }) {
         <ArrowLeft size={16} aria-hidden="true" />
         {t("Quay lại khám phá", "Back to Discover")}
       </Link>
+      {!confirmed && (
+        <div className="notice caution" role="status">
+          <Clock3 size={20} aria-hidden="true" />
+          <p>
+            {t(
+              "Bản lưu cũ trong phiên, chưa được máy chủ xác nhận. Giá, trạng thái vé và khả năng tiếp cận hiện chưa rõ; không thể bật theo dõi hoặc xác minh từ bản lưu này.",
+              "Stale session snapshot, not confirmed by the server. Current prices, ticket status and accessibility are unknown; watch creation and rechecking are unavailable from this snapshot.",
+            )}
+          </p>
+        </div>
+      )}
+      {detail.status === "error" && (
+        <ErrorNotice context="event" error={detail.error} onRetry={retry} />
+      )}
+      {detail.status === "loading" && (
+        <Busy
+          label={t("Đang tải chi tiết sự kiện…", "Loading event details…")}
+        />
+      )}
       <section className="detail-hero">
         <span className="hero-pill">{e.category}</span>
         <PageHeading
@@ -158,10 +220,15 @@ export function EventDetail({ id }: { id: string }) {
       <div className="notice neutral">
         <Clock3 size={20} aria-hidden="true" />
         <p>
-          {t(
-            "Đây là dữ liệu truy xuất trong phiên. Trạng thái có thể đã thay đổi; kiểm tra lại nguồn trước khi đi.",
-            "This is a retrieved session snapshot. Status may have changed; recheck before traveling.",
-          )}
+          {confirmed
+            ? t(
+                "Đã xác nhận trong danh mục máy chủ. Dữ liệu là quan sát tại thời điểm kiểm tra, không phải tồn vé thời gian thực.",
+                "Catalog confirmed. Data reflects the recorded check, not real-time ticket inventory.",
+              )
+            : t(
+                "Thông tin thời gian, địa điểm và nguồn bên dưới chỉ là tham chiếu lịch sử.",
+                "Dates, locations and sources below are historical references only.",
+              )}
         </p>
       </div>
       <div className="detail-grid">
@@ -188,23 +255,31 @@ export function EventDetail({ id }: { id: string }) {
                           : t("Kiểu chỗ chưa rõ", "Seating unknown")}
                     </p>
                     <strong>
-                      <OfferPrice offer={o} />
+                      {confirmed ? (
+                        <OfferPrice offer={o} />
+                      ) : (
+                        t("Chưa rõ giá", "Price unknown")
+                      )}
                     </strong>
                   </div>
                   <div>
                     <TicketBadge
-                      status={displayTicketStatus(
-                        o.status,
-                        o.checkedAt,
-                        e.evidence,
-                        o.evidenceIds,
-                      )}
+                      status={
+                        confirmed
+                          ? displayTicketStatus(
+                              o.status,
+                              o.checkedAt,
+                              e.evidence,
+                              o.evidenceIds,
+                            )
+                          : "UNKNOWN"
+                      }
                     />
                     <small>
                       {t("Kiểm tra", "Checked")}:{" "}
                       {dateTime(o.checkedAt, locale)}
                     </small>
-                    {o.explanation && <p>{o.explanation}</p>}
+                    {confirmed && o.explanation && <p>{o.explanation}</p>}
                     <SourceLink url={o.bookingUrl}>
                       {t("Link đăng ký", "Registration link")}
                     </SourceLink>
@@ -219,7 +294,9 @@ export function EventDetail({ id }: { id: string }) {
                 </article>
               ))
             )}
-            {e.registrationConditions && <p>{e.registrationConditions}</p>}
+            {confirmed && e.registrationConditions && (
+              <p>{e.registrationConditions}</p>
+            )}
             <div className="verify-box">
               <h3>
                 <ShieldCheck size={20} aria-hidden="true" />
@@ -229,6 +306,7 @@ export function EventDetail({ id }: { id: string }) {
                 <label className="field">
                   {t("Loại vé", "Ticket type")}
                   <select
+                    disabled={!confirmed || verifying}
                     value={selected}
                     onChange={(ev) => {
                       setSelected(ev.target.value);
@@ -248,7 +326,7 @@ export function EventDetail({ id }: { id: string }) {
               )}
               <button
                 className="button primary"
-                disabled={verifying}
+                disabled={!confirmed || verifying}
                 onClick={() => void verify()}
               >
                 {verifying
@@ -293,7 +371,8 @@ export function EventDetail({ id }: { id: string }) {
               <Accessibility size={23} aria-hidden="true" />
               {t("Khả năng tiếp cận", "Accessibility")}
             </h2>
-            {e.accessibility.status === "verified" &&
+            {confirmed &&
+            e.accessibility.status === "verified" &&
             accessEvidence.length &&
             e.accessibility.details ? (
               <>
@@ -319,13 +398,14 @@ export function EventDetail({ id }: { id: string }) {
             <h3>{t("Theo dõi cơ hội", "Watch this opportunity")}</h3>
             <p className="muted">
               {t(
-                "Lưu sự kiện và yêu cầu theo dõi thay đổi khi dịch vụ hỗ trợ.",
-                "Save the event and request change monitoring when the service supports it.",
+                "Lưu sự kiện và yêu cầu theo dõi thay đổi. Thông báo chỉ trong ứng dụng; không cam kết email, SMS hoặc thời gian thực.",
+                "Save the event and request change monitoring. Alerts are in-app only; no email, SMS or real-time delivery is promised.",
               )}
             </p>
             <label className="check-line">
               <input
                 type="checkbox"
+                disabled={!confirmed || watching || saved}
                 checked={consent}
                 onChange={(ev) => setConsent(ev.target.checked)}
               />
@@ -338,7 +418,7 @@ export function EventDetail({ id }: { id: string }) {
             </label>
             <button
               className="button primary"
-              disabled={!consent || watching || saved}
+              disabled={!confirmed || !consent || watching || saved}
               onClick={() => void watch()}
             >
               {watching

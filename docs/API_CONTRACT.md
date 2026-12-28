@@ -14,6 +14,7 @@ Canonical definitions: `src/contracts/eventlink.ts`. This is the scaffold for ag
 | Method | Path | Request | Success data |
 |---|---|---|---|
 | POST | /api/events/search | SearchEventsRequest | SearchEventsResponse |
+| GET | /api/events/[id] | URL-encoded event ID | EventDetailResponse |
 | POST | /api/events/verify | VerifyTicketRequest | VerifyTicketResponse |
 | POST | /api/assistant | AssistantRequest | AssistantResponse |
 | POST | /api/planner | PlannerRequest | PlannerResponse |
@@ -24,3 +25,10 @@ Canonical definitions: `src/contracts/eventlink.ts`. This is the scaffold for ag
 | POST | /api/impact | ImpactInput | ImpactResponse |
 | PATCH | /api/impact?id=… | ImpactInput | ImpactResponse |
 | DELETE | /api/impact?id=… | — | DeleteResponse |
+
+## Additive catalog and privacy contract (Agent A/B/C, 2026-12-28)
+
+- GET `/api/events/[id]` returns `{ok:true,data:{event:Event}}` for a canonical, persisted event; the returned ID must equal the requested ID. Typed 400 means invalid ID; 404 means absent from the catalog; 503 means unavailable. A non-JSON route response is not evidence of absence. The client always looks up a direct link; cached retrieved data is labeled historical and cannot authorize new watches.
+- Search and assistant may add `persistedEventIds: string[]`. An omitted list means unknown; an empty list means no IDs confirmed by this response; included IDs confirm catalog persistence, **not** current stock or guaranteed alerts. Missing IDs in a supplied list are unconfirmed. `CATALOG_PERSISTENCE_INCOMPLETE` is a partial-persistence warning. A successful detail lookup separately confirms catalog presence.
+- Watchlist may add `notifications: WatchNotification[]`. The only supported channel/status are `in_app`/`stored` (not proof of external delivery). If omitted, the inbox is unavailable/unknown, not empty. No email, SMS or real-time promise. Explicit consent and server confirmation are required for creating a watch.
+- Assistant history is bounded to newest complete pairs: at most 12 items, each <= 2500 characters, total <= 14000, message <= 2000, serialized JSON <= 24576 bytes. Chat, search constraints, and compact public tool outputs may be sent to the configured inference provider; never submit credentials or sensitive information. Clearing client chat does not assert remote data deletion.

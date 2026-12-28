@@ -38,15 +38,18 @@ export async function apiRequest<T>(
       },
       cache: "no-store",
     });
-    if (response.status === 429) throw new ApiRequestError("RATE_LIMITED", 429);
     let json: unknown;
     try {
       json = await response.json();
     } catch {
       throw new ApiRequestError(
-        response.status === 404 || response.status >= 500
-          ? "SERVICE_UNAVAILABLE"
-          : "INVALID_RESPONSE",
+        response.status === 429
+          ? "RATE_LIMITED"
+          : response.status === 504
+            ? "TIMEOUT"
+            : response.status === 404 || response.status >= 500
+              ? "SERVICE_UNAVAILABLE"
+              : "INVALID_RESPONSE",
         response.status,
       );
     }
@@ -59,11 +62,17 @@ export async function apiRequest<T>(
       throw new ApiRequestError(json.error.code, response.status);
     if (!response.ok)
       throw new ApiRequestError(
-        response.status === 404
-          ? "SERVICE_UNAVAILABLE"
-          : response.status === 401
-            ? "UNAUTHORIZED"
-            : "SERVICE_UNAVAILABLE",
+        response.status === 429
+          ? "RATE_LIMITED"
+          : response.status === 504
+            ? "TIMEOUT"
+            : response.status === 401
+              ? "UNAUTHORIZED"
+              : response.status === 403
+                ? "FORBIDDEN"
+                : response.status === 400
+                  ? "BAD_REQUEST"
+                  : "SERVICE_UNAVAILABLE",
         response.status,
       );
     if (!isRecord(json) || json.ok !== true || !validate(json.data))

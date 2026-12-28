@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import type { Event, Evidence } from "../../src/contracts/eventlink";
 
@@ -42,9 +42,15 @@ const fixture: Event = {
   accessibility: { status: "unknown", details: null, evidenceIds: [] },
   evidence: [ev],
 };
+async function mockDetail(page: Page) {
+  await page.route("**/api/events/fixture-event", (r) =>
+    r.fulfill({ json: { ok: true, data: { event: fixture } } }),
+  );
+}
 test("desktop: discover, provenance and event detail with labeled fixture", async ({
   page,
 }) => {
+  await mockDetail(page);
   await page.route("**/api/events/search", (r) =>
     r.fulfill({
       json: {
@@ -168,6 +174,7 @@ test("Discover automated axe scan and keyboard navigation", async ({
 test("watch requires explicit consent; service-confirmed records can be deleted", async ({
   page,
 }) => {
+  await mockDetail(page);
   const watch = {
     id: "fixture-watch",
     eventId: fixture.id,
@@ -205,7 +212,30 @@ test("watch requires explicit consent; service-confirmed records can be deleted"
       });
     } else
       await r.fulfill({
-        json: { ok: true, data: { watches: deleted ? [] : [watch] } },
+        json: {
+          ok: true,
+          data: {
+            watches: deleted ? [] : [watch],
+            notifications: deleted
+              ? []
+              : [
+                  {
+                    id: "fixture-notification",
+                    watchId: watch.id,
+                    title: "TEST FIXTURE – change",
+                    kind: "status",
+                    oldValue: null,
+                    newValue: "UNKNOWN",
+                    observedAt: "2027-01-01T00:00:00Z",
+                    createdAt: "2027-01-01T00:00:00Z",
+                    readAt: null,
+                    evidence: [],
+                    channel: "in_app",
+                    deliveryStatus: "stored",
+                  },
+                ],
+          },
+        },
       });
   });
   await page.goto("/");
@@ -225,6 +255,10 @@ test("watch requires explicit consent; service-confirmed records can be deleted"
   await page.getByRole("link", { name: "Xem danh sách theo dõi" }).click();
   await expect(
     page.getByRole("heading", { name: fixture.title }),
+  ).toBeVisible();
+  await expect(page.getByText("TEST FIXTURE – change")).toBeVisible();
+  await expect(
+    page.getByText("Đã ghi nhận trong ứng dụng", { exact: false }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Bỏ theo dõi" }).click();
   await expect(page.getByText("Chưa có sự kiện theo dõi")).toBeVisible();
@@ -337,6 +371,7 @@ test("impact uses consent and supports server-confirmed save, edit and delete", 
 test("assistant displays sourced recommendations and reported tool trace only", async ({
   page,
 }) => {
+  await mockDetail(page);
   await page.route("**/api/assistant", (r) =>
     r.fulfill({
       json: {
@@ -379,4 +414,198 @@ test("assistant displays sourced recommendations and reported tool trace only", 
   await expect(
     page.getByRole("heading", { name: fixture.title }),
   ).toBeVisible();
+});
+
+test("cold deep link: GET, retry, reload, mobile keyboard and axe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let gets = 0;
+  await page.route("**/api/events/fixture-event", async (r) => {
+    expect(r.request().method()).toBe("GET");
+    gets++;
+    if (gets === 1)
+      return r.fulfill({
+        status: 503,
+        json: {
+          ok: false,
+          error: { code: "SERVICE_UNAVAILABLE", message: "TEST FIXTURE" },
+        },
+      });
+    return r.fulfill({ json: { ok: true, data: { event: fixture } } });
+  });
+  await page.goto("/events/fixture-event");
+  await expect(page.locator(".notice.error")).toContainText("backend");
+  await expect(page.getByRole("heading", { name: fixture.title })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Thử lại" }).click();
+  await expect(
+    page.getByRole("heading", { name: fixture.title }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Đã xác nhận trong danh mục máy chủ.", { exact: false }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Xác minh lại" }),
+  ).toBeEnabled();
+  expect(gets).toBeGreaterThanOrEqual(3);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Bỏ qua điều hướng" }),
+  ).toBeFocused();
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    result.violations.map((v) => ({
+      id: v.id,
+      targets: v.nodes.map((n) => n.target),
+    })),
+  ).toEqual([]);
+});
+test("typed 404 and malformed event ID never masquerade as valid details", async ({
+  page,
+}) => {
+  await page.route("**/api/events/fixture-event", (r) =>
+    r.fulfill({
+      status: 404,
+      json: {
+        ok: false,
+        error: { code: "NOT_FOUND", message: "TEST FIXTURE" },
+      },
+    }),
+  );
+  await page.goto("/events/fixture-event");
+  await expect(page.locator(".notice.error")).toContainText(
+    "Không tìm thấy sự kiện",
+  );
+  await page.route("**/api/events/fixture-event", (r) =>
+    r.fulfill({
+      json: { ok: true, data: { event: { ...fixture, id: "wrong-id" } } },
+    }),
+  );
+  await page.getByRole("button", { name: "Thử lại" }).click();
+  await expect(page.locator(".notice.error")).toContainText("hợp đồng dữ liệu");
+  await expect(page.getByRole("heading", { name: fixture.title })).toHaveCount(
+    0,
+  );
+});
+test("stale session cache cannot authorize watch or show current prices", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (event) =>
+      sessionStorage.setItem(
+        "eventlink-retrieved-events-v1",
+        JSON.stringify([event]),
+      ),
+    fixture,
+  );
+  await page.route("**/api/events/fixture-event", (r) =>
+    r.fulfill({ status: 503, body: "TEST FIXTURE" }),
+  );
+  await page.goto("/events/fixture-event");
+  await expect(page.locator(".notice.error")).toContainText("backend");
+  await expect(
+    page.getByText("Bản lưu cũ trong phiên", { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByText("Chưa rõ giá", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Xác minh lại" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("checkbox", {
+      name: "Tôi đồng ý tạo theo dõi cho sự kiện này.",
+    }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Bật theo dõi" }),
+  ).toBeDisabled();
+});
+test("partial catalog persistence and stale search evidence are explicit", async ({
+  page,
+}) => {
+  await page.route("**/api/events/search", (r) =>
+    r.fulfill({
+      json: {
+        ok: true,
+        data: {
+          events: [
+            fixture,
+            { ...fixture, id: "fixture-other", title: "TEST FIXTURE – other" },
+          ],
+          persistedEventIds: [fixture.id],
+          evidence: [ev],
+          warnings: ["CATALOG_PERSISTENCE_INCOMPLETE"],
+          freshness: { checkedAt: null, stale: true },
+        },
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Tìm sự kiện", exact: true }).click();
+  await expect(
+    page.getByText("Đã xác nhận trong danh mục máy chủ", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Chưa xác nhận lưu danh mục", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Một số sự kiện chưa được xác nhận", { exact: false }),
+  ).toBeVisible();
+  await expect(page.locator(".event-card .ticket-unknown")).toHaveCount(2);
+});
+test("assistant privacy bilingual, disabled and timeout errors", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/assistant", (r) =>
+    r.fulfill({
+      status: 503,
+      json: {
+        ok: false,
+        error: { code: "SERVICE_UNAVAILABLE", message: "TEST FIXTURE" },
+      },
+    }),
+  );
+  await page.goto("/assistant");
+  await expect(page.locator("#assistant-privacy")).toContainText(
+    "Không nhập mật khẩu",
+  );
+  await expect(page.locator("#message")).toHaveAttribute("maxlength", "2000");
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  await expect(page.locator("#assistant-privacy")).toContainText(
+    "Do not enter passwords",
+  );
+  await page
+    .getByRole("textbox", { name: "Message to AI" })
+    .fill("TEST FIXTURE");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.locator(".notice.error")).toContainText("AI is disabled");
+  await page.route("**/api/assistant", (r) =>
+    r.fulfill({
+      status: 504,
+      json: { ok: false, error: { code: "TIMEOUT", message: "TEST FIXTURE" } },
+    }),
+  );
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.locator(".notice.error")).toContainText("timed out");
+  await expect(page.locator(".assistant-bubble")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    result.violations.map((v) => ({
+      id: v.id,
+      targets: v.nodes.map((n) => n.target),
+    })),
+  ).toEqual([]);
 });

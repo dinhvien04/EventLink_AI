@@ -24,6 +24,7 @@ import {
   ticketLabels,
 } from "@/lib/format";
 import { ApiRequestError } from "@/lib/api";
+import { catalogPersistence } from "@/lib/persistence";
 import type {
   Evidence,
   Event,
@@ -89,38 +90,68 @@ export function Empty({
 export function ErrorNotice({
   error,
   onRetry,
+  context,
 }: {
   error: unknown;
   onRetry?: () => void;
+  context?: "event" | "assistant";
 }) {
   const { t } = useI18n();
   const code =
     error instanceof ApiRequestError ? error.code : "SERVICE_UNAVAILABLE";
-  const detail =
-    code === "RATE_LIMITED" || code === "QUOTA_EXCEEDED"
-      ? t(
-          "Dịch vụ đã đạt giới hạn. Vui lòng thử lại sau.",
-          "The service has reached its limit. Please retry later.",
-        )
-      : code === "TIMEOUT"
-        ? t(
-            "Yêu cầu quá thời gian chờ. Vui lòng thử lại.",
-            "The request timed out. Please retry.",
-          )
-        : code === "INVALID_RESPONSE"
-          ? t(
-              "Phản hồi chưa đúng hợp đồng dữ liệu. Không có kết quả nào được hiển thị.",
-              "The response did not match the data contract. No results were displayed.",
-            )
-          : code === "UNAUTHORIZED" || code === "FORBIDDEN"
-            ? t(
-                "Phiên này không có quyền truy cập dữ liệu.",
-                "This session cannot access the data.",
-              )
-            : t(
-                "Dịch vụ backend chưa sẵn sàng hoặc tạm thời gián đoạn. Không có dữ liệu giả thay thế.",
-                "The backend is not ready or temporarily unavailable. No mock results are substituted.",
-              );
+  const status = error instanceof ApiRequestError ? error.status : 0;
+  let detail = t(
+    "Dịch vụ backend chưa sẵn sàng hoặc tạm thời gián đoạn. Không có dữ liệu giả thay thế.",
+    "The backend is not ready or temporarily unavailable. No mock results are substituted.",
+  );
+  if (code === "RATE_LIMITED" || code === "QUOTA_EXCEEDED" || status === 429)
+    detail = t(
+      "Dịch vụ đã đạt giới hạn. Vui lòng thử lại sau.",
+      "The service has reached its limit. Please retry later.",
+    );
+  else if (code === "TIMEOUT" || status === 504)
+    detail = t(
+      "Yêu cầu quá thời gian chờ. Vui lòng thử lại.",
+      "The request timed out. Please retry.",
+    );
+  else if (code === "INVALID_RESPONSE")
+    detail = t(
+      "Phản hồi chưa đúng hợp đồng dữ liệu. Không sử dụng phản hồi này.",
+      "The response did not match the data contract. This response is not used.",
+    );
+  else if (
+    context === "event" &&
+    (code === "NOT_FOUND" || code === "EVENT_NOT_FOUND")
+  )
+    detail = t(
+      "Không tìm thấy sự kiện trong danh mục máy chủ.",
+      "Event not found in the server catalog.",
+    );
+  else if (context === "event" && (code === "BAD_REQUEST" || status === 400))
+    detail = t("Mã sự kiện không hợp lệ.", "Invalid event ID.");
+  else if (code === "CONSENT_REQUIRED")
+    detail = t(
+      "Cần sự đồng ý của bạn để tiếp tục.",
+      "Your consent is required to continue.",
+    );
+  else if (
+    code === "UNAUTHORIZED" ||
+    code === "FORBIDDEN" ||
+    status === 401 ||
+    status === 403
+  )
+    detail = t(
+      "Phiên này không có quyền truy cập dữ liệu.",
+      "This session cannot access the data.",
+    );
+  else if (
+    context === "assistant" &&
+    (status === 503 || code === "SERVICE_UNAVAILABLE" || code === "AI_DISABLED")
+  )
+    detail = t(
+      "AI chưa được bật hoặc dịch vụ suy luận tạm thời không khả dụng. Không tạo câu trả lời giả.",
+      "AI is disabled or the inference service is temporarily unavailable. No fabricated answer is shown.",
+    );
   return (
     <div className="notice error" role="alert">
       <AlertCircle size={20} aria-hidden="true" />
@@ -143,16 +174,54 @@ export function ErrorNotice({
   );
 }
 export function Warnings({ warnings }: { warnings: string[] }) {
+  const { t } = useI18n();
+  const translations: Record<string, string> = {
+    CATALOG_PERSISTENCE_INCOMPLETE: t(
+      "Một số sự kiện chưa được xác nhận lưu vào danh mục máy chủ. Hãy mở chi tiết để kiểm tra trước khi theo dõi.",
+      "Some events are not confirmed in the server catalog. Open their details to check before creating a watch.",
+    ),
+    ASSISTANT_DEADLINE_REACHED: t(
+      "Kết quả một phần do giới hạn thời gian.",
+      "Partial results due to the time limit.",
+    ),
+    TIMEOUT: t(
+      "Một phần dữ liệu chưa trả về đúng hạn.",
+      "Some data did not arrive in time.",
+    ),
+    RATE_LIMITED: t(
+      "Một phần dịch vụ đang bị giới hạn lượt gọi.",
+      "Some services are rate limited.",
+    ),
+  };
   return warnings.length > 0 ? (
     <div className="notice caution" role="status">
       <AlertCircle size={19} aria-hidden="true" />
       <ul>
         {warnings.map((w, i) => (
-          <li key={i}>{w}</li>
+          <li key={i}>{translations[w] ?? w}</li>
         ))}
       </ul>
     </div>
   ) : null;
+}
+export function PersistenceBadge({
+  id,
+  persistedEventIds,
+}: {
+  id: string;
+  persistedEventIds?: string[];
+}) {
+  const { t } = useI18n();
+  const state = catalogPersistence(id, persistedEventIds);
+  return (
+    <small className="persistence-label">
+      {state === "confirmed"
+        ? t("Đã xác nhận trong danh mục máy chủ", "Catalog confirmed")
+        : state === "unconfirmed"
+          ? t("Chưa xác nhận lưu danh mục", "Catalog not confirmed")
+          : t("Chưa rõ trạng thái lưu danh mục", "Catalog persistence unknown")}
+    </small>
+  );
 }
 export function TicketBadge({ status }: { status: TicketStatus }) {
   const { locale } = useI18n();
@@ -262,14 +331,22 @@ export function OfferPrice({ offer }: { offer: TicketOffer }) {
     </>
   );
 }
-export function EventCard({ event }: { event: Event }) {
+export function EventCard({
+  event,
+  persistedEventIds,
+  stale = false,
+}: {
+  event: Event;
+  persistedEventIds?: string[];
+  stale?: boolean;
+}) {
   const { locale, t } = useI18n();
   const offer = event.offers[0];
   return (
     <article className="event-card">
       <div className="event-top">
         <span className="event-category">{event.category}</span>
-        {offer ? (
+        {offer && !stale ? (
           <TicketBadge
             status={displayTicketStatus(
               offer.status,
@@ -304,7 +381,8 @@ export function EventCard({ event }: { event: Event }) {
         </span>
         <span>
           <Accessibility size={16} aria-hidden="true" />{" "}
-          {event.accessibility.status === "verified" &&
+          {!stale &&
+          event.accessibility.status === "verified" &&
           event.evidence.some(
             (e) =>
               event.accessibility.evidenceIds.includes(e.id) && safeUrl(e.url),
@@ -320,7 +398,11 @@ export function EventCard({ event }: { event: Event }) {
             {t("Giá vé", "Ticket price")}
           </div>
           <strong>
-            {offer ? <OfferPrice offer={offer} /> : t("Chưa rõ", "Unknown")}
+            {offer && !stale ? (
+              <OfferPrice offer={offer} />
+            ) : (
+              t("Chưa rõ", "Unknown")
+            )}
           </strong>
         </div>
         <Link
@@ -331,6 +413,7 @@ export function EventCard({ event }: { event: Event }) {
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </div>
+      <PersistenceBadge id={event.id} persistedEventIds={persistedEventIds} />
       <small className="event-freshness">
         <Clock3 size={13} aria-hidden="true" />{" "}
         {t("Kiểm tra vé", "Ticket checked")}:{" "}
