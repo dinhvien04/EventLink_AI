@@ -1,6 +1,8 @@
 import type { Event, Evidence, TicketOffer } from "../../contracts/eventlink.ts";
 import {
   concertListingLinks,
+  concertArtistIdentity,
+  parseConcertInstant,
   configuredTrust,
   extractEvents,
   normalizeIdentity,
@@ -87,7 +89,8 @@ function reviewedUrl(url: unknown, trust: TrustPolicy): url is string {
   try { checkedUrl(url); return true; } catch { return false; }
 }
 const fresh = (time: string, now: number) => {
-  const elapsed = now - Date.parse(time);
+  const instant = parseConcertInstant(time);
+  const elapsed = instant === null ? NaN : now - Date.parse(instant);
   return Number.isFinite(elapsed) && elapsed >= -5000 && elapsed <= 120_000;
 };
 const warningCode = (err: unknown) =>
@@ -101,6 +104,7 @@ interface Candidate {
 interface CollectedPage {
   page: Page;
   items: ExtractedEvent[];
+  listingContainer: boolean;
 }
 type Adapter = (page: CollectedPage) => {
   items: ExtractedEvent[];
@@ -137,14 +141,20 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
   );
   const primary = sorted[0], base = primary.data.event;
   const others = sorted.slice(1);
+  const saleWindowAmbiguous = sorted.some(c => c.data.concertDetails?.saleWindowAmbiguous);
   const evidence = new Map<string, Evidence>();
-  for (const e of base.evidence) evidence.set(e.id, e);
+  // An explicit invalid/conflicting window is not a mere absence of metadata.
+  // Do not resurrect a common release claim from a different duplicate page.
+  const retain = (e: Evidence) => {
+    if (!(saleWindowAmbiguous && e.claim === "ticket_sale_start")) evidence.set(e.id, e);
+  };
+  for (const e of base.evidence) retain(e);
   // Retain each known corroborating URL before adding its other claims.
   for (const item of others)
     for (const e of item.data.event.evidence.filter(e => e.claim === "official_source"))
-      evidence.set(e.id, e);
+      retain(e);
   for (const item of others)
-    for (const e of item.data.event.evidence) evidence.set(e.id, e);
+    for (const e of item.data.event.evidence) retain(e);
   const evidenceOverflow = evidence.size > MAX_EVIDENCE;
   if (evidenceOverflow) markIncomplete("DUPLICATE_EVIDENCE_LIMIT");
   const retained = [...evidence.values()].slice(0, MAX_EVIDENCE);
@@ -154,7 +164,7 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
     const ambiguous = base.offers.filter(o => normalizeIdentity(o.category) === category).length !== 1;
     const disagreement = others.some(({ data }) => {
       const matches = data.event.offers.filter(o => normalizeIdentity(o.category) === category);
-      return matches.length !== 1 || matches[0].status !== offer.status ||
+      return matches.length !== 1 || matches[0].id !== offer.id || matches[0].status !== offer.status ||
         matches[0].priceMin !== offer.priceMin || matches[0].priceMax !== offer.priceMax ||
         matches[0].currency !== offer.currency;
     });
@@ -168,8 +178,8 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
       };
     }
     // Listing/feed inventory may be stale or incomplete even if explicitly marked.
-    // Only a fresh direct detail observation can report AVAILABLE_VERIFIED.
-    if (primary.listingOnly && offer.status === "AVAILABLE_VERIFIED")
+    // Neither positive nor negative category stock is a direct observation.
+    if (primary.listingOnly && (offer.status === "AVAILABLE_VERIFIED" || offer.status === "SOLD_OUT"))
       return {
         ...offer, status: "UNKNOWN",
         explanation: "Listing inventory signal is not a direct ticket availability check.",
@@ -183,13 +193,13 @@ function mergeObservations(candidates: Candidate[], markIncomplete: (warning: st
   // Never silently choose between incompatible explicit metadata. Require
   // retained provenance for every emitted claim.
   const lineups = sorted.map(c => c.data.concertDetails?.artistNames ?? []).filter(a => a.length);
-  const lineupKeys = new Set(lineups.map(a => [...new Set(a.map(normalizeIdentity))].sort().join("|")));
+  const lineupKeys = new Set(lineups.map(a => [...new Set(a.map(concertArtistIdentity))].sort().join("|")));
   const saleTimes = new Set(sorted.map(c => c.data.concertDetails?.onSaleAt ?? null).filter((v): v is string => v !== null));
   if (lineupKeys.size > 1) markIncomplete("CONFLICTING_ARTIST_NAMES");
   if (saleTimes.size > 1) markIncomplete("CONFLICTING_ON_SALE_AT");
   const artistNames = lineupKeys.size === 1 && retained.some(e => e.claim === "artist_names")
     ? lineups[0] : [];
-  const onSaleAt = saleTimes.size === 1 && retained.some(e => e.claim === "ticket_sale_start")
+  const onSaleAt = !saleWindowAmbiguous && saleTimes.size === 1 && retained.some(e => e.claim === "ticket_sale_start")
     ? [...saleTimes][0] : null;
 
   const accessibilityConflict = others.some(({ data }) =>
@@ -217,10 +227,10 @@ export async function collectConcertBatch(
   options: ConcertCollectionOptions,
 ): Promise<ConcertBatchResult> {
   const caps = concertBatchBudget(options);
-  const startedAt = Date.parse(options.now);
-  if (typeof options.now !== "string" || !/T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(options.now) ||
-      !Number.isFinite(startedAt))
+  const instant = parseConcertInstant(options.now);
+  if (instant === null)
     throw new InputError("Invalid concert scheduler timestamp.");
+  const startedAt = Date.parse(instant);
   if (!source || typeof source.id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,79}$/.test(source.id))
     throw new InputError("Invalid concert source identifier.");
   const trust = options.trust ?? configuredTrust();
@@ -285,11 +295,27 @@ export async function collectConcertBatch(
       const visible = visibleText(page);
       if (suspiciousText(visible) || /\b(?:verify you are human|captcha challenge|access denied|sign in to continue)\b/i.test(visible))
         throw new RetrievalError("BLOCKED_SOURCE");
-      const extracted = extractEvents(page, trust, now(), true);
+      const diagnostics = new Set<string>();
+      const extracted = extractEvents(page, trust, now(), true, diagnostics);
+      const listingContainer = diagnostics.delete("STRUCTURED_LIST_CONTAINER");
+      if (listingContainer && (phase === "DETAIL" || source.kind === "event"))
+        markIncomplete(phase + "_LIST_CONTAINER_NOT_DIRECT");
+      for (const warning of diagnostics) markIncomplete(warning);
       if (extracted.length >= 12) markIncomplete(phase + "_EXTRACTION_LIMIT");
       const items = extracted.filter(i => i.event.category === "concert");
+      for (const item of items) {
+        // Public booking links are still untrusted source data. Apply the
+        // same restricted path/query and exact reviewed-host policy before
+        // returning them; never read them as part of collection.
+        for (const offer of item.event.offers) {
+          if (offer.bookingUrl && !reviewedUrl(offer.bookingUrl, trust)) {
+            offer.bookingUrl = null;
+            markIncomplete("UNREVIEWED_BOOKING_URL");
+          }
+        }
+      }
       if (expired()) throw new RetrievalError("TIMEOUT");
-      return { page, items };
+      return { page, items, listingContainer };
     } catch (err) {
       markIncomplete(phase + "_" + warningCode(err));
       return null;
@@ -320,7 +346,7 @@ export async function collectConcertBatch(
       if (plan.truncated) markIncomplete("SOURCE_EXTRACTION_LIMIT");
       if (plan.unsafe) markIncomplete("DETAIL_UNSAFE_URL");
       if (plan.offPage) markIncomplete("DETAIL_DECLARED_OTHER_URL");
-      addItems(initial, plan.items, source.kind === "listing");
+      addItems(initial, plan.items, source.kind === "listing" || initial.listingContainer);
       // No recursion, pagination, external-host traversal or provider search.
       const visited = new Set([source.url]);
       for (const url of plan.detailUrls) {
@@ -340,7 +366,7 @@ export async function collectConcertBatch(
         if (detailPlan.offPage) markIncomplete("DETAIL_DECLARED_OTHER_URL");
         if (!detailPlan.items.length) markIncomplete("DETAIL_NO_CONCERT");
         if (detailPlan.truncated) markIncomplete("DETAIL_EXTRACTION_LIMIT");
-        addItems(detail, detailPlan.items, false);
+        addItems(detail, detailPlan.items, detail.listingContainer);
       }
     }
     // Earlier observations may expire while a later detail is being read.

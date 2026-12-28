@@ -26,10 +26,13 @@ import {
   type ConcertFilters,
   type AgendaEntry,
 } from "@/lib/concerts";
-import { useConcertClock } from "@/lib/concert-clock";
+import { calendarTime } from "@/lib/concert-calendar";
+import { ConcertCalendarAction } from "./concert-calendar-action";
+import { observationClock, useConcertClock } from "@/lib/concert-clock";
 import { dateTime } from "@/lib/format";
 import {
   Busy,
+  DiscoverLink,
   Empty,
   ErrorNotice,
   OfferPrice,
@@ -82,6 +85,8 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
   const date = e.startsAt
     ? dateTime(e.startsAt, locale, e.timezone ?? "Asia/Ho_Chi_Minh")
     : t("Chưa rõ lịch diễn", "Performance date unknown");
+  const evidenceNow = observationClock(now);
+  const saleAt = calendarTime(item, "sale", evidenceNow);
   const latestObservation = e.evidence
     .map((source) => source.retrievedAt)
     .filter((at) => Number.isFinite(Date.parse(at)) && Date.parse(at) <= now)
@@ -108,8 +113,9 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
         </p>
         <div className="concert-sale">
           <span>{t("Mốc mở bán", "Sale launch")}</span>
-          <strong>{dateTime(item.onSaleAt, locale)}</strong>
-          <Countdown at={item.onSaleAt ?? null} now={now} />
+          <strong>{dateTime(saleAt, locale)}</strong>
+          <Countdown at={saleAt} now={now} />
+          <ConcertCalendarAction item={item} kind="sale" now={evidenceNow} />
         </div>
         {e.offers.length ? (
           <div className="concert-offer-preview">
@@ -139,6 +145,7 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
             )}
           </p>
         )}
+        <ConcertCalendarAction item={item} kind="performance" now={now} />
         <div className="concert-sync-meta">
           <span>
             {t("Đồng bộ sự kiện", "Event synced")}:{" "}
@@ -173,8 +180,14 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
 
 function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
   const { t, locale } = useI18n();
+  const evidenceNow = observationClock(now);
   const groups = new Map<string, AgendaEntry[]>();
-  for (const entry of concertAgenda(items)) {
+  for (const entry of concertAgenda(
+    items.map((item) => ({
+      ...item,
+      onSaleAt: calendarTime(item, "sale", evidenceNow),
+    })),
+  )) {
     const key = entry.at ? vietnamDay(entry.at) : "unknown";
     const group = groups.get(key) ?? [];
     group.push(entry);
@@ -237,13 +250,36 @@ function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
                     {dateTime(item.lastSyncedAt, locale)}
                   </small>
                 </div>
-                <Link
-                  className="button secondary small"
-                  href={"/events/" + encodeURIComponent(item.event.id)}
-                >
-                  {t("Chi tiết vé", "Ticket details")}
-                  <ChevronRight size={16} aria-hidden="true" />
-                </Link>
+                <div className="concert-agenda-actions">
+                  <Link
+                    className="button secondary small"
+                    href={"/events/" + encodeURIComponent(item.event.id)}
+                  >
+                    {t("Chi tiết vé", "Ticket details")}
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </Link>
+                  <ConcertCalendarAction
+                    item={item}
+                    kind={kind}
+                    now={evidenceNow}
+                  />
+                  {kind === "sale" &&
+                    at &&
+                    item.event.evidence.some(
+                      (e) => e.claim === "ticket_sale_start",
+                    ) && (
+                      <details className="trace">
+                        <summary>
+                          {t("Nguồn mốc mở bán", "Sale launch sources")}
+                        </summary>
+                        <Sources
+                          evidence={item.event.evidence.filter(
+                            (e) => e.claim === "ticket_sale_start",
+                          )}
+                        />
+                      </details>
+                    )}
+                </div>
               </article>
             ))}
           </div>
@@ -471,15 +507,39 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
             />
           </div>
         ) : state.kind === "error" ? (
-          <ErrorNotice error={state.error} onRetry={refresh} />
+          <div className="panel">
+            <ErrorNotice error={state.error} onRetry={refresh} />
+            <p className="muted">
+              {t(
+                "Bạn vẫn có thể tự tìm và xác minh sự kiện trong trang Khám phá.",
+                "You can still manually search for and verify events in Discover.",
+              )}
+            </p>
+            <DiscoverLink />
+          </div>
         ) : data && data.items.length === 0 ? (
           <div className="panel">
             <Empty
-              title={t("Không có concert phù hợp", "No matching concerts")}
-              description={t(
-                "Danh mục không có kết quả theo bộ lọc này. Thử đổi bộ lọc hoặc làm mới sau.",
-                "No catalog results match these filters. Change filters or refresh later.",
-              )}
+              title={
+                data.lastSuccessfulSyncAt === null
+                  ? t(
+                      "Chưa ghi nhận nguồn đồng bộ thành công",
+                      "No successful source sync recorded",
+                    )
+                  : t("Không có concert phù hợp", "No matching concerts")
+              }
+              description={
+                data.lastSuccessfulSyncAt === null
+                  ? t(
+                      "Danh mục hiện chưa có kết quả và chưa ghi nhận đồng bộ thành công. Điều này không có nghĩa là không có concert ngoài thực tế. Bạn có thể tự tìm và xác minh tại Khám phá.",
+                      "The catalog is empty and no successful sync is recorded. This does not mean there are no real-world concerts. You can manually search and verify in Discover.",
+                    )
+                  : t(
+                      "Danh mục không có kết quả theo bộ lọc này. Thử đổi bộ lọc, làm mới sau hoặc tự tìm và xác minh tại Khám phá.",
+                      "No catalog results match these filters. Change filters, refresh later or manually search and verify in Discover.",
+                    )
+              }
+              action={<DiscoverLink />}
             />
           </div>
         ) : (

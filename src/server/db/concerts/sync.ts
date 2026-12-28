@@ -6,6 +6,7 @@ import { authoritative, evidenceInput, fresh, persistCatalogEvent, statusEvidenc
 import { one, sql, WorkspaceError, type WorkspaceDb, type Statement } from "../client.ts";
 import { reserveQuota } from "../session.ts";
 import { afterMs, instant, json, moneyToMinor, nowIso } from "../validation.ts";
+import { verifiedSaleStart } from "./sale-evidence.ts";
 
 /** Interface assigned to Agent B; collection never receives model/client URLs. */
 export type ConcertSource={id:string;url:string;kind:"listing"|"event"};
@@ -43,14 +44,23 @@ async function persistCollected(db:WorkspaceDb,source:Claimed,item:CollectedConc
  const primary=canonicalUrl(item.event.officialUrl);
  if(!primary||!evidence.some(e=>e.url===primary))throw new Error("unreviewed event");
  if(!await one(db,"SELECT id FROM workspace_concert_sources WHERE id=? AND lease_token=? AND lease_until>? AND enabled=1",...liveLease(source,now)))throw new Error("expired lease");
- const normalized:Event={...item.event,
-  evidence:item.event.evidence.map(e=>authoritative(e.sourceType)&&!sourceApproved(e.url)?{...e,sourceType:"unknown"}:e),
-  offers:item.event.offers.map(o=>({...o,bookingUrl:o.bookingUrl&&sourceApproved(o.bookingUrl)?o.bookingUrl:null}))
+ // Verify every current reviewed sale claim before bounding the stored proof.
+ // Malformed or contradictory optional metadata never discards the event.
+ const sale=verifiedSaleStart(item.onSaleAt,evidence,at);
+ const proofIds=new Set(sale?.proof.map(e=>e.id)??[]);
+ const rejectedSaleIds=new Set(item.event.evidence.filter(e=>e.claim.trim()==="ticket_sale_start"&&!proofIds.has(e.id)).map(e=>e.id));
+ const rejectedSale=!sale&&(item.onSaleAt!==null||rejectedSaleIds.size>0);
+ const retained=item.event.evidence.filter(e=>!rejectedSaleIds.has(e.id))
+  .map(e=>authoritative(e.sourceType)&&!sourceApproved(e.url)?{...e,sourceType:"unknown" as const}:e);
+ const retainedIds=new Set(retained.map(e=>e.id));
+ const normalized:Event={...item.event,evidence:retained,
+  offers:item.event.offers.map(o=>({...o,evidenceIds:o.evidenceIds.filter(id=>!rejectedSaleIds.has(id)),
+   bookingUrl:o.bookingUrl&&sourceApproved(o.bookingUrl)?o.bookingUrl:null}))
  };
  await persistCatalogEvent(db,normalized,now);
  const names=evidence.some(e=>e.claim==="artist_names")&&Array.isArray(item.artistNames)?[...new Set(item.artistNames.map(normalizeName).filter((n):n is string=>n!==null))].slice(0,20):[];
- const saleAt=evidence.some(e=>e.claim==="ticket_sale_start")?instant(item.onSaleAt,"onSaleAt"):null;
- const metadataEvidence=evidence.filter(e=>["artist_names","ticket_sale_start"].includes(e.claim)).slice(0,12);
+ const saleAt=sale?.at??null;
+ const metadataEvidence=[...(sale?.proof??[]),...evidence.filter(e=>e.claim==="artist_names")].slice(0,12);
  const stmts:Statement[]=[sql(`INSERT INTO workspace_concert_meta(event_id,source_id,artist_names_json,on_sale_at,evidence_json,last_synced_at)
  SELECT ?,?,?,?,?,? WHERE ${checkLease}
  ON CONFLICT(event_id) DO UPDATE SET source_id=excluded.source_id,artist_names_json=excluded.artist_names_json,on_sale_at=excluded.on_sale_at,evidence_json=excluded.evidence_json,last_synced_at=excluded.last_synced_at
@@ -58,7 +68,7 @@ async function persistCollected(db:WorkspaceDb,source:Claimed,item:CollectedConc
  item.event.id,source.id,json(names),saleAt,json(metadataEvidence),at,...liveLease(source,now))];
  for(const offer of item.event.offers.slice(0,20)){
   if(!/^offer_[a-f0-9]{24}$/.test(offer.id)||!fresh(offer.checkedAt,at,120_000))continue;
-  const related=evidence.filter(e=>offer.evidenceIds.includes(e.id)).slice(0,12);
+  const related=evidence.filter(e=>retainedIds.has(e.id)&&offer.evidenceIds.includes(e.id)).slice(0,12);
   const status:TicketStatus=related.some(e=>statusEvidenceMatches(offer.status,e.claim))?offer.status:"UNKNOWN";
   const price=related.some(e=>["ticket_offer","free_admission"].includes(e.claim))&&offer.currency!==null;
   if(!related.length)continue;
@@ -69,6 +79,7 @@ async function persistCollected(db:WorkspaceDb,source:Claimed,item:CollectedConc
   price?moneyToMinor(offer.priceMax,offer.currency!,"price"):null,price?offer.currency:null,status,json(related),...liveLease(source,now)));
  }
  await db.batch(stmts);
+ return rejectedSale;
 }
 const safeWarning=(w:unknown)=>typeof w==="string"&&/^[A-Z][A-Z0-9_]{1,79}$/.test(w)?w:"COLLECTION_WARNING";
 async function finish(db:WorkspaceDb,source:Claimed,runId:string,now:string,status:"success"|"partial"|"failed",saved:number,warnings:string[]){
@@ -107,10 +118,13 @@ export async function runConcertSync(db:WorkspaceDb,collector:Collector,opts:{no
   for(const item of batch.items.slice(0,MAX_ITEMS)){
    if(seen.has(item.event.id))continue;
    seen.add(item.event.id);
-   try{await persistCollected(db,source,item,clock());saved++;}
+   try{
+    if(await persistCollected(db,source,item,clock()))warnings.push("SALE_EVIDENCE_INCOMPLETE");
+    saved++;
+   }
    catch{warnings.push("CATALOG_PERSISTENCE_INCOMPLETE");}
   }
-  status=batch.complete&&batch.items.length<=MAX_ITEMS&&!warnings.includes("CATALOG_PERSISTENCE_INCOMPLETE")?"success":saved?"partial":"failed";
+  status=batch.complete&&batch.items.length<=MAX_ITEMS&&!warnings.includes("CATALOG_PERSISTENCE_INCOMPLETE")&&!warnings.includes("SALE_EVIDENCE_INCOMPLETE")?"success":saved?"partial":"failed";
  }catch(error){warnings.push(error instanceof WorkspaceError?safeWarning(error.code):"COLLECTION_FAILED");}
  await finish(db,source,runId,clock(),status,saved,warnings);
  return {claimed:1,saved,status,warnings:[...new Set(warnings)]};
