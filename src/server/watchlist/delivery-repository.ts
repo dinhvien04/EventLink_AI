@@ -61,10 +61,10 @@ export async function upsertArtistSubscription(db:WorkspaceDb, ownerId:string, i
   artistKey:string;artistName:string;enabled?:boolean;notifyStatus?:boolean;notifyRelease?:boolean;
 }, now=new Date().toISOString()):Promise<ArtistSubscription> {
   requirePg(db);
-  const key=nonempty(input.artistKey,"artistKey",160).toLocaleLowerCase("en");
+  const key=nonempty(input.artistKey,"artistKey",160).normalize("NFC").replace(/\s+/gu," ").toLocaleLowerCase("vi");
   const name=nonempty(input.artistName,"artistName",200);
   const owner=nonempty(ownerId,"ownerId",180);
-  const enabled=input.enabled!==false, status=input.notifyStatus!==false, release=input.notifyRelease!==false;
+  const enabled=input.enabled===true, status=input.notifyStatus!==false, release=input.notifyRelease!==false;
   if(!status&&!release)throw new WorkspaceError("BAD_REQUEST","Select an alert condition.");
   const id=crypto.randomUUID(), at=time(now);
   const row=await one<ArtistRow>(db,`INSERT INTO workspace_artist_subscriptions
