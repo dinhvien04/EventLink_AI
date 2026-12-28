@@ -18,6 +18,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/locale";
 import { WorkspacePrivacy } from "./workspace-privacy";
+import { NotificationCenter } from "./notification-center";
 
 export function Shell({ children }: { children: ReactNode }) {
   const { locale, t, setLocale, lowData, toggleLowData } = useI18n();
@@ -83,6 +84,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="top-actions">
+            {!workspaceErased && <NotificationCenter />}
             <button
               type="button"
               className="icon-action"
