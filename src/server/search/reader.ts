@@ -308,3 +308,40 @@ export function createPageReader(
     throw new RetrievalError("BLOCKED_SOURCE");
   };
 }
+
+/** One concrete regional pilot; never interpret this as VN coverage. */
+export const TICKETMASTER_LISTING_URL =
+  "https://app.ticketmaster.com/discovery/v2/events.json?classificationName=music&countryCode=SG&size=12&sort=date%2Casc&source=ticketmaster";
+
+let activeTicketmasterRead = false;
+let lastTicketmasterStart = -Infinity;
+
+/** Only the documented, fixed Discovery listing endpoint may receive this key.
+ * Generic page readers still reject credentials and sensitive query parameters.
+ * No redirects, robots/site scraping, retry or upstream error text. */
+export async function readTicketmasterDiscovery(
+  sourceUrl: string, key: string, budget: RequestBudget,
+): Promise<Page> {
+  const exact = TICKETMASTER_LISTING_URL;
+  if (sourceUrl !== exact || !/^[A-Za-z0-9_-]{10,128}$/.test(key))
+    throw new RetrievalError("BLOCKED_SOURCE");
+  const url = checkedUrl(exact);
+  url.searchParams.set("apikey", key);
+  // Secondary process-local limit; the existing durable sync lease/quota
+  // remains authoritative across instances. Never retry within the batch.
+  if (activeTicketmasterRead || performance.now() - lastTicketmasterStart < 1000)
+    throw new RetrievalError("RATE_LIMIT");
+  budget.useRead();
+  activeTicketmasterRead = true;
+  lastTicketmasterStart = performance.now();
+  let response: RawResponse;
+  try { response = await pinnedRequest(url, budget.signal, defaultResolve); }
+  finally { activeTicketmasterRead = false; }
+  if (response.status === 429) throw new RetrievalError("RATE_LIMIT");
+  if (response.status === 401 || response.status === 403 || (response.status >= 300 && response.status < 400))
+    throw new RetrievalError("BLOCKED_SOURCE");
+  if (response.status !== 200) throw new RetrievalError("UNAVAILABLE");
+  if (response.contentType !== "application/json" || response.body.includes(key))
+    throw new RetrievalError("INVALID_RESPONSE");
+  return { url: exact, content: response.body, contentType: response.contentType, retrievedAt: new Date().toISOString() };
+}

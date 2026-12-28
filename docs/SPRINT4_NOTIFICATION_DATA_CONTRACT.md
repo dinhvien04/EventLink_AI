@@ -1,82 +1,43 @@
-# Sprint 4 — Concert notification infrastructure data contract
+# Sprint 4 / #12 — Neon SmartNotificationStore and canonical inbox
 
-**Cross-branch integration:** Agent A/Tech Lead 2's draft PR #24 (`feat/sprint4-smart-notifications`) defines `SmartNotificationStore`, nine kind-level preferences and a normalized Vietnamese artist key. PR #23 from Agent B is also separate. Do NOT merge this repository alone as a completed smart notification system. The in-app SmartNotificationStore adapter, per-kind consent and persistent smart candidate inbox are not implemented here; PR #24 currently falls back to legacy mode until the Lead integrates them. Avoid altering PR #24's UI/route/detector files in this branch.\n\n**Source baseline:** `main` 6df156b85edd6ab97629e4200f6f9237281a7b90 (2026-12-28).
-**Owner:** DB/backend; review by Agent B and Tech Lead 2 before enabling delivery.
-**Scope:** PostgreSQL-only additive `migrations/neon/0003_notification_infra.sql`, `src/server/watchlist/delivery-repository.ts`.
-**Deployment:** NO production migration, sender, cron, Cloudflare, collector or UI modification in this PR.
+**Dependency:** PR #25 is stacked on Agent A’s draft PR #24 (exact contract head `24f2b6a063ca31485349406c6c4b7ba9f4eb3cce`) and current main including disabled Agent B PR #23 (`07b4d1bafcac9095159b938a4c5f89fc10fc4ec0`). Review #24 first; do not auto-merge either PR. The API/types/detector are unchanged except for a server composition import. See [Agent A handoff](SPRINT4_SMART_NOTIFICATIONS_2026-12-28.md).
 
-## Canonical ownership, no duplicate event or inbox
+## Data contract — in-app only
 
-| Capability | Canonical relation / contract | Ownership |
-| --- | --- | --- |
-| Event/concert data | `workspace_events`, `workspace_concert_meta`, `workspace_offers`, `workspace_evidence` | Existing catalog + Agent B trusted collector |
-| Concert/offer subscriptions | `workspace_watch_targets` + `workspace_watches` | Existing watchlist, server-side consent |
-| Watch options | `workspace_watches.notify_status`, `notify_release`, `enabled` | Existing watchlist |
-| Artist subscriptions | `workspace_artist_subscriptions` (new) | Server-only repository; identity from verified B metadata |
-| In-app notification | `workspace_watch_changes` trigger → `workspace_notifications` | Existing fan-out, UNIQUE(watch_id,change_id) |
-| Read state | `workspace_notifications.read_at` | Existing owner-scoped mark-read |
-| External delivery preference | `workspace_notification_delivery_preferences` (new) | Default disabled; explicit per-owner opt-in required |
-| Delivery queue | `workspace_notification_outbox` (new) | UNIQUE(notification_id,channel); server-only, no automatic enqueue |
-| Delivery processing history | `workspace_notification_attempts` (new) | UNIQUE(outbox_id,attempt_number) |
+| Relation | Purpose |
+| --- | --- |
+| `workspace_events`, `workspace_offers`, `workspace_evidence` | Existing canonical reviewed observations; no alternate catalog |
+| `workspace_watches`, `workspace_watch_targets`, `workspace_watch_changes` | Existing watch consent and legacy trigger |
+| `workspace_smart_notification_preferences` | One row per owner+kind; absence is false, explicit enabled/disabled, request and effective consent timestamps |
+| `workspace_artist_subscriptions` | Reused, exact `artistKey` from #24; smart timestamp pair indicates explicit smart consent. Old prototype rows are not opted in. Max 30 entries (including disabled ones) |
+| `workspace_notifications` | ONE canonical table. Existing legacy rows retain non-null watch/change linkage enforced by new disjoint shape check; smart rows carry owner, candidate key, exact public event/offer IDs, source evidence, optional owner-bound matched watch and factual values |
+| `workspace_notification_delivery_preferences`, `workspace_notification_outbox`, `workspace_notification_attempts` | Prior #25 future external-delivery primitives, **inert**. No sender, scheduler, consumer, public route, recipient address, new external grants or activation |
 
-**Important:** Artist subscriptions do not automatically create concert watches. B and Lead must separately approve a safe mapping from **verified** `workspace_concert_meta.artist_names_json` to the stable `artistKey`; current metadata is names-only and no normalized artist ID is available. Never infer artist identity by fuzzy matching or create notifications from unsourced strings. Existing per-event watch API stays unchanged.
+`0004_smart_notifications.sql` extends the existing inbox instead of copying legacy items. Existing FK/unique(watch_id,change_id)/trigger/read_at remain; smart rows have unique(smart_owner_id,smart_candidate_key), explicit owner FK cascade, and composite owner+watch FK (watch deletion clears the historical smart watch link, never migrates ownership). Old `/api/watchlist` reads its legacy rows as before. `/api/notifications` shows both disjoint kinds, newest 50 in one consistent snapshot, exact unread total, and the same persistent read_at for legacy plus smart. It never duplicates an old row into a second inbox. A legacy watch change and an independent evidence-bound smart candidate can both describe related facts: we do not assert cross-kind semantic dedupe or infer that different source observations are the same occurrence.
 
-## Agent B → database contract (proposed, explicit review required)
+The nine preferences are exactly `ARTIST_CONCERT_NEW`, `SALE_UPCOMING`, `SALE_OPEN`, `PRICE_CHANGED`, `CONCERT_RESCHEDULED`, `CONCERT_POSTPONED`, `CONCERT_CANCELLED`, `TICKET_SOLD_OUT`, `TICKET_REOPENED`. No automatic opt-in or migration of old flags. Artist match uses #24's NFC/whitespace/case Vietnamese accent-preserving key; no fuzzy names or aliases. The old external prototype artist helper cannot modify a row with actual smart consent.
 
-1. Persist only sourced concert events using the existing canonical write path. No new collector or auto-fan-out code is provided in this sprint.
-2. The proposed `artistKey` is a stable, case-normalized, verified identifier (max 160 characters) owned by the agreed artist identity mapping; `artistName` is sourced display text (max 200 characters). Both must be authoritative and matched to the exact event evidence; no inferred relationships.
-3. For event/offer monitoring, continue existing `eventId` and optional `offerId`; `status` remains the canonical ticket-status enum and `releaseAt` is accepted only from explicit authoritative release evidence. Absence of item is not SOLD_OUT.
-4. Deliver deduplicated `workspace_watch_changes` to existing trigger; do not duplicate/change the inbox. Consent is obtained from the authenticated session in the existing watchlist controller.
-5. Agent B must confirm the identity key format and provenance rule **before** enabling artist subscription creation or matching. Until then the new artist table is inert.
+## Store and concurrency
 
-## Repository contract (Postgres only)
+- `src/server/notifications/neon-store.ts` implements the exact `SmartNotificationStore` port. `composition.ts` binds it only via the server route, only when `EVENTLINK_SMART_NOTIFICATIONS_ENABLED=1` AND dialect is Postgres. Default/off/SQLite/D1 is #24 legacy mode. Enabled with incomplete schema or permissions fails closed, not a fake successful settings write. Do not set this flag in any deployment yet.
+- Every private read/receipt/settings mutation checks the active owner. Controllers derive owner from protected workspace session, not request payload. Session row lock plus serializable transactions protect preferences/follows, follow cap, read receipts and erasure.
+- Opt-in, opt-out and follow changes store explicit consent request time and effective DB clock; stale request cannot overwrite newer state, equal-time conflicting requests favor revoke. Idempotent same-request retries preserve consent timestamp. Late consent/re-follow is never backdated. Opting out stops future smart enqueue; existing historical inbox items remain visible/readable until workspace erasure. Disabled follows remain recorded and count toward the 30-entry bound.
+- `enqueueEligible` consumes **only trusted server-side candidates** produced by Agent A’s detector after a reviewed observation has committed. SQL rechecks candidate current canonical concert/offer existence and the policy in `recipientEligible`: active owner, kind opt-in effective no later than observation, explicit matching artist consent OR enabled exact event/offer watch (previous event ID allowed by proven continuity, release/status flags and both watch timestamps), no late opt-in. Candidate shape/evidence bounded and validated. This is not a replacement for upstream evidence verification.
+- Each serializable page locks the actual matched session, preference and follow/watch/target rows against revocation/deletion; expiry is checked again after locks. Unique owner+candidate key and `ON CONFLICT DO NOTHING` make replay/concurrent workers idempotent even if a client times out after commit. Up to 50 recipients per page, 10 pages per call; the already-stored key is durable resume progress. No SKIP LOCKED for eligibility (could silently miss owners). If page budget is exhausted, throw retryable 503; caller retries the *same* candidate, skipping completed rows, rather than silently dropping recipients. The number returned on successful calls counts inserts in that call, not prior partial commits. Existing Neon driver retries only known rolled-back serialization/deadlock errors; ambiguous network outcomes are not automatically replayed.
+- `deleteWorkspace` and expiry cleanup delete the parent session; FK cascades remove smart consent, artist follows, both inbox types, any external outbox/attempt descendants; no orphan owner/recreation on retry. Workspace deletion does not refund global budgets. No source/user data is shipped externally.
 
-- `upsertArtistSubscription(db, ownerId, {artistKey,artistName,enabled?,notifyStatus?,notifyRelease?}, now?)`: validates input, session alive, upserts UNIQUE(owner_id,artist_key), defaults enabled=false unless explicitly true and returns owner-scoped subscription.
-- `listArtistSubscriptions(db, ownerId)`: bounded 50; requires active owner session.
-- `setDeliveryPreferences(db, ownerId, {emailEnabled,pushEnabled}, now?)`: explicit boolean consent, server session; defaults false. Only changing preferences does **not** enqueue or send.
-- `enqueueDelivery(db, ownerId, notificationId, channel, now?)`: opt-in only for existing owner-scoped inbox row and enabled watch. Idempotent per (notification_id, channel); rejects retroactive sends when the inbox item predates the latest explicit channel opt-in (n.created_at < p.updated_at); returns existing or inserted row, null on ineligible item. Never takes recipient address, token or provider payload.
-- `claimDelivery(db, now?, leaseSeconds=60)`: atomic one-row PostgreSQL `FOR UPDATE OF o SKIP LOCKED` claim, 10–900s bound, active session, watch, opt-in channel and non-retroactive consent timestamp checked **again** at claim. Returns `{id,notificationId,channel,leaseToken,attemptNumber,leaseUntil}` or null; creates one attempt record. Expired leased rows are reclaimable, prior attempt marked lease_expired.
-- `finishDelivery(db, claim, 'sent'|'retry', now?, errorCode?)`: fencing-token, matching attempt and lease expiry required. 'sent' indicates sender acknowledgement, **not confirmed human delivery**. Retry uses exponential backoff 60s, 120s, 240s … max 24h; at max attempts moves to dead.
-- `reapExhaustedDeliveries(db, now?)`: marks up to 50 expired final attempts dead without an additional send.
+## Migration and runtime-role release gates
 
-**Worker/sender is deliberately not included.** Before implementing it, require documented provider credentials/consent, explicit opted-in delivery destination (not stored here), security review and owner approval. Sender must re-read opt-in immediately before calling the provider, and perform no provider call if revoked. Delivery is at-least-once in an external crash window; **exactly-once delivery cannot be claimed** without downstream idempotency. Persisted queue deduplication alone does not prevent a provider from accepting a message and timing out before DB acknowledgement.
+- `0003` is the earlier external infrastructure baseline (9 statements). `0004` adds one preferences table and indexes, explicit artist consent timestamps/default-off correction, nullable legacy columns **only** for smart rows checked by a validated shape constraint, and smart owner/key/foreign keys. No legacy rows dropped/rebuilt or rewritten; old trigger intact. Apply migration transactions by order on isolated Neon with the direct branch URL first. The legacy prototype helper is now part of the 0004 contract.
+- The existing #18 draft is manual `eventlink_runtime NOLOGIN`, not yet production-authorized. `ops/neon/smart_notification_runtime_grants.sql` is the review-only delta for smart preference/follow rights; #18 already grants inbox SELECT/INSERT/UPDATE(read_at), watch/target/session roles. No authority to register sources, delete public catalog, alter schema, or access the inert external queue. Production role provisioning, direct runtime identity and safe least-privilege verification remain Lead release gates.
+- Verification: exact branch `sprint4-notification-infra-test` (not default or protected), migrations 0003 and 0004 applied/reapplied transactionally. Prototype default corrected from 1 to 0. App driver/actual adapter exercised with synthetic fixture data, no provider requests. Test file `tests/workspace/smart-neon.integration.test.ts` needs a private isolated URL file via `EVENTLINK_SMART_NEON_TEST_URL_FILE` and branch-local `workspace_smart_neon_test_guard` marker `sprint4-notification-infra-test`. Never use production DATABASE_URL; guard and fixture writes require explicit test branch. Run:
+  ```sh
+  EVENTLINK_SMART_NEON_TEST_URL_FILE=/restricted/test-url node --experimental-strip-types --test tests/workspace/smart-neon.integration.test.ts
+  ```
+  Includes actual #24 detector -> real store/API, 9 kinds, legacy parity, no consent by default, exact accent match, non-retroactive and revoked consent, concurrent retry, 53-recipient multi-page fanout, max 50 returned with actual unread above 50, 30 artist cap and erasure. No claim of a live ticket source or external delivery.
 
-## Transaction and security expectations
+## Remaining Lead / Agent B handoff
 
-- All repository inputs must be server-side validated; never accept ownerId from model/browser. SQL values use bound parameters in existing `WorkspaceDb`.
-- Claims are single atomic statements with SKIP LOCKED + lease/fencing token; no external request while holding a database lock. Concurrent claim attempts must not duplicate a leased row.
-- Repeated event updates must use existing watch-change/idempotency rules. Outbox uniqueness prevents a second queued delivery for the same inbox notification/channel, including after sent/dead.
-- Retry and receipt history are bounded, not external telemetry. Errors should be sanitized codes rather than raw secrets/provider payloads.
-- Existing `workspace_notifications.read_at` stays authoritative; the outbox does not change read state.
-- Session deletion and expired-session maintenance cascade into artist subscriptions, preferences, inbox, outbox and attempt history via existing foreign keys. Do not store destination email, personal profile, purchase info or source credentials in queue records.
+The collector currently yields event, names, sale timestamp and observedAt, **not a durable direct/complete per-occurrence identity and historical immediate-prior snapshot contract**. Public history omits source provenance. Do not infer a stable occurrence from name/title/date or from listing inventory. Lead/B must supply the exact reviewed direct/complete committed observation, stable occurrence key, firstSeenAt, immediate prior (including unknown/partial) and exact source/offer history before invoking `processConcertNotices` outside synthetic tests; then independently review schedule, retries, source use rights and real source smoke. #23 Ticketmaster SG is disabled and listings are not direct inventory proof. No live producer, approved source, production migration, role/grant changes, email/push, configuration activation, or automatic merge is included here.
 
-## Runtime role / PR #18 coordination
-
-PR #18 is a **draft** for manual, least-privilege `eventlink_runtime` `NOLOGIN` grants on the previous 14 tables. Its candidate role SQL is **not a schema migration**, is not applied by this PR, and does not include the new tables. Tech Lead 2 must amend the reviewed grants before enabling this new repository, using principle-of-least-privilege operations:
-
-- Artist subscriptions: SELECT, INSERT, UPDATE (never arbitrary cross-owner reads).
-- Delivery preferences: SELECT, INSERT, UPDATE.
-- Outbox: SELECT, INSERT, UPDATE for claim/retry/sent/dead; DELETE only via parent FK cascade under database ownership.
-- Attempts: SELECT, INSERT, UPDATE.
-- No CREATE/ALTER/DROP grants, source registry registration, sender secrets, runtime role creation or privilege change on production.
-
-The existing database owner role's real runtime identity and deployment URL/secret remain **unverified**; no production grant changes permitted.
-
-## Migration / validation / release
-
-- PostgreSQL migration: 9 statements, 4 new tables, 5 additional indexes (plus auto UNIQUE/PK indexes), no existing table alteration or destructive SQL.
-- Tested with Neon temporary branch `sprint4-notification-infra-test` (project EventLink AI), cloned from main. `0003` applied transactionally and reapplied idempotently; synthetic session/event/watch/change triggered one existing inbox notification, one queued external delivery, test artist subscription and preference.
-- Confirmed PostgreSQL claim with CTE + `SKIP LOCKED`, lease and retry acknowledgement against the isolated branch. Synthetic-only data; NOT production signal. Concurrent worker contention and full runtime/send acceptance still require CI and isolated integration tests.
-- No migration was applied to `Neon/main`. Do not migrate production without separate authorization and a rollback plan. A rollback should disable workers and leave additive tables in place for review, not drop persisted data.
-- Re-run `npm run lint`, `npm run typecheck`, all Node tests, `npm run build`, and PR browser CI on the exact head SHA; inspect green checks before declaring success. Local git clone was blocked by DNS in this execution environment, so CI is the authoritative build gate.
-
-## Remaining risks / decisions for Agent B and Tech Lead 2
-
-1. **PR #24 integration blocker**: its nine per-kind preferences, smart in-app inbox and `SmartNotificationStore` are not yet backed by this PR. No adapter registration is claimed; Lead must coordinate the exact schema and implementation before smart mode activation.\n2. **Artist identity**: verified stable `artistKey`, evidence provenance, aliases and matching across sources must be agreed. No auto-matching yet.
-3. **Delivery activation**: no sender, recipient storage, provider idempotency contract or user-facing opt-in UI. All external channels remain off.
-4. **Neon-specific**: D1/SQLite does not have this new schema; calling the new repository with D1 throws explicitly. Lead decides portability if required.
-5. **Isolation**: session capability owner predicates and runtime grants are essential; owner DB role is powerful. PR #18 is blocked separately.
-6. **CI and load**: repeat local/build checks and contention tests under a real runtime before claiming concurrency production readiness.
-7. **Plan/limits**: avoid automatic queue fill, backfills and scheduled sends until source permissions, provider quotas and privacy checks are approved.
-
-**Do not merge this PR automatically.**
+**Keep #12 open and both PRs draft until release review.**

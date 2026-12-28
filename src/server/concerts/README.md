@@ -186,3 +186,14 @@ Container pages (even when misclassified as direct detail) cannot certify
 category stock. Malformed structure, date or offer conflicts are surfaced as
 partial results. Existing exact URL binding and quota contracts remain intact.
 Synthetic tests: `tests/events/concert-source-readiness.test.ts`.
+
+## Sprint 4 — optional Ticketmaster Discovery pilot
+
+See [source review and activation gate](../../../docs/AGENT_B_SPRINT4_REAL_CONCERT_SOURCES_2026-12-28.md).
+A fixed, key-authenticated Singapore music listing dispatches to the new
+Discovery JSON adapter through the same collector and quota reservation.
+No source is enrolled, and the opt-in flag and API key are required in
+addition to a reviewed enabled registry entry. It is **disabled by default**;
+no verified Vietnam coverage or persistent-access approval. One HTTP read,
+up to 12 events, no pagination/redirects/retries, no stock verification.
+The public contract and database schema are unchanged.

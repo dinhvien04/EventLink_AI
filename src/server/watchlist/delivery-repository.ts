@@ -75,6 +75,7 @@ export async function upsertArtistSubscription(db:WorkspaceDb, ownerId:string, i
      artist_name=excluded.artist_name,enabled=excluded.enabled,
      notify_status=excluded.notify_status,notify_release=excluded.notify_release,
      updated_at=excluded.updated_at
+   WHERE workspace_artist_subscriptions.smart_updated_at IS NULL
    RETURNING *`,id,key,name,Number(enabled),Number(status),Number(release),at,at,owner,at);
   if(!row)throw new WorkspaceError("UNAUTHORIZED","Active session required.",401);
   return toArtist(row);
@@ -130,10 +131,11 @@ export async function enqueueDelivery(db:WorkspaceDb,ownerId:string,notification
    JOIN workspace_notifications n ON n.id=o.notification_id
    JOIN workspace_watches w ON w.id=n.watch_id
    JOIN workspace_notification_delivery_preferences p ON p.owner_id=w.owner_id
-   WHERE n.id=? AND w.owner_id=? AND o.channel=? AND w.enabled=1
+   JOIN workspace_sessions s ON s.id=w.owner_id
+   WHERE n.id=? AND w.owner_id=? AND o.channel=? AND w.enabled=1 AND s.expires_at>?
      AND n.created_at>=p.updated_at AND w.created_at<=n.created_at
      AND ((o.channel='email' AND p.email_enabled=1)
-       OR (o.channel='push' AND p.push_enabled=1))`,notificationId,ownerId,channel);
+       OR (o.channel='push' AND p.push_enabled=1))`,notificationId,ownerId,channel,at);
 }
 
 /** Claim at most one row atomically. SKIP LOCKED prevents parallel workers

@@ -346,3 +346,13 @@ They test the real Postgres service with synthetic provider/page boundaries;
 they do not demonstrate Workers AI inference, live events or production cron
 registration. No migration is required for quota/job changes: existing
 workspace_quota table is reused.
+
+### Sprint 4 smart notification storage (review only)
+PR #25 depends on PR #24. Neon migration order adds
+`migrations/neon/0003_notification_infra.sql` and `0004_smart_notifications.sql`;
+use a verified isolated branch and direct URL. The smart port stays in legacy
+mode unless explicitly enabled with server-only
+`EVENTLINK_SMART_NOTIFICATIONS_ENABLED=1`. Do not enable it until migration,
+runtime-role grants (#18 and `ops/neon/smart_notification_runtime_grants.sql`),
+source provenance and post-commit processing are reviewed. No email/push
+delivery is enabled. See `docs/SPRINT4_NOTIFICATION_DATA_CONTRACT.md`.
