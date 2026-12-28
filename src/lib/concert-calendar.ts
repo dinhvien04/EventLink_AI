@@ -54,25 +54,52 @@ function fold(line: string): string {
   return result;
 }
 
-/** Only a known catalog performance or a catalog sale with the explicit
- * authoritative sale-start claim can become an exported schedule entry.
- * A sale date is not derived from offer status, price or model prose. */
+/** The collector emits exactly Offer.availabilityStarts=<canonical UTC ISO>.
+ * Compare the actual instant at millisecond precision, not the second-resolution
+ * ICS rendering. Reject sub-millisecond input rather than silently truncating. */
+function canonicalSaleInstant(value: string | null | undefined): string | null {
+  if (!value || !utc(value) || /\.\d{4,}/.test(value)) return null;
+  return new Date(value).toISOString();
+}
+
+function verifiedSale(
+  item: ConcertItem,
+  now: number,
+): { at: string; link: string } | null {
+  const at = canonicalSaleInstant(item.onSaleAt);
+  if (item.event.category !== "concert" || !at || !Number.isFinite(now))
+    return null;
+  const expected = "Offer.availabilityStarts=" + at;
+  const claims = item.event.evidence.filter(
+    (e) => e.claim === "ticket_sale_start",
+  );
+  // One mismatched, malformed, unsupported or future claim is sufficient to
+  // withhold the common event-level schedule. Never choose past disagreement.
+  if (
+    !claims.length ||
+    claims.some(
+      (e) =>
+        !authoritative(e, now) ||
+        !canonicalSaleInstant(e.retrievedAt) ||
+        e.excerpt !== expected,
+    )
+  )
+    return null;
+  const link = url(claims[0].url);
+  return link ? { at, link } : null;
+}
+
+/** Use the same proven sale instant for catalog/agenda dates and downloads.
+ * A sale date is not derived from claim names, status, prices or model prose. */
 export function calendarTime(
   item: ConcertItem,
   kind: Kind,
   now: number,
 ): string | null {
   if (item.event.category !== "concert") return null;
-  const at = kind === "performance" ? item.event.startsAt : item.onSaleAt;
-  if (!at || !utc(at)) return null;
-  if (
-    kind === "sale" &&
-    !item.event.evidence.some(
-      (e) => e.claim === "ticket_sale_start" && authoritative(e, now),
-    )
-  )
-    return null;
-  return at;
+  if (kind === "sale") return verifiedSale(item, now)?.at ?? null;
+  const at = item.event.startsAt;
+  return at && utc(at) ? at : null;
 }
 
 export function concertCalendar(
@@ -81,20 +108,22 @@ export function concertCalendar(
   locale: Locale,
   now: Date,
 ) {
-  const at = calendarTime(item, kind, now.getTime());
-  if (!at || !Number.isFinite(now.getTime())) return null;
-  const e = item.event;
+  if (!Number.isFinite(now.getTime())) return null;
   const isSale = kind === "sale";
-  const source = isSale
-    ? e.evidence.find(
-        (s) =>
-          s.claim === "ticket_sale_start" && authoritative(s, now.getTime()),
-      )?.url
-    : e.evidence.find(
-        (s) =>
-          url(s.url) === url(e.officialUrl) && authoritative(s, now.getTime()),
-      )?.url;
-  const link = url(source ?? null);
+  const sale = isSale ? verifiedSale(item, now.getTime()) : null;
+  const at = isSale ? sale?.at : calendarTime(item, kind, now.getTime());
+  if (!at) return null;
+  const e = item.event;
+  // A sale's URL comes only from the exact matched authoritative claims.
+  const link = isSale
+    ? sale!.link
+    : url(
+        e.evidence.find(
+          (s) =>
+            url(s.url) === url(e.officialUrl) &&
+            authoritative(s, now.getTime()),
+        )?.url ?? null,
+      );
   const uid = Array.from(encoder.encode(e.id), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");

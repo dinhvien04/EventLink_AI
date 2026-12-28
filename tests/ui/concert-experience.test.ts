@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ConcertItem } from "../../src/lib/concerts.ts";
-import { concertCalendar } from "../../src/lib/concert-calendar.ts";
+import {
+  calendarTime,
+  concertCalendar,
+} from "../../src/lib/concert-calendar.ts";
 import type { Evidence } from "../../src/contracts/eventlink.ts";
 
 const ts = "2026-12-28T04:00:00Z";
@@ -12,7 +15,7 @@ const evidence: Evidence = {
   sourceType: "authorized_seller",
   retrievedAt: ts,
   claim: "ticket_sale_start",
-  excerpt: null,
+  excerpt: "Offer.availabilityStarts=2027-01-01T02:00:00.000Z",
   limitations: null,
 };
 const item: ConcertItem = {
@@ -133,6 +136,145 @@ test("calendar excludes unknown/impossible time and unevidenced sale, rejects un
   assert.doesNotMatch(
     concertCalendar(wrong, "performance", "en", stamp)!.text,
     /DTEND:/,
+  );
+});
+
+test("R3-A1 sale schedule rejects missing, mismatched, conflicting or future authoritative evidence", () => {
+  const valid = {
+    ...evidence,
+    excerpt: "Offer.availabilityStarts=2026-12-29T05:00:00.000Z",
+  };
+  const candidate = { ...item, onSaleAt: "2027-02-01T00:00:00.000Z" };
+  const matching = {
+    ...valid,
+    excerpt: "Offer.availabilityStarts=2027-02-01T00:00:00.000Z",
+  };
+  const reject: [string, Evidence[]][] = [
+    ["lead reproducer: mismatch", [valid]],
+    ["missing excerpt", [{ ...matching, excerpt: null }]],
+    ["wrong format", [{ ...matching, excerpt: "2027-02-01T00:00:00.000Z" }]],
+    [
+      "embedded timestamp",
+      [{ ...matching, excerpt: "unstructured " + matching.excerpt }],
+    ],
+    [
+      "multiple dates in one excerpt",
+      [{ ...matching, excerpt: matching.excerpt + "; " + valid.excerpt }],
+    ],
+    [
+      "conflicting authoritative sources",
+      [
+        matching,
+        { ...valid, id: "conflict", url: "https://example.test/other" },
+      ],
+    ],
+    [
+      "future source",
+      [{ ...matching, retrievedAt: "2026-12-28T04:00:00.001Z" }],
+    ],
+    [
+      "matching plus future source",
+      [
+        matching,
+        { ...matching, id: "future", retrievedAt: "2026-12-29T04:00:00Z" },
+      ],
+    ],
+    [
+      "invalid source time",
+      [{ ...matching, retrievedAt: "2026-02-30T04:00:00Z" }],
+    ],
+    ["untrusted source", [{ ...matching, sourceType: "secondary" }]],
+    ["invalid URL", [{ ...matching, url: "javascript:alert(1)" }]],
+    [
+      "missing proof alongside valid claim",
+      [matching, { ...matching, id: "missing", excerpt: null }],
+    ],
+    ["no sale evidence", [{ ...matching, claim: "ticket_status" }]],
+    [
+      "different millisecond",
+      [
+        {
+          ...matching,
+          excerpt: "Offer.availabilityStarts=2027-02-01T00:00:00.001Z",
+        },
+      ],
+    ],
+  ];
+  for (const [label, evidence] of reject) {
+    const input = { ...candidate, event: { ...candidate.event, evidence } };
+    assert.equal(
+      calendarTime(input, "sale", stamp.getTime()),
+      null,
+      label + " (display)",
+    );
+    assert.equal(
+      concertCalendar(input, "sale", "en", stamp),
+      null,
+      label + " (ICS)",
+    );
+  }
+  // A valid performance remains exportable even if sale provenance conflicts.
+  assert.ok(
+    concertCalendar(
+      { ...candidate, event: { ...candidate.event, evidence: [valid] } },
+      "performance",
+      "en",
+      stamp,
+    ),
+  );
+});
+
+test("R3-A1 sale uses canonical instant equality and the exact corroborating source URL", () => {
+  const saleSource = {
+    ...evidence,
+    url: "https://example.test/verified-sale",
+    excerpt: "Offer.availabilityStarts=2027-01-01T02:00:00.120Z",
+  };
+  const agreed = {
+    ...item,
+    onSaleAt: "2027-01-01T02:00:00.12+00:00",
+    event: {
+      ...item.event,
+      evidence: [
+        {
+          ...evidence,
+          claim: "ticket_status",
+          url: "https://example.test/other",
+        },
+        saleSource,
+        {
+          ...saleSource,
+          id: "corroborating",
+          url: "https://example.test/corroborates",
+        },
+      ],
+    },
+  };
+  assert.ok(calendarTime(agreed, "sale", stamp.getTime()));
+  const ics = concertCalendar(agreed, "sale", "en", stamp)!;
+  assert.ok(ics);
+  assert.match(ics.text, /DTSTART:20270101T020000Z/);
+  assert.match(ics.text, /URL:https:\/\/example.test\/verified-sale\r\n/);
+  assert.doesNotMatch(
+    ics.text,
+    /URL:https:\/\/example.test\/(other|ticket|corroborates)/,
+  );
+  assert.equal(
+    calendarTime(
+      { ...agreed, onSaleAt: "2027-01-01T02:00:00.1201Z" },
+      "sale",
+      stamp.getTime(),
+    ),
+    null,
+  );
+  assert.equal(
+    concertCalendar(
+      { ...agreed, onSaleAt: "2027-01-01T02:00:00.1201Z" },
+      "sale",
+      "en",
+      stamp,
+    ),
+    null,
   );
 });
 

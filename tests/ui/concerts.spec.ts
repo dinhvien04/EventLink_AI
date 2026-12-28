@@ -66,7 +66,12 @@ const event: Event = {
   evidence: [
     price,
     status,
-    { ...price, id: "fixture-sale", claim: "ticket_sale_start" },
+    {
+      ...price,
+      id: "fixture-sale",
+      claim: "ticket_sale_start",
+      excerpt: "Offer.availabilityStarts=" + sale,
+    },
   ],
 };
 const item: ConcertItem = {
@@ -400,7 +405,21 @@ test("calendar downloads actual UTC performance and evidenced sale only; Vietnam
 }) => {
   const fixed = {
     ...item,
-    event: { ...event, startsAt: "2027-01-03T20:00:00Z" },
+    event: {
+      ...event,
+      startsAt: "2027-01-03T20:00:00Z",
+      evidence: [
+        price,
+        status,
+        {
+          ...price,
+          id: "fixture-sale",
+          claim: "ticket_sale_start",
+          excerpt: "Offer.availabilityStarts=2027-01-01T02:00:00.000Z",
+          url: "https://example.test/verified-sale",
+        },
+      ],
+    },
     onSaleAt: "2027-01-01T02:00:00Z",
   };
   const unsupported = {
@@ -441,7 +460,100 @@ test("calendar downloads actual UTC performance and evidenced sale only; Vietnam
     const content = await readFile((await download.path())!, "utf8");
     expect(content).toContain("DTSTART:" + utc);
     expect(content).not.toContain("DTEND:");
+    if (filename === "eventlink-sale.ics")
+      expect(content).toContain("URL:https://example.test/verified-sale\r\n");
   }
+});
+
+test("R3-A1 conflicting, mismatched or future sale evidence hides dates and downloads on hub and agenda", async ({
+  page,
+}) => {
+  // The UI freshness clock rounds upward for ticket status. A future
+  // observation inside that same 10-second window must still be unavailable.
+  const fixedNow = Math.floor(Date.now() / 10000) * 10000 + 1000;
+  await page.clock.setFixedTime(new Date(fixedNow));
+  const target = "2027-02-01T00:00:00.000Z";
+  const validSale = {
+    ...price,
+    id: "fixture-sale",
+    claim: "ticket_sale_start",
+    excerpt: "Offer.availabilityStarts=" + target,
+  };
+  const differentSale = {
+    ...validSale,
+    id: "fixture-mismatch",
+    excerpt: "Offer.availabilityStarts=2026-12-29T05:00:00.000Z",
+  };
+  const cases = [
+    { name: "Mismatch", evidence: [differentSale] },
+    { name: "Conflict", evidence: [validSale, differentSale] },
+    { name: "Missing excerpt", evidence: [{ ...validSale, excerpt: null }] },
+    {
+      name: "Future source",
+      evidence: [
+        {
+          ...validSale,
+          retrievedAt: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      ],
+    },
+    {
+      name: "Near future source",
+      evidence: [
+        { ...validSale, retrievedAt: new Date(fixedNow + 1000).toISOString() },
+      ],
+    },
+  ].map(({ name, evidence }) => ({
+    ...item,
+    onSaleAt: target,
+    event: {
+      ...event,
+      id: "fixture-" + name,
+      title: "TEST FIXTURE — " + name,
+      startsAt: null,
+      evidence,
+      offers: [],
+    },
+  }));
+  await page.route("**/api/concerts?*", (r) =>
+    r.fulfill({ json: respond(cases) }),
+  );
+  await page.goto("/concerts");
+  await expect(page.locator(".concert-card")).toHaveCount(cases.length);
+  for (const c of cases) {
+    const card = page
+      .locator(".concert-card")
+      .filter({ hasText: c.event.title });
+    await expect(card.locator(".concert-sale strong")).toHaveText("Chưa rõ");
+    await expect(
+      card.getByRole("button", { name: /Tải lịch mở bán/ }),
+    ).toHaveCount(0);
+    await expect(card.locator(".concert-sale .concert-countdown")).toHaveCount(
+      0,
+    );
+  }
+  await page.getByRole("link", { name: "Lịch concert", exact: true }).click();
+  const rows = page
+    .locator(".concert-agenda-row")
+    .filter({ has: page.locator(".concert-sale-badge") });
+  await expect(rows).toHaveCount(cases.length);
+  for (const c of cases) {
+    const row = rows.filter({ hasText: c.event.title });
+    await expect(row.locator(".concert-agenda-time strong")).toHaveText(
+      "Chưa rõ",
+    );
+    await expect(
+      row.getByRole("button", { name: /Tải lịch mở bán/ }),
+    ).toHaveCount(0);
+    await expect(row.locator(".concert-countdown")).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  await expect(rows.first().locator(".concert-agenda-time strong")).toHaveText(
+    "Unknown",
+  );
+  await expect(
+    page.getByRole("button", { name: /Download sale reminder/ }),
+  ).toHaveCount(0);
 });
 
 test("catalog distinguishes unsynced empty, synced no match and error; manual Discover does not auto retrieve", async ({

@@ -28,7 +28,7 @@ import {
 } from "@/lib/concerts";
 import { calendarTime } from "@/lib/concert-calendar";
 import { ConcertCalendarAction } from "./concert-calendar-action";
-import { useConcertClock } from "@/lib/concert-clock";
+import { observationClock, useConcertClock } from "@/lib/concert-clock";
 import { dateTime } from "@/lib/format";
 import {
   Busy,
@@ -85,7 +85,8 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
   const date = e.startsAt
     ? dateTime(e.startsAt, locale, e.timezone ?? "Asia/Ho_Chi_Minh")
     : t("Chưa rõ lịch diễn", "Performance date unknown");
-  const saleAt = calendarTime(item, "sale", now);
+  const evidenceNow = observationClock(now);
+  const saleAt = calendarTime(item, "sale", evidenceNow);
   const latestObservation = e.evidence
     .map((source) => source.retrievedAt)
     .filter((at) => Number.isFinite(Date.parse(at)) && Date.parse(at) <= now)
@@ -114,7 +115,7 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
           <span>{t("Mốc mở bán", "Sale launch")}</span>
           <strong>{dateTime(saleAt, locale)}</strong>
           <Countdown at={saleAt} now={now} />
-          <ConcertCalendarAction item={item} kind="sale" now={now} />
+          <ConcertCalendarAction item={item} kind="sale" now={evidenceNow} />
         </div>
         {e.offers.length ? (
           <div className="concert-offer-preview">
@@ -179,11 +180,12 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
 
 function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
   const { t, locale } = useI18n();
+  const evidenceNow = observationClock(now);
   const groups = new Map<string, AgendaEntry[]>();
   for (const entry of concertAgenda(
     items.map((item) => ({
       ...item,
-      onSaleAt: calendarTime(item, "sale", now),
+      onSaleAt: calendarTime(item, "sale", evidenceNow),
     })),
   )) {
     const key = entry.at ? vietnamDay(entry.at) : "unknown";
@@ -256,8 +258,13 @@ function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
                     {t("Chi tiết vé", "Ticket details")}
                     <ChevronRight size={16} aria-hidden="true" />
                   </Link>
-                  <ConcertCalendarAction item={item} kind={kind} now={now} />
+                  <ConcertCalendarAction
+                    item={item}
+                    kind={kind}
+                    now={evidenceNow}
+                  />
                   {kind === "sale" &&
+                    at &&
                     item.event.evidence.some(
                       (e) => e.claim === "ticket_sale_start",
                     ) && (
