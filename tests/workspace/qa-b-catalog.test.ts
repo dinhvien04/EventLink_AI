@@ -105,3 +105,36 @@ for(const revoked of [12,48]){
     }
   });
 }
+
+test("B3 VI/EN category intent, redundant city aliases and significant title words",async t=>{
+  const db=new SqliteWorkspace();t.after(()=>db.close());
+  const first=await seed(db,1,true);
+  const second=await seed(db,2,true,"SYNTHETIC Lost In Hanoi");
+  await seed(db,3,true,"SYNTHETIC Lost");
+  const find=async(keyword:string,city="Hà Nội")=>(await queryCatalog(db,{keyword,city,locale:"vi"},T0,{trust})).persistedEventIds;
+  for (const q of ["đêm nhạc Ánh Dương","buoi hoa nhac anh duong tai Ha Noi","concerts anh duong in Hanoi"]) {
+    assert.deepEqual(await find(q),[first],q);
+  }
+  for(const q of ["concerts in Hanoi","hòa nhạc ở Hà Nội","đêm nhạc tại TP Hà Nội","concerts Hanoi"]){
+    assert.equal((await find(q,"Hanoi"))?.length,3,q);
+  }
+  assert.deepEqual(await find("concerts in Danang"),[]);
+  assert.deepEqual(await find("Lost In Hanoi"),[second]);
+  assert.deepEqual(await find("concert Lost In Hanoi"),[second]);
+});
+
+test("B6 reject invalid cursors at the HTTP boundary even with no runtime DB",async()=>{
+  const old = process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED;
+  process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED="1";
+  try{
+    const {GET}=await import("../../src/app/api/catalog/events/route.ts");
+    for(const cursor of ["invalid","","%%%","e30",Buffer.from(JSON.stringify(["bad","id"])).toString("base64url")]){
+      const res=await GET(new Request("https://fixture.invalid/api/catalog/events?cursor="+encodeURIComponent(cursor)));
+      assert.equal(res.status,400,cursor);
+      assert.equal((await res.json()).error.code,"BAD_REQUEST");
+    }
+  }finally{
+    if(old===undefined)delete process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED;
+    else process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED=old;
+  }
+});

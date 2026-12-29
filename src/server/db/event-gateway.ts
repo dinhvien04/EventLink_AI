@@ -85,6 +85,40 @@ function conservativeVerification(result:VerifyTicketResponse,relatedUrls:string
  if(relatedUrls.every(url=>observed.has(url)))return result;
  return {...result,status:"UNKNOWN",warnings:[...new Set([...result.warnings,"PERSISTED_CORROBORATION_NOT_REFRESHED"])],explanation:"Previously recorded official sources were not all refreshed; current availability is unknown."};
 }
+type LiveResult = SearchEventsResponse & PersistedDiscovery;
+type PendingSearches = Map<string,Promise<LiveResult>>;
+// Only share concurrent interactive work. Automatic discovery has its own
+// quota lane and never enters here. Neither DB nor service is retained.
+const pending = new WeakMap<WorkspaceDb,WeakMap<GatewayService,PendingSearches>>();
+
+async function sharedLiveSearch(
+  db: WorkspaceDb, service: GatewayService, key: string, signal: AbortSignal | undefined,
+  run: () => Promise<LiveResult>,
+): Promise<LiveResult> {
+  if (signal?.aborted) throw new RetrievalError("TIMEOUT");
+  let services = pending.get(db);
+  if (!services) pending.set(db, services = new WeakMap());
+  let searches = services.get(service);
+  if (!searches) services.set(service, searches = new Map());
+  let work = searches.get(key);
+  if (!work) {
+    work = run().finally(() => searches.delete(key));
+    searches.set(key, work);
+  }
+  // A disconnected waiter must not abort the shared provider's own deadline.
+  if (!signal) return work;
+  let cancel: () => void;
+  const aborted = new Promise<never>((_,reject)=>{
+    cancel = () => reject(new RetrievalError("TIMEOUT"));
+    signal.addEventListener("abort", cancel, {once:true});
+  });
+  try {
+    return await Promise.race([work, aborted]);
+  } finally {
+    signal.removeEventListener("abort", cancel!);
+  }
+}
+
 /** B/Lead entrypoint using the same selected database as planner/watch/impact.
  * No provider call proceeds if shared quota storage is unavailable.
  */
@@ -92,7 +126,7 @@ export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayServic
  const trust=()=>options.catalogTrust??(service instanceof EventService?service.trustPolicy:configuredTrust());
  const priority=service.usesCreditPriority?createSequentialSearchQuota(db,service.gate.limits,clock):undefined;
  return {
-  async searchEvents(input:unknown):Promise<SearchEventsResponse & PersistedDiscovery>{
+  async searchEvents(input:unknown,signal?:AbortSignal):Promise<LiveResult>{
    const args:SearchEventsRequest=parseSearch(input);
    const start=clock();
    const useCatalog=options.catalogFirst??catalogEnabled();
@@ -100,11 +134,17 @@ export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayServic
    if(snapshot && (snapshot.events.length || snapshot.nextCursor))return {...snapshot,persistedEventIds:snapshot.persistedEventIds??[]};
    const fallback=()=>({...snapshot!,persistedEventIds:snapshot!.persistedEventIds??[],warnings:[...snapshot!.warnings,"CATALOG_PROVIDER_UNAVAILABLE"]});
    try{
-    if(!priority)await reserveDiscovery(db,service,start);await reserveRead(db,start);
-    const result=await service.searchEvents(args,priority);
+    const key = JSON.stringify([start.slice(0,10), args]);
+    const result = await sharedLiveSearch(db, service, key, signal, async () => {
+      if(!priority)await reserveDiscovery(db,service,start);
+      await reserveRead(db,start);
+      const live = await service.searchEvents(args,priority);
+      return storeResult(db,{...live,searchSource:"live" as const},clock());
+    });
     if(snapshot&&!result.events.length&&(result.warnings.includes("SEARCH_UNAVAILABLE")||result.warnings.includes("NO_SEARCH_PROVIDER_CONFIGURED")))return fallback();
-    return storeResult(db,{...result,searchSource:"live" as const},clock());
+    return result;
    }catch(error){
+    if(signal?.aborted)throw error;
     if(snapshot&&((error instanceof WorkspaceError&&error.status===429)||(error instanceof RetrievalError&&["RATE_LIMIT","QUOTA","READ_LIMIT","UNAVAILABLE","TIMEOUT","AUTHENTICATION","ACCESS_DENIED","INVALID_RESPONSE"].includes(error.code))))return fallback();
     throw error;
    }
