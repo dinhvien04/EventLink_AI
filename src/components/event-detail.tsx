@@ -17,6 +17,7 @@ import {
   type Event,
   type VerifyTicketResponse,
 } from "@/contracts/eventlink";
+import { categoryLabel } from "@/lib/event-labels";
 import { useI18n } from "@/i18n/locale";
 import { cacheEvents, useCachedEvent } from "@/lib/event-cache";
 import { ApiRequestError, apiRequest, jsonBody } from "@/lib/api";
@@ -80,10 +81,26 @@ export function EventDetail({ id }: { id: string }) {
   }
 
   const [selected, setSelected] = useState("");
-  const [verification, setVerification] = useState<VerifyTicketResponse | null>(
-    null,
+  // Keep each offer's outcome separate, including its retry limit.
+  const [checks, setChecks] = useState(
+    new Map<
+      string,
+      {
+        result?: VerifyTicketResponse;
+        error?: unknown;
+        retried: boolean;
+      }
+    >(),
   );
-  const [verifyError, setVerifyError] = useState<unknown>(null);
+  const check = checks.get(selected);
+  const verification = check?.result;
+  const verifyError = check?.error;
+  const canRetry =
+    !check?.retried &&
+    verifyError instanceof ApiRequestError &&
+    (verifyError.status === 503 ||
+      verifyError.status === 504 ||
+      verifyError.status === 0);
   const [verifying, setVerifying] = useState(false);
   const [consent, setConsent] = useState(false);
   const [watching, setWatching] = useState(false);
@@ -118,11 +135,22 @@ export function EventDetail({ id }: { id: string }) {
     (source) =>
       e.accessibility.evidenceIds.includes(source.id) && safeUrl(source.url),
   );
+  const scheduleUrl = e.evidence.find(
+    (source) => source.claim === "event_identity" && safeUrl(source.url),
+  )?.url;
+  const unavailable =
+    verification?.status === "UNKNOWN" &&
+    verification.warnings.includes("TICKET_VERIFICATION_UNAVAILABLE");
   async function verify() {
-    if (!confirmed || verifying) return;
+    if (
+      !confirmed ||
+      verifying ||
+      (verifyError && !canRetry) ||
+      verification?.status === "UNKNOWN"
+    )
+      return;
     setVerifying(true);
-    setVerifyError(null);
-    setVerification(null);
+
     try {
       const result = await apiRequest(
         API_PATHS.verify,
@@ -140,9 +168,13 @@ export function EventDetail({ id }: { id: string }) {
         result.offerId !== selected
       )
         throw new ApiRequestError("INVALID_RESPONSE", 200);
-      setVerification(result);
+      setChecks((prev) =>
+        new Map(prev).set(selected, { result, retried: !!check }),
+      );
     } catch (err) {
-      setVerifyError(err);
+      setChecks((prev) =>
+        new Map(prev).set(selected, { error: err, retried: !!check }),
+      );
     } finally {
       setVerifying(false);
     }
@@ -194,7 +226,7 @@ export function EventDetail({ id }: { id: string }) {
         />
       )}
       <section className="detail-hero">
-        <span className="hero-pill">{e.category}</span>
+        <span className="hero-pill">{categoryLabel(e.category, locale)}</span>
         <PageHeading
           title={e.title}
           description={e.description || e.organizer || undefined}
@@ -204,12 +236,8 @@ export function EventDetail({ id }: { id: string }) {
             <CalendarDays aria-hidden="true" />
             <span>
               <small>{t("Thời gian", "Date & time")}</small>
-              <strong>
-                {dateTime(e.startsAt, locale, e.timezone ?? "Asia/Ho_Chi_Minh")}
-              </strong>
-              <small>
-                {e.timezone ?? t("Múi giờ chưa rõ", "Timezone unknown")}
-              </small>
+              <strong>{dateTime(e.startsAt, locale)}</strong>
+              <small>{t("Giờ Việt Nam", "Vietnam time")} (UTC+7)</small>
             </span>
           </div>
           <div>
@@ -354,8 +382,6 @@ export function EventDetail({ id }: { id: string }) {
                           }
                           onClick={() => {
                             setSelected(o.id);
-                            setVerification(null);
-                            setVerifyError(null);
                           }}
                         >
                           {selected === o.id
@@ -395,8 +421,6 @@ export function EventDetail({ id }: { id: string }) {
                     value={selected}
                     onChange={(ev) => {
                       setSelected(ev.target.value);
-                      setVerification(null);
-                      setVerifyError(null);
                     }}
                   >
                     <option value="">
@@ -410,58 +434,83 @@ export function EventDetail({ id }: { id: string }) {
                   </select>
                 </label>
               )}
-              <button
-                className="button primary"
-                disabled={!confirmed || verifying}
-                onClick={() => void verify()}
-              >
-                {verifying
-                  ? t("Đang kiểm tra…", "Checking…")
-                  : t("Xác minh lại", "Recheck status")}
-              </button>
+              {!verifyError && verification?.status !== "UNKNOWN" && (
+                <button
+                  className="button primary"
+                  disabled={!confirmed || verifying}
+                  onClick={() => void verify()}
+                >
+                  {verifying
+                    ? t("Đang kiểm tra…", "Checking…")
+                    : t("Xác minh lại", "Recheck status")}
+                </button>
+              )}
               {verifying && <Busy />}
-              {Boolean(verifyError) && (
+              {!verifying && Boolean(verifyError) && (
                 <ErrorNotice
+                  context="verification"
                   error={verifyError}
-                  onRetry={() => void verify()}
+                  onRetry={canRetry ? () => void verify() : undefined}
                 />
-              )}{" "}
-              {verification && (
+              )}
+              {!verifying &&
+                (Boolean(verifyError) ||
+                  verification?.status === "UNKNOWN") && (
+                  <div className="verification-result" role="status">
+                    <TicketBadge status="UNKNOWN" />
+                    <p>
+                      {t(
+                        "Lịch sự kiện chưa xác nhận giá hoặc số vé còn lại. Hãy hỏi đơn vị tổ chức trước khi đặt vé.",
+                        "The schedule does not confirm prices or availability. Ask the organizer before booking.",
+                      )}
+                    </p>
+                    <SourceLink url={scheduleUrl}>
+                      {t("Xem nguồn lịch sự kiện", "View schedule source")}
+                    </SourceLink>
+                  </div>
+                )}
+              {!verifying && verification && !unavailable && (
                 <div className="verification-result" role="status">
                   <strong>
                     {selectedOffer?.category ??
                       t("Sự kiện chung", "General event")}
                   </strong>
-                  <TicketBadge
-                    status={
-                      concert
-                        ? currentConcertStatus(
-                            {
-                              status: verification.status,
-                              checkedAt: verification.checkedAt,
-                              evidenceIds: verification.evidence.map(
-                                (e) => e.id,
-                              ),
-                            },
-                            verification.evidence,
-                            now,
-                          )
-                        : displayTicketStatus(
-                            verification.status,
-                            verification.checkedAt,
-                            verification.evidence,
-                          )
-                    }
-                  />
-                  <p>
-                    {t("Kiểm tra", "Checked")}:{" "}
-                    {dateTime(verification.checkedAt, locale)}
-                  </p>
+                  {verification.status !== "UNKNOWN" && (
+                    <TicketBadge
+                      status={
+                        concert
+                          ? currentConcertStatus(
+                              {
+                                status: verification.status,
+                                checkedAt: verification.checkedAt,
+                                evidenceIds: verification.evidence.map(
+                                  (e) => e.id,
+                                ),
+                              },
+                              verification.evidence,
+                              now,
+                            )
+                          : displayTicketStatus(
+                              verification.status,
+                              verification.checkedAt,
+                              verification.evidence,
+                            )
+                      }
+                    />
+                  )}
+                  {verification.checkedAt && (
+                    <p>
+                      {t("Kiểm tra", "Checked")}:{" "}
+                      {dateTime(verification.checkedAt, locale)}
+                    </p>
+                  )}
                   {verification.explanation && (
                     <p>{verification.explanation}</p>
                   )}
                   <Warnings warnings={verification.warnings} />
-                  <Sources evidence={verification.evidence} />
+                  {verification.evidence.length > 0 && (
+                    <Sources evidence={verification.evidence} />
+                  )}
                 </div>
               )}
             </div>

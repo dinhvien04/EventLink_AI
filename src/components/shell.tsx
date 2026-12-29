@@ -15,7 +15,7 @@ import {
   Zap,
   ArrowUpRight,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/locale";
 import { WorkspacePrivacy } from "./workspace-privacy";
 import { NotificationCenter } from "./notification-center";
@@ -23,6 +23,7 @@ import { NotificationCenter } from "./notification-center";
 export function Shell({ children }: { children: ReactNode }) {
   const { locale, t, setLocale, lowData, toggleLowData } = useI18n();
   const pathname = usePathname();
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
   const [workspaceErased, setWorkspaceErased] = useState(false);
   const items = [
@@ -46,7 +47,16 @@ export function Shell({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main-content">
         {t("Bỏ qua điều hướng", "Skip to content")}
       </a>
-      <header className="topbar">
+      <header
+        className="topbar"
+        onKeyDown={(event) => {
+          if (!menu || event.key !== "Escape" || event.defaultPrevented ||
+              event.target instanceof Element && event.target.closest("dialog")) return;
+          event.preventDefault();
+          setMenu(false);
+          menuButton.current?.focus();
+        }}
+      >
         <div className="topbar-inner">
           <Link href="/" className="brand" aria-label="EventLink AI">
             <span className="brand-mark">
@@ -111,6 +121,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
             <button
               type="button"
+              ref={menuButton}
               className="menu-toggle icon-action"
               onClick={() => setMenu(!menu)}
               aria-expanded={menu}

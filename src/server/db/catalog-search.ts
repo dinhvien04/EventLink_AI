@@ -19,14 +19,42 @@ function cities(value:string) {
  const key=vietnamCity(value), aliases=cityAliases.find(a=>a[0]===key);
  return [...new Set([foldCatalog(value),...(aliases??[]).flatMap(a=>[a,"tp "+a,"thanh pho "+a,a+" city"])])];
 }
+// Only parse an anchored category phrase. Never remove arbitrary city or
+// stop words from a title. Quoted keywords keep their literal meaning.
+function catalogIntent({keyword = "", city, categories}: SearchEventsRequest) {
+  const normalized = foldCatalog(keyword);
+  const prefix = /^(?:concerts?|hoa nhac|dem nhac|buoi hoa nhac|chuong trinh ca nhac)(?: |$)/.exec(normalized);
+  if (!prefix || /^[“"]/.test(keyword) || (categories?.length && !categories.includes("concert"))) {
+    return {concert:false, text:normalized};
+  }
+  let text = normalized.slice(prefix[0].length);
+  if (city && text) {
+    const aliases = cities(city);
+    if (aliases.includes(text.replace(/^(?:in|at|tai|o) /,""))) {
+      text = "";
+    } else {
+      // With a title, only strip an explicit lower-case location qualifier.
+      // Preserve title-cased words (e.g. Lost In Hanoi) and quoted phrases.
+      const suffix = / (?:in|at|tại|tai|ở|o) ([^"”]+)$/u.exec(keyword);
+      if (suffix && aliases.includes(foldCatalog(suffix[1]))) {
+        text = foldCatalog(keyword.slice(0,suffix.index)).slice(prefix[0].length);
+      }
+    }
+  }
+  return {concert:true, text};
+}
 type Candidate={id:string;starts_at:string|null};
 function decodeCursor(value:string|undefined):Candidate|null {
- if(!value)return null;
+ if(value===undefined)return null;
  try{
   if(value.length>400||!/^[A-Za-z0-9_-]+$/.test(value))throw Error();
-  const [at,id,...rest]=JSON.parse(Buffer.from(value,"base64url").toString("utf8"));
+  const decoded: unknown = JSON.parse(Buffer.from(value,"base64url").toString("utf8"));
+  if(!Array.isArray(decoded))throw Error();
+  const [at,id,...rest]=decoded;
   if(rest.length||typeof id!=="string"||!/^[a-zA-Z0-9_-]{1,128}$/.test(id)||!(at===null||typeof at==="string"&&new Date(at).toISOString()===at))throw Error();
-  return {id,starts_at:at};
+  const candidate = {id,starts_at:at};
+  if (encodeCursor(candidate)!==value) throw Error();
+  return candidate;
  }catch{throw new InputError("Invalid catalog cursor.");}
 }
 const encodeCursor=(c:Candidate)=>Buffer.from(JSON.stringify([c.starts_at,c.id])).toString("base64url");
@@ -41,7 +69,9 @@ export function catalogQueryParams(url:URL){
  if(q.has("maxBudget")){if(!/^\d{1,11}$/.test(q.get("maxBudget")!))throw new InputError("Invalid maxBudget.");raw.maxBudget=Number(q.get("maxBudget"));}
  const limit=q.has("limit")&&/^\d{1,2}$/.test(q.get("limit")!)?Number(q.get("limit")):q.has("limit")?0:12;
  if(limit<1||limit>20)throw new InputError("Invalid catalog limit.");
- return {search:parseSearch(raw),limit,cursor:q.get("cursor")??undefined};
+ const cursor = q.get("cursor") ?? undefined;
+ decodeCursor(cursor); // Reject malformed input before the route resolves its database.
+ return {search:parseSearch(raw),limit,cursor};
 }
 export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy}={}):Promise<CatalogSearchResponse>{
  const limit=opts.limit??12;
@@ -62,14 +92,10 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  if(search.dateFrom)add("e.starts_at>=?",localMidnight(search.dateFrom));
  if(search.dateTo)add("e.starts_at<?",new Date(Date.parse(localMidnight(search.dateTo))+86400000).toISOString());
  const active=activeCatalogWindow(now);add(active.sql,...(active.params??[]));
- const normalizedKeyword=foldCatalog(search.keyword??"");
- // "concert" is a category intent, not a literal requirement in Vietnamese titles.
- const genericConcert=/^(?:concerts?|hoa nhac|dem nhac|buoi hoa nhac|chuong trinh ca nhac)$/.test(normalizedKeyword);
- const concertPrefix=/^concerts?(?: |$)/.test(normalizedKeyword);
- if((genericConcert||concertPrefix)&&(!search.categories?.length||search.categories.includes("concert")))add("e.category='concert'");
- const text=genericConcert?"":concertPrefix?normalizedKeyword.replace(/^concerts?(?: |$)/g,""):normalizedKeyword;
+ const {concert,text}=catalogIntent(search);
+ if(concert)add("e.category='concert'");
  const words=[...new Set(text.split(" ").filter(Boolean))];
- if(search.keyword&&((!words.length&&!genericConcert)||words.length>12))return {events:[],evidence:[],persistedEventIds:[],freshness:{checkedAt:null,stale:true},searchSource:"catalog",warnings:["CATALOG_EMPTY"],nextCursor:null};
+ if(search.keyword&&((!words.length&&!concert)||words.length>12))return {events:[],evidence:[],persistedEventIds:[],freshness:{checkedAt:null,stale:true},searchSource:"catalog",warnings:["CATALOG_EMPTY"],nextCursor:null};
  const eventText="workspace_catalog_fold(coalesce(e.title,'')||' '||coalesce(e.organizer,'')||' '||coalesce(e.venue,'')||' '||coalesce(e.city,''))";
  for(const word of words){
   if(pg)add("(to_tsvector('simple'::regconfig,"+eventText+") @@ to_tsquery('simple',?) OR e.id IN (SELECT m.event_id FROM workspace_concert_meta m WHERE to_tsvector('simple'::regconfig,workspace_catalog_fold(m.artist_names_json)) @@ to_tsquery('simple',?)))",word+":*",word+":*");
@@ -102,4 +128,24 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  const evidence=[...new Map(events.flatMap(e=>e.evidence).map(e=>[e.id,e])).values()];
  const checkedAt=evidence.map(e=>e.retrievedAt).sort().at(-1)??null;
  return {events,evidence,persistedEventIds:events.map(e=>e.id),freshness:{checkedAt,stale:true},searchSource:"catalog",warnings:[events.length?"CATALOG_SNAPSHOT":"CATALOG_EMPTY",...(search.accessibilityPreferences?.length?["CATALOG_ACCESSIBILITY_UNCONFIRMED"]:[])],nextCursor:candidates.length>limit?encodeCursor(selected.at(-1)!):null};
+}
+
+/** Interactive search only. GET pagination still returns exactly one keyset page.
+ * Stop between reads rather than abandoning a running database operation. */
+export async function firstVisibleCatalogPage(
+  db: WorkspaceDb, search: SearchEventsRequest, now: string, trust: TrustPolicy,
+  elapsedClock = () => performance.now(),
+): Promise<CatalogSearchResponse> {
+  const deadline = elapsedClock() + 1500;
+  let cursor: string | undefined;
+  for (let page = 1; ; page++) {
+    const result = await queryCatalog(db, search, now, {trust, cursor});
+    if (result.events.length || !result.nextCursor) return result;
+    if (page >= 4 || elapsedClock() >= deadline) {
+      return {...result, warnings: [
+        ...result.warnings.filter(w => w !== "CATALOG_EMPTY"), "CATALOG_SCAN_INCOMPLETE",
+      ]};
+    }
+    cursor = result.nextCursor;
+  }
 }

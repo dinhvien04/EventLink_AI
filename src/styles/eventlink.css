@@ -1015,6 +1015,7 @@ progress {
   font-size: 0.87rem;
 }
 .source-card blockquote {
+  white-space: pre-line;
   margin: 9px 0;
   border-left: 3px solid #adc9af;
   padding-left: 10px;
@@ -1250,6 +1251,7 @@ progress {
   font-size: 0.8rem;
 }
 .verify-box {
+  grid-template-columns: minmax(0, 1fr);
   background: #f4f8f0;
   display: grid;
   gap: 12px;
@@ -1266,6 +1268,8 @@ progress {
   justify-self: start;
 }
 .verification-result {
+  align-items: flex-start;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 9px;
