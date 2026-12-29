@@ -1,0 +1,4727 @@
+{
+  "schema": "eventlink.nationwide-research.v1",
+  "agent": "C",
+  "reviewedAt": "2026-12-29T08:45:52.648Z",
+  "windowDays": 90,
+  "timezone": "Asia/Ho_Chi_Minh",
+  "provinceCoverage": [
+    {
+      "provinceCode": "44",
+      "provinceName": "Quảng Trị",
+      "searchQueries": [
+        "site:quangtri.gov.vn OR site:quangbinh.gov.vn countdown Tết 2027 lễ hội Quảng Trị Đồng Hới tháng 1 2 3 2027",
+        "Quảng Trị Quảng Bình Đồng Hới Đông Hà Phong Nha sự kiện countdown concert giải chạy tháng 1 2 3 2027 nhà tổ chức",
+        "Quảng Trị Quảng Bình 2027 tháng 1 tháng 2 lễ hội hội chợ chương trình nghệ thuật countdown 2026 2027",
+        "site:quangtri.gov.vn quy chế khai thác sử dụng thông tin trích dẫn nguồn cổng thông tin Quảng Trị",
+        "site:regalgroup.vn \"31/12/2026\" giờ đến regal countdown Aurora Bảo Ninh Quảng Trị",
+        "\"Phong Nha Countdown Party\" 31/12/2026 \"Đêm nhạc\" Trung tâm Phong Nha 19h30 địa điểm",
+        "\"Countdown\" \"Phong Nha\" 31/12/2026 sân khấu trung tâm du lịch phong nha giờ 2027 Quảng Trị",
+        "Huế Đà Nẵng Quảng Ngãi Quảng Trị ngày hội việc làm workshop esports tháng 1 2 3 năm 2027"
+      ],
+      "sourcesChecked": 8,
+      "readyCount": 0,
+      "holdCount": 7,
+      "notes": "Đồng Hới, Nam Đông Hà và Phong Nha có chương trình riêng. Hai đợt ngày hội không gộp."
+    },
+    {
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "searchQueries": [
+        "site:hue.gov.vn OR site:huefestival.com Huế lịch lễ hội chương trình nghệ thuật 2027 tháng 1 2 3 countdown",
+        "Huế festival Huế concert liveshow giải chạy workshop Engaging with Vietnam tháng 1 2 3 2027 nhà tổ chức",
+        "Huế Thừa Thiên Huế countdown 2027 sự kiện lễ hội tháng 1 2 3 2027",
+        "site:hue.gov.vn quy chế khai thác sử dụng thông tin cổng thông tin điện tử Huế ghi rõ nguồn",
+        "site:hue.gov.vn Ban Sóc 2027 giờ Ngọ Môn 1/1 2027 chương trình lễ",
+        "Huế ngày 1/1/2027 Ngọ Môn lễ Ban Sóc lúc mấy giờ 8 giờ festival Huế 2027",
+        "site:hue.gov.vn \"2027\" \"Hương xưa\" Huế chương trình xuân 2027 nghệ thuật đêm giao thừa địa điểm",
+        "site:hue.gov.vn \"2027\" \"Lễ hội Xuân trên phố cổ\" ngày giờ địa điểm Huế",
+        "site:engagingwithvietnam.org copyright permission terms use content",
+        "Huế Đà Nẵng Quảng Ngãi Quảng Trị ngày hội việc làm workshop esports tháng 1 2 3 năm 2027"
+      ],
+      "sourcesChecked": 6,
+      "readyCount": 0,
+      "holdCount": 10,
+      "notes": "Lịch Countdown lệch giờ. Tách các phiên EWV, ngày khai mạc khác ngày tiền hội nghị."
+    },
+    {
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "searchQueries": [
+        "site:danang.gov.vn OR site:downtown.danang.vn Đà Nẵng Hội An countdown 2027 lễ hội tháng 1 2 3 2027",
+        "Đà Nẵng Hội An Quảng Nam concert countdown liveshow 2027 tháng 1 2 3 tổ chức venue giải chạy",
+        "Đà Nẵng Hội An tháng 1 2 3 2027 festival workshop hội chợ sự kiện thể thao",
+        "site:danang.gov.vn 777/QĐ-UBND khai thác sử dụng thông tin ghi rõ nguồn Cổng thông tin Đà Nẵng quy chế",
+        "\"Theo Cổng TTĐT thành phố Đà Nẵng\" \"Điều\" trích dẫn 777 tổ chức cá nhân quyền và trách nhiệm sử dụng thông tin",
+        "\"Quyền và trách nhiệm của các tổ chức, cá nhân tham gia Cổng TTĐT thành phố\" \"Điều\" 777 Đà Nẵng filetype:pdf \"Khi sử dụng\"",
+        "\"777/QĐ-UBND\" Đà Nẵng \"Cổng Thông tin điện tử\" 02/03/2026 thông tin Điều 2026",
+        "site:danangfantasticity.com \"Da Nang Concert\" \"20h00\" 2027 42 Bạch Đằng",
+        "site:danang.gov.vn 2027 ngày 01-01 yoga bình minh biểu diễn 19 giờ Bạch Đằng",
+        "site:rundanang.com 2027 21/03 Công viên Biển Đông chạy Đà Nẵng 2027",
+        "site:danang.gov.vn chương trình \"Tam Thanh\" 22 giờ 31-12-2026 countdown thay đổi mới nhất 2027",
+        "site:danang.gov.vn \"Chạm thời khắc\" \"ngày 31-12-2026\" phố đi bộ khai mạc 2027 19 giờ",
+        "site:danang.gov.vn \"Bạch Đằng\" lịch biểu diễn 01-01 02-01 03-01 2027 điều chỉnh sân khấu ban nhạc",
+        "site:rundanang.com điều khoản bản quyền sử dụng website thông tin hình ảnh marathon",
+        "site:danangfantasticity.com bản quyền điều khoản sử dụng thông tin giấy phép ghi nguồn",
+        "Huế Đà Nẵng Quảng Ngãi Quảng Trị ngày hội việc làm workshop esports tháng 1 2 3 năm 2027"
+      ],
+      "sourcesChecked": 10,
+      "readyCount": 7,
+      "holdCount": 8,
+      "notes": "Đã tách đêm diễn, địa điểm và cự ly. Chỉ xét quyền thủ công cho dữ kiện của cổng thành phố. Hội An thiếu địa điểm."
+    },
+    {
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "searchQueries": [
+        "site:quangngai.gov.vn OR site:kontum.gov.vn Quảng Ngãi Kon Tum countdown 2027 lễ hội tháng 1 2 3 2027",
+        "Quảng Ngãi Kon Tum Măng Đen Sa Huỳnh Lý Sơn sự kiện countdown concert giải chạy lễ hội tháng 1 2 3 2027 ban tổ chức",
+        "Quảng Ngãi Kon Tum Tết 2027 chương trình lễ hội hội chợ countdown 2027",
+        "site:quangngai.gov.vn quảng ngãi countdown 2027 31/12/2026 chương trình nghệ thuật chào năm mới tại Quảng Ngãi",
+        "site:quangngai.gov.vn Măng Đen sắc xuân hội tụ 2027 cồng chiêng lịch 09/01/2027",
+        "site:quangngai.gov.vn \"09/01/2027\" \"Măng Đen\" Hội thi rượu cần liên hoan cồng chiêng",
+        "\"Măng Đen Ultra Trail 2027\" \"Chợ đêm\" 15 17 PR Events tỉnh Quảng Ngãi -site:quangngaitv.vn",
+        "site:prevents.vn điều khoản sử dụng quyền sở hữu dữ liệu giải chạy",
+        "site:quangngai.gov.vn quy chế sử dụng trích dẫn thông tin cổng TTĐT tỉnh ghi nguồn",
+        "Huế Đà Nẵng Quảng Ngãi Quảng Trị ngày hội việc làm workshop esports tháng 1 2 3 năm 2027"
+      ],
+      "sourcesChecked": 6,
+      "readyCount": 0,
+      "holdCount": 10,
+      "notes": "An Phú và Măng Đen cùng mã 51. Lịch đăng lại ở Huế thuộc Măng Đen. Cần xác nhận ngày giải chạy."
+    },
+    {
+      "provinceCode": "52",
+      "provinceName": "Gia Lai",
+      "searchQueries": [
+        "site:gialai.gov.vn OR site:binhdinh.gov.vn Gia Lai Quy Nhơn Pleiku countdown 2027 lễ hội tháng 1 2 3 2027",
+        "Gia Lai Bình Định Quy Nhơn Pleiku concert countdown giải chạy tháng 1 2 3 2027 ban tổ chức",
+        "Quy Nhơn Gia Lai Pleiku festival lễ hội hội chợ chương trình 2027 tháng 1 2 3",
+        "site:gialai.gov.vn chương trình nghệ thuật Countdown 2027 quy nhơn pleiku nghệ sĩ 31/12",
+        "site:baogialai.com.vn nghệ sĩ quy nhơn pleiku countdown 2027 31-12 chương trình ca sĩ DJ",
+        "site:baogialai.com.vn \"Đêm võ đài\" \"2027\" Pleiku 14 15 tháng 2 2027 Quy Nhơn chương trình",
+        "site:gialai.gov.vn 2027 Tây Sơn hội xuân 8/2/2027 An Khê Trường 2027 nhà tổ chức",
+        "site:pleiku.gialai.gov.vn Festival sinh vật cảnh Pleiku 03/01/2027",
+        "\"Đêm võ đài Bình Định\" \"2027\" 12 13 14 15 Quảng trường Đại Đoàn Kết -site:thanhnien.vn",
+        "site:gialai.dcs.vn bản quyền ghi nguồn sử dụng trang thông tin",
+        "Gia Lai Khánh Hòa Đắk Lắk Lâm Đồng esports ngày hội việc làm workshop tháng 1 tháng 2 tháng 3 2027"
+      ],
+      "sourcesChecked": 3,
+      "readyCount": 0,
+      "holdCount": 5,
+      "notes": "Quy Nhơn và Pleiku là hai điểm cầu. Đã loại các ngày thi võ chưa đối chiếu được bằng nguồn phù hợp."
+    },
+    {
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "searchQueries": [
+        "site:daklak.gov.vn OR site:phuyen.gov.vn Đắk Lắk Phú Yên countdown 2027 lễ hội cà phê tháng 1 2 3 2027",
+        "Buôn Ma Thuột Tuy Hòa Đắk Lắk Phú Yên concert countdown giải chạy sự kiện tháng 1 2 3 2027 nhà tổ chức",
+        "Đắk Lắk Phú Yên Tết 2027 lễ hội hội chợ triển lãm chương trình tháng 1 2 3 2027",
+        "site:daklak.gov.vn quy chế khai thác sử dụng thông tin trích dẫn nguồn cổng thông tin Đắk Lắk",
+        "\"Phú Yên New Year Run 2027\" xuất phát Tuy Hòa ngày 1 tháng 1",
+        "Gia Lai Khánh Hòa Đắk Lắk Lâm Đồng esports ngày hội việc làm workshop tháng 1 tháng 2 tháng 3 2027"
+      ],
+      "sourcesChecked": 3,
+      "readyCount": 0,
+      "holdCount": 10,
+      "notes": "Tuy Hòa thuộc mã 66. Lịch tháng 3 là kế hoạch, đêm cuối tại Tuy Hòa ngoài cửa sổ."
+    },
+    {
+      "provinceCode": "56",
+      "provinceName": "Khánh Hòa",
+      "searchQueries": [
+        "site:khanhhoa.gov.vn OR site:ninhthuan.gov.vn Khánh Hòa Nha Trang Phan Rang countdown 2027 lễ hội tháng 1 2 3 2027",
+        "Nha Trang Cam Ranh Phan Rang countdown concert liveshow 2027 tháng 1 2 3 2027 nhà tổ chức giải chạy",
+        "Khánh Hòa Ninh Thuận lễ hội hội chợ workshop thể thao tháng 1 2 3 2027",
+        "site:misscosmo.com Nha Trang Khánh Hòa bán kết chung kết tháng 1 2027 lịch địa điểm",
+        "site:baokhanhhoa.vn \"31-12\" quảng trường 16 tháng 4 đêm nghệ thuật 2027 Đông Hải giờ",
+        "site:baokhanhhoa.vn Phan Rang 16 tháng 4 chương trình ngày 31-12-2026 20 giờ countdown Đông Hải nghệ sĩ",
+        "site:baokhanhhoa.vn \"16 giờ\" \"Vũ Gia Khang\" 31-12 2027 Heineken",
+        "site:khanhhoa.gov.vn quy chế khai thác quyền tổ chức cá nhân thông tin trích dẫn nguồn portal",
+        "site:misscosmo.com terms conditions copyright reproduction content Miss Cosmo",
+        "site:baokhanhhoa.vn bản quyền trích dẫn sử dụng lại thông tin",
+        "Gia Lai Khánh Hòa Đắk Lắk Lâm Đồng esports ngày hội việc làm workshop tháng 1 tháng 2 tháng 3 2027"
+      ],
+      "sourcesChecked": 7,
+      "readyCount": 0,
+      "holdCount": 7,
+      "notes": "Phan Rang và Nha Trang cùng mã 56. Lịch liên quan Nha Trang lệch giờ, hai đêm thi Miss Cosmo thuộc mùa 2026."
+    },
+    {
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "searchQueries": [
+        "site:lamdong.gov.vn OR site:binhthuan.gov.vn OR site:daknong.gov.vn Lâm Đồng Đà Lạt Đắk Nông Bình Thuận countdown 2027 lễ hội tháng 1 2 3 2027",
+        "Đà Lạt Lululola Mây Lang Thang concert liveshow countdown tháng 1 tháng 2 2027 lịch show Phan Thiết",
+        "Lâm Đồng Đà Lạt Phan Thiết Gia Nghĩa lễ hội workshop giải chạy tháng 1 2 3 2027",
+        "site:lululolashow.com điều khoản quyền sử dụng nội dung bản quyền dữ liệu",
+        "site:lululolashow.com/show/ \"30/12/2026\" Acoustic Live Band Đà Lạt",
+        "site:festivalhoadalat.lamdong.gov.vn \"Điều khoản sử dụng\" bản quyền dữ liệu ghi nguồn",
+        "site:lamdong.gov.vn 31/12/2026 bế mạc Festival hoa Đà Lạt 2026 Lâm Viên 20 giờ nghệ sĩ",
+        "Gia Lai Khánh Hòa Đắk Lắk Lâm Đồng esports ngày hội việc làm workshop tháng 1 tháng 2 tháng 3 2027"
+      ],
+      "sourcesChecked": 12,
+      "readyCount": 0,
+      "holdCount": 11,
+      "notes": "Nguồn theo suất tập trung tại Đà Lạt. Chưa đủ nguồn chi tiết cho Gia Nghĩa và Phan Thiết. Giá từ theo trang trực tiếp."
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "c-44-001",
+      "url": "https://www.quangtri.gov.vn/tin-tuc/tuan-van-hoa-du-lich-quang-tri-ky-ii-nam-2026-voi-chu-de-giang-sinh-an-lanh-chao-nam-moi-2027",
+      "publisher": "Cổng thông tin điện tử tỉnh Quảng Trị",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://www.quangtri.gov.vn/tin-tuc/tuan-van-hoa-du-lich-quang-tri-ky-ii-nam-2026-voi-chu-de-giang-sinh-an-lanh-chao-nam-moi-2027",
+      "permissionBasis": null,
+      "attribution": "Cổng thông tin điện tử tỉnh Quảng Trị",
+      "automationAllowed": false,
+      "limitations": "Chân trang yêu cầu ghi nguồn khi phát hành lại. Chưa rõ phạm vi lưu và hiển thị trong ứng dụng."
+    },
+    {
+      "sourceId": "c-44-002",
+      "url": "https://checkindulichviet.com/quang-tri-to-chuc-cac-hoat-dong-van-hoa-du-lich-chao-don-nam-moi-va-don-chao-nam-du-lich-quoc-gia-2027/",
+      "publisher": "Checkin Du lịch Việt",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Checkin Du lịch Việt",
+      "automationAllowed": false,
+      "limitations": "Tin tham khảo cho khung giờ và địa điểm đêm nhạc."
+    },
+    {
+      "sourceId": "c-44-003",
+      "url": "https://regalgroup.vn/news/tu-tuan-le-van-hoa-du-lich-quang-tri-den-dai-nhac-hoi-countdown-2027-regal-legend-tro-thanh-tam-diem-hat-nhan-ket-noi/",
+      "publisher": "Regal Group",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Regal Group",
+      "automationAllowed": false,
+      "limitations": "Đơn vị phối hợp tổ chức, chỉ công bố buổi tối. Chưa thấy quyền tái sử dụng."
+    },
+    {
+      "sourceId": "c-44-004",
+      "url": "https://dulich.quangtri.gov.vn/vi/detailnews/?id=news_12482&t=camel-countdown-quang-tri-2027-bung-no-dem-hoi-chao-nam-moi",
+      "publisher": "Du lịch Quảng Trị",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Du lịch Quảng Trị",
+      "automationAllowed": false,
+      "limitations": "Bản lập chỉ mục, đối chiếu tên địa điểm với ban tổ chức."
+    },
+    {
+      "sourceId": "c-44-005",
+      "url": "https://nhandan.vn/quang-tri-to-chuc-cac-hoat-dong-van-hoa-du-lich-chao-don-nam-moi-2027-post1010009.html",
+      "publisher": "Nhân Dân",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Nhân Dân",
+      "automationAllowed": false,
+      "limitations": "Tên phố của điểm Bảo Ninh khác cách gọi của Regal."
+    },
+    {
+      "sourceId": "c-44-006",
+      "url": "https://giaoducthudo.giaoducthoidai.vn/quang-tri-to-chuc-chuoi-le-hoi-cuoi-nam-huong-toi-nam-du-lich-quoc-gia-2027-228726.html",
+      "publisher": "Giáo dục Thủ đô",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Giáo dục Thủ đô",
+      "automationAllowed": false,
+      "limitations": "Nguồn phụ cho địa điểm của lễ hội đường phố."
+    },
+    {
+      "sourceId": "c-44-007",
+      "url": "https://www.quangtri.gov.vn/en/tin-tuc/to-chuc-chuoi-ngay-hoi-san-pham-quang-tri-xuan-dinh-mui-2027",
+      "publisher": "Cổng thông tin điện tử tỉnh Quảng Trị",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Cổng thông tin điện tử tỉnh Quảng Trị",
+      "automationAllowed": false,
+      "limitations": "Kế hoạch 4642/KH-UBND, thời gian dự kiến. Chưa có giấy phép sử dụng dữ liệu rõ ràng."
+    },
+    {
+      "sourceId": "c-44-008",
+      "url": "https://tienphong.vn/quang-tri-to-chuc-3-diem-countdown-chao-2027-post1904747.tpo",
+      "publisher": "Tiền Phong",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Tiền Phong",
+      "automationAllowed": false,
+      "limitations": "Nguồn phụ về nghệ sĩ Nam Đông Hà."
+    },
+    {
+      "sourceId": "c-46-001",
+      "url": "https://hue.gov.vn/vi-vn/Trang-chu/Chinh-sach-moi/tb/Nhieu-hoat-dong-y-nghia-mung-Dang-mung-Xuan-Dinh-Mui-nam-2027-835062?page=1",
+      "publisher": "Cổng thông tin điện tử Thành phố Huế",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://hue.gov.vn/vi-vn/Trang-chu/Chinh-sach-moi/tb/Nhieu-hoat-dong-y-nghia-mung-Dang-mung-Xuan-Dinh-Mui-nam-2027-835062?page=1",
+      "permissionBasis": null,
+      "attribution": "Cổng thông tin điện tử Thành phố Huế",
+      "automationAllowed": false,
+      "limitations": "Kế hoạch nêu 20:00. Chân trang yêu cầu ghi nguồn, chưa rõ quyền lưu trong ứng dụng."
+    },
+    {
+      "sourceId": "c-46-002",
+      "url": "https://huongtra.hue.gov.vn/Du-khach/Thong-tin-du-khach/Su-kien/Chi-tiet-su-kien/mlid/9bf0d9f4-bfee-f111-9a81-1866dae8d0c9",
+      "publisher": "Cổng thông tin Huế – Hương Trà",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://huongtra.hue.gov.vn/Du-khach/Thong-tin-du-khach/Su-kien/Chi-tiet-su-kien/mlid/9bf0d9f4-bfee-f111-9a81-1866dae8d0c9",
+      "permissionBasis": null,
+      "attribution": "Cổng thông tin Huế – Hương Trà",
+      "automationAllowed": false,
+      "limitations": "Thông báo nêu 20:30. Chưa xác minh quyền tái sử dụng."
+    },
+    {
+      "sourceId": "c-46-003",
+      "url": "https://tuoitre.vn/hue-to-chuc-dai-nhac-hoi-countdown-chao-nam-moi-mo-man-festival-hue-2027-100261227163552557.htm",
+      "publisher": "Tuổi Trẻ",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Tuổi Trẻ",
+      "automationAllowed": false,
+      "limitations": "Tin về lễ Ban Sóc, chưa có giờ cụ thể."
+    },
+    {
+      "sourceId": "c-46-004",
+      "url": "https://adminhoachau.hue.gov.vn/Trang-chu/Tin-hoat-%C4%91ong-cua-UBND-phuong/tb/CHINH-THUC-CONG-BO-LE-HOI-XUAN-TREN-PHO-CO-KY-UC-THUONG-CANG-NAM-2027-244854",
+      "publisher": "UBND phường Hóa Châu",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "UBND phường Hóa Châu",
+      "automationAllowed": false,
+      "limitations": "Thông báo lễ hội tại địa phương. Cần lịch chi tiết."
+    },
+    {
+      "sourceId": "c-46-005",
+      "url": "https://huongtra.hue.gov.vn/Trang-chu/Su-kien/Chi-tiet-su-kien/mlid/831d86fd-18fd-f111-9a81-1866dae8d0c9",
+      "publisher": "Cổng thông tin Huế – Hương Trà",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Cổng thông tin Huế – Hương Trà",
+      "automationAllowed": false,
+      "limitations": "Lịch dự kiến trên trang giới thiệu sự kiện."
+    },
+    {
+      "sourceId": "c-46-006",
+      "url": "https://engagingwithvietnam.org/ewv-16/",
+      "publisher": "Engaging With Vietnam",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Engaging With Vietnam",
+      "automationAllowed": false,
+      "limitations": "Chương trình hội nghị EWV 16, chưa rõ quyền công bố lại và điều kiện tham dự từng phiên."
+    },
+    {
+      "sourceId": "c-48-001",
+      "url": "https://danang.gov.vn/web/dng/-/da-nang-to-chuc-le-hoi-chao-nam-moi-2027",
+      "publisher": "Cổng TTĐT thành phố Đà Nẵng",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "MANUAL_FACTS_ALLOWED",
+      "policyUrl": "https://www.danang.gov.vn/documents/37638/164901/777.QD.UBND.signed.signed.signed.signed.signed.pdf",
+      "permissionBasis": "QĐ 777/QĐ-UBND ngày 02/03/2026, Điều 25 khoản 6 điểm a, b, đ. Đề xuất sử dụng thủ công dữ kiện lịch công khai của thành phố, đúng nghĩa, kèm ghi nguồn và liên kết. Không áp dụng cho đăng mạng xã hội, nội dung bên thứ ba hoặc thu thập tự động. Principal duyệt lại.",
+      "attribution": "Theo Cổng TTĐT thành phố Đà Nẵng",
+      "automationAllowed": false,
+      "limitations": "Kế hoạch 561/KH-UBND giao Sở VHTTDL chủ trì. Chỉ dùng dữ kiện lịch công bố của thành phố. Cổng của thành phố công bố kế hoạch do thành phố triển khai. Vai trò chỉ áp dụng cho hoạt động của thành phố, không xác nhận bên bán vé."
+    },
+    {
+      "sourceId": "c-48-002",
+      "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+      "publisher": "Cổng TTĐT thành phố Đà Nẵng",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "MANUAL_FACTS_ALLOWED",
+      "policyUrl": "https://www.danang.gov.vn/documents/37638/164901/777.QD.UBND.signed.signed.signed.signed.signed.pdf",
+      "permissionBasis": "QĐ 777/QĐ-UBND ngày 02/03/2026, Điều 25 khoản 6 điểm a, b, đ. Đề xuất sử dụng thủ công dữ kiện lịch công khai của thành phố, đúng nghĩa, kèm ghi nguồn và liên kết. Không áp dụng cho đăng mạng xã hội, nội dung bên thứ ba hoặc thu thập tự động. Principal duyệt lại.",
+      "attribution": "Theo Cổng TTĐT thành phố Đà Nẵng",
+      "automationAllowed": false,
+      "limitations": "Thông tin Sở VHTTDL công bố ngày 02/12. Cần đối chiếu các thay đổi từng suất. Cổng của thành phố công bố kế hoạch do thành phố triển khai. Vai trò chỉ áp dụng cho hoạt động của thành phố, không xác nhận bên bán vé."
+    },
+    {
+      "sourceId": "c-48-003",
+      "url": "https://danang.gov.vn/web/dng/van-ban-chi-dao-ho-tro-phap-ly/-/to-chuc-2-diem-ban-phao-hoa-ky-niem-30-nam-ngay-thanh-pho-da-nang-truc-thuoc-trung-uong",
+      "publisher": "Cổng TTĐT thành phố Đà Nẵng",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "MANUAL_FACTS_ALLOWED",
+      "policyUrl": "https://www.danang.gov.vn/documents/37638/164901/777.QD.UBND.signed.signed.signed.signed.signed.pdf",
+      "permissionBasis": "QĐ 777/QĐ-UBND ngày 02/03/2026, Điều 25 khoản 6 điểm a, b, đ. Đề xuất sử dụng thủ công dữ kiện lịch công khai của thành phố, đúng nghĩa, kèm ghi nguồn và liên kết. Không áp dụng cho đăng mạng xã hội, nội dung bên thứ ba hoặc thu thập tự động. Principal duyệt lại.",
+      "attribution": "Theo Cổng TTĐT thành phố Đà Nẵng",
+      "automationAllowed": false,
+      "limitations": "Quyết định điều chỉnh của thành phố. Không suy ra giờ kết thúc từ thời lượng tối đa. Cổng của thành phố công bố kế hoạch do thành phố triển khai. Vai trò chỉ áp dụng cho hoạt động của thành phố, không xác nhận bên bán vé."
+    },
+    {
+      "sourceId": "c-48-004",
+      "url": "https://danangfantasticity.com/en/tin-tuc/da-nang-concert-3",
+      "publisher": "Danang Fantasticity",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Danang Fantasticity",
+      "automationAllowed": false,
+      "limitations": "Trang riêng cho concert ghi 20:00. Quy chế cổng thành phố không tự mở rộng sang tên miền này."
+    },
+    {
+      "sourceId": "c-48-005",
+      "url": "https://danangfantasticity.com/tin-tuc/lich-hoat-dong-noi-bat-le-hoi-chao-nam-moi-da-nang-2027-ruc-ro-sac-mau-bung-no-cam-xuc",
+      "publisher": "Danang Fantasticity",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Danang Fantasticity",
+      "automationAllowed": false,
+      "limitations": "Lịch du lịch tổng hợp. Không suy ra quyền từ cổng thành phố."
+    },
+    {
+      "sourceId": "c-48-006",
+      "url": "https://rundanang.com/thong-tin-chung/",
+      "publisher": "Danang International Marathon",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://rundanang.com/quy-dinh-va-dieu-le/",
+      "permissionBasis": null,
+      "attribution": "Danang International Marathon",
+      "automationAllowed": false,
+      "limitations": "Trang giải và lịch tiếng Việt năm 2027. Chưa thấy cấp quyền lưu, hiển thị hoặc tự động hóa. Điều lệ giải chỉ mô tả tham gia thi đấu."
+    },
+    {
+      "sourceId": "c-48-007",
+      "url": "https://rundanang.com/cu-ly-42km/",
+      "publisher": "Danang International Marathon",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://rundanang.com/quy-dinh-va-dieu-le/",
+      "permissionBasis": null,
+      "attribution": "Danang International Marathon",
+      "automationAllowed": false,
+      "limitations": "Trang giải và lịch tiếng Việt năm 2027. Chưa thấy cấp quyền lưu, hiển thị hoặc tự động hóa. Điều lệ giải chỉ mô tả tham gia thi đấu."
+    },
+    {
+      "sourceId": "c-48-008",
+      "url": "https://rundanang.com/cu-ly-21km/",
+      "publisher": "Danang International Marathon",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://rundanang.com/quy-dinh-va-dieu-le/",
+      "permissionBasis": null,
+      "attribution": "Danang International Marathon",
+      "automationAllowed": false,
+      "limitations": "Trang giải và lịch tiếng Việt năm 2027. Chưa thấy cấp quyền lưu, hiển thị hoặc tự động hóa. Điều lệ giải chỉ mô tả tham gia thi đấu."
+    },
+    {
+      "sourceId": "c-48-009",
+      "url": "https://rundanang.com/cu-ly-10km/",
+      "publisher": "Danang International Marathon",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://rundanang.com/quy-dinh-va-dieu-le/",
+      "permissionBasis": null,
+      "attribution": "Danang International Marathon",
+      "automationAllowed": false,
+      "limitations": "Trang giải và lịch tiếng Việt năm 2027. Chưa thấy cấp quyền lưu, hiển thị hoặc tự động hóa. Điều lệ giải chỉ mô tả tham gia thi đấu."
+    },
+    {
+      "sourceId": "c-48-010",
+      "url": "https://quangphu.danang.gov.vn/van-hoa-xa-hoi/da-nang-to-chuc-chuong-trinh-nghe-thuat-chao-nam-moi-2027-tai-tam-thanh-356335",
+      "publisher": "UBND phường Quảng Phú",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "UBND phường Quảng Phú",
+      "automationAllowed": false,
+      "limitations": "Thông báo địa phương 19/12 ghi 21:00. Chưa xác định phạm vi quyền cho trang phường."
+    },
+    {
+      "sourceId": "c-51-001",
+      "url": "https://anphu.quangngai.gov.vn/tin-tuc/tin-tuc-vh-xh/an-phu-san-sang-bung-no-hai-ngay-hoi-mot-diem-hen-ngan-trai-nghiem-.html",
+      "publisher": "UBND xã An Phú",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "UBND xã An Phú",
+      "automationAllowed": false,
+      "limitations": "Thông báo địa phương chưa có giờ diễn."
+    },
+    {
+      "sourceId": "c-51-002",
+      "url": "https://admin.hue.gov.vn/Du-khach/Thong-tin-du-khach/Su-kien/Chi-tiet-su-kien/mlid/955de2e9-19fd-f111-9a81-1866dae8d0c9",
+      "publisher": "Cổng thông tin điện tử Thành phố Huế",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://admin.hue.gov.vn/Du-khach/Thong-tin-du-khach/Su-kien/Chi-tiet-su-kien/mlid/955de2e9-19fd-f111-9a81-1866dae8d0c9",
+      "permissionBasis": null,
+      "attribution": "Cổng thông tin điện tử Thành phố Huế",
+      "automationAllowed": false,
+      "limitations": "Lịch tỉnh khác đăng lại, chưa xác minh quyền của đơn vị gốc. Địa điểm thuộc Quảng Ngãi."
+    },
+    {
+      "sourceId": "c-51-003",
+      "url": "https://mangden.quangngai.gov.vn/tin-tuc/thong-tin-chi-dao-dieu-hanh-cua-ubnd-tinh-chu-tich-ubnd-tinh/hoat-dong-cua-lanh-dao/mang-den-chu-dong-chuan-bi-cac-dieu-kien-to-chuc-cac-hoat-dong-van-hoa-du-lich-dau-nam-2027.html",
+      "publisher": "UBND xã Măng Đen",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "UBND xã Măng Đen",
+      "automationAllowed": false,
+      "limitations": "Thông báo chuẩn bị phiên chợ, chưa có quyền dùng lại."
+    },
+    {
+      "sourceId": "c-51-004",
+      "url": "https://prevents.vn/giai-dau/mang-den-ultra-trail",
+      "publisher": "PR Events",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "PR Events",
+      "automationAllowed": false,
+      "limitations": "Đơn vị vận hành. Tiêu đề 2027 nhưng thể lệ còn ghi 2026, cần lịch chính thức thay thế."
+    },
+    {
+      "sourceId": "c-51-005",
+      "url": "https://baophapluat.vn/mang-den-sap-to-chuc-giai-chay-dia-hinh-ultra-trail.html",
+      "publisher": "Báo Pháp luật Việt Nam",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Báo Pháp luật Việt Nam",
+      "automationAllowed": false,
+      "limitations": "Nêu khoảng ngày của giải và đơn vị vận hành."
+    },
+    {
+      "sourceId": "c-51-006",
+      "url": "https://baomoi.com/quang-ngai-hen-nhau-giua-mien-suong-tai-mang-den-ultra-trail-2027-c56833562.epi",
+      "publisher": "Báo Mới",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Báo Mới dẫn Báo Nhà báo và Công luận",
+      "automationAllowed": false,
+      "limitations": "Trang tổng hợp, địa điểm cần xác nhận."
+    },
+    {
+      "sourceId": "c-52-001",
+      "url": "https://gialai.dcs.vn/vi/van-hoa-xa-hoi/-/view-content/707518/gia-lai-chuan-bi-cac-hoat-dong-chao-don-nam-moi-2027-va-tet-dinh-mui",
+      "publisher": "Trang thông tin Đảng bộ tỉnh Gia Lai",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Trang thông tin Đảng bộ tỉnh Gia Lai",
+      "automationAllowed": false,
+      "limitations": "Tường thuật cuộc họp chuẩn bị ngày 17/12. Lịch dự kiến."
+    },
+    {
+      "sourceId": "c-52-002",
+      "url": "https://cdn.baogialai.com.vn/files/vuIpr-zh2AkOgMoeFflmF09aEETXJrGhZu1YeQs4KxJ3qTXD2K2btM-SjZRKqSyuZCTAE2cm2jiUZgAtQB4qmg/bao-giay-ngay-29.pdf",
+      "publisher": "Báo Gia Lai",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Báo Gia Lai",
+      "automationAllowed": false,
+      "limitations": "Bản in ngày 29/12, trang 10. Sự kiện đang diễn ra."
+    },
+    {
+      "sourceId": "c-52-003",
+      "url": "https://dtinews.dantri.com.vn/culture-and-sport/gia-lai-to-host-new-year-countdowns-in-quy-nhon-and-pleiku-20261220100953102.htm",
+      "publisher": "Dân trí – DTiNews",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Dân trí – DTiNews",
+      "automationAllowed": false,
+      "limitations": "Đối chiếu hai quảng trường và giờ qua đêm."
+    },
+    {
+      "sourceId": "c-66-001",
+      "url": "https://vpubnd.daklak.gov.vn/thong-cao-bao-chi-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10-nam-2027-18863.html",
+      "publisher": "Văn phòng UBND tỉnh Đắk Lắk",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Văn phòng UBND tỉnh Đắk Lắk",
+      "automationAllowed": false,
+      "limitations": "Thông cáo của tỉnh, lịch dự kiến. Cần xác nhận lại từng hoạt động và quyền lưu dữ liệu."
+    },
+    {
+      "sourceId": "c-66-002",
+      "url": "https://daklak.gov.vn/-/-ak-lak-san-sang-bung-no-voi-chuong-trinh-nghe-thuat-chao-nam-moi-2027",
+      "publisher": "Cổng thông tin điện tử tỉnh Đắk Lắk",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Cổng thông tin điện tử tỉnh Đắk Lắk",
+      "automationAllowed": false,
+      "limitations": "Giờ mở màn khác thông cáo. Chưa thấy quyền sử dụng dữ kiện cho ứng dụng."
+    },
+    {
+      "sourceId": "c-66-003",
+      "url": "https://eakao.daklak.gov.vn/dak-lak-to-chuc-chuoi-15-hoat-dong-van-hoa-the-thao-va-du-lich-chao-don-nam-moi-2027-14485.html",
+      "publisher": "Trang thông tin Ea Kao – Đắk Lắk",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Trang thông tin Ea Kao – Đắk Lắk",
+      "automationAllowed": false,
+      "limitations": "Lịch toàn tỉnh, chưa có vị trí xuất phát cụ thể."
+    },
+    {
+      "sourceId": "c-56-001",
+      "url": "https://baokhanhhoa.vn/file/e7837c02857c8ca30185a8c39b582c03/upload/xdata/202612/20261204092234h32.25-vbnb_2026-cv-9597-2026_dadongdau.pdf",
+      "publisher": "Sở VHTTDL Khánh Hòa qua Báo Khánh Hòa",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Báo Khánh Hòa điện tử",
+      "automationAllowed": false,
+      "limitations": "Phụ lục kế hoạch trang 11, mục 7 và 10–12. Tài liệu trên máy chủ báo, cần duyệt quyền."
+    },
+    {
+      "sourceId": "c-56-002",
+      "url": "https://baokhanhhoa.vn/van-hoa/202612/chuan-bi-chu-dao-cho-chuong-trinh-chao-nam-moi-2027-bc17029/",
+      "publisher": "Báo Khánh Hòa điện tử",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Báo Khánh Hòa điện tử",
+      "automationAllowed": false,
+      "limitations": "Báo dẫn đơn vị vận hành nêu giờ khác lịch dự kiến, chưa xác nhận lại."
+    },
+    {
+      "sourceId": "c-56-003",
+      "url": "https://baokhanhhoa.vn/xa-hoi/202612/cong-an-tinh-khanh-hoa-trien-khai-phuong-an-bao-dam-an-ninh-trat-tu-cho-chuong-trinh-chao-nam-moi-2027-37f31bc/",
+      "publisher": "Báo Khánh Hòa",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Báo Khánh Hòa điện tử",
+      "automationAllowed": false,
+      "limitations": "Tin cho cả hai quảng trường. Cần xác nhận giờ kết thúc riêng."
+    },
+    {
+      "sourceId": "c-56-004",
+      "url": "https://misscosmo.com/vi/harnaaz-sandhu-tro-lai-ghe-nong-miss-cosmo-2026-sau-hai-mua-lien-tiep/",
+      "publisher": "Miss Cosmo",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Miss Cosmo",
+      "automationAllowed": false,
+      "limitations": "Thông báo chính thức về hai đêm thi. Chưa rõ quyền khai thác lịch."
+    },
+    {
+      "sourceId": "c-56-005",
+      "url": "https://misscosmo.com/vi/miss-cosmo-2026-chinh-thuc-cong-bo-bonang-matheba-va-mc-duc-bao-dam-nhan-vai-tro-host-dem-chung-ket/",
+      "publisher": "Miss Cosmo",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Miss Cosmo",
+      "automationAllowed": false,
+      "limitations": "Thông báo đêm chung kết. Chưa có quyền phân phối lại."
+    },
+    {
+      "sourceId": "c-56-006",
+      "url": "https://nhatrang.khanhhoa.gov.vn/tin-bai/hhx/hoi-hoa-xuan-nha-trang-%E2%80%93-khanh-hoa-nam-2027-du-kien-duoc-to-chuc-tu-ngay-3001-%E2%80%93-10022027-2446",
+      "publisher": "UBND phường Nha Trang",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "UBND phường Nha Trang",
+      "automationAllowed": false,
+      "limitations": "Kế hoạch hội hoa ở giai đoạn dự thảo."
+    },
+    {
+      "sourceId": "c-56-007",
+      "url": "https://marieclaire.vn/pha-bang-nam-cu-bang-loat-su-kien-nghe-thuat-cuoi-thang-12-2026",
+      "publisher": "Marie Claire Việt Nam",
+      "role": "secondary",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": null,
+      "permissionBasis": null,
+      "attribution": "Marie Claire Việt Nam",
+      "automationAllowed": false,
+      "limitations": "Bài tổng hợp nhiều tỉnh, chỉ đối chiếu nghệ sĩ tại Nha Trang."
+    },
+    {
+      "sourceId": "c-68-001",
+      "url": "https://lululolashow.com/",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Lịch tại địa điểm và địa chỉ. Không lấy số ghế, trạng thái bán hoặc sơ đồ."
+    },
+    {
+      "sourceId": "c-68-002",
+      "url": "https://lululolashow.com/show/2026-12-30-9ad4",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-003",
+      "url": "https://lululolashow.com/show/2026-12-31-ff1c",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-004",
+      "url": "https://lululolashow.com/show/2027-01-02-ns",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-005",
+      "url": "https://lululolashow.com/show/2027-01-09-ns",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-006",
+      "url": "https://lululolashow.com/show/2027-01-16-ns",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-007",
+      "url": "https://lululolashow.com/show/2027-01-23-1753",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-008",
+      "url": "https://lululolashow.com/show/2027-02-09-90db",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-009",
+      "url": "https://lululolashow.com/show/2027-02-10-db85",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-010",
+      "url": "https://lululolashow.com/show/2027-02-11-e265",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-011",
+      "url": "https://lululolashow.com/show/2027-02-12-55bc",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    },
+    {
+      "sourceId": "c-68-012",
+      "url": "https://lululolashow.com/show/2027-02-13-85bb",
+      "publisher": "Lululola Show",
+      "role": "official_organizer",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "checkedAt": "2026-12-29T08:45:52.648Z",
+      "permissionStatus": "HOLD_PERMISSION",
+      "policyUrl": "https://lululolashow.com/chinh-sach",
+      "permissionBasis": null,
+      "attribution": "Lululola Show",
+      "automationAllowed": false,
+      "limitations": "Trang đặt chỗ trực tiếp từng suất. Điều khoản giao dịch chưa cấp quyền phân phối lại dữ liệu."
+    }
+  ],
+  "events": [
+    {
+      "candidateId": "c-44-001",
+      "provinceCode": "44",
+      "provinceName": "Quảng Trị",
+      "locality": "Phong Nha",
+      "title": "Đêm nhạc truyền thống Phong Nha – Kẻ Bàng",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Trung tâm Thông tin và Hỗ trợ khách du lịch",
+      "city": "Phong Nha",
+      "country": "VN",
+      "localStartDate": "2026-12-30",
+      "localEndDate": "2026-12-30",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2026-12-30T12:30:00.000Z",
+      "endsAt": "2026-12-30T14:30:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "44|trung-tam-thong-tin-va-ho-tro-khach-du-lich|dem-nhac-truyen-thong-phong-nha-ke-bang|2026-12-30|19:30",
+      "sourceIds": [
+        "c-44-002",
+        "c-44-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-44-002",
+          "claim": "event_identity",
+          "value": "Đêm nhạc truyền thống Phong Nha – Kẻ Bàng · Trung tâm Thông tin và Hỗ trợ khách du lịch · 2026-12-30 19:30 đến 2026-12-30 21:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-001",
+          "claim": "event_identity",
+          "value": "Lịch chung xác nhận hoạt động tại Phong Nha.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giờ theo Checkin Du lịch Việt, cổng tỉnh xác nhận ngày."
+    },
+    {
+      "candidateId": "c-44-002",
+      "provinceCode": "44",
+      "provinceName": "Quảng Trị",
+      "locality": "Đồng Hới",
+      "title": "Regal Countdown 2027 – Aurora",
+      "category": "concert",
+      "organizer": "Regal Group phối hợp Sở Văn hóa và Du lịch Quảng Trị",
+      "artistNames": [
+        "Jack 97",
+        "Captain Boy",
+        "Muộii",
+        "Lê Thu Uyên",
+        "Masew",
+        "Agent Boy"
+      ],
+      "venue": "Phố đi bộ Hồ Bảo Ninh",
+      "city": "Đồng Hới",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "44|pho-di-bo-ho-bao-ninh|regal-countdown-2027-aurora|2026-12-31|unknown",
+      "sourceIds": [
+        "c-44-003",
+        "c-44-001",
+        "c-44-005"
+      ],
+      "officialUrl": "https://regalgroup.vn/news/tu-tuan-le-van-hoa-du-lich-quang-tri-den-dai-nhac-hoi-countdown-2027-regal-legend-tro-thanh-tam-diem-hat-nhan-ket-noi/",
+      "facts": [
+        {
+          "sourceId": "c-44-003",
+          "claim": "event_identity",
+          "value": "Regal Countdown 2027 – Aurora · Phố đi bộ Hồ Bảo Ninh · 2026-12-31 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-001",
+          "claim": "event_identity",
+          "value": "Lịch chung xác nhận hoạt động tại Đồng Hới.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-005",
+          "claim": "event_identity",
+          "value": "Bài nêu phố đi bộ Hoàng Vân, Bảo Ninh.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-003",
+          "claim": "artist_names",
+          "value": "Jack 97, Captain Boy, Muộii, Lê Thu Uyên, Masew, Agent Boy",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-003",
+          "claim": "organizer",
+          "value": "Regal Group phối hợp Sở Văn hóa và Du lịch Quảng Trị",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Regal dùng tên Hồ Bảo Ninh, Nhân Dân nêu phố Hoàng Vân. Cần kiểm tra điểm vào và giờ."
+    },
+    {
+      "candidateId": "c-44-003",
+      "provinceCode": "44",
+      "provinceName": "Quảng Trị",
+      "locality": "Nam Đông Hà",
+      "title": "Camel Countdown Quảng Trị 2027",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Đàm Vĩnh Hưng",
+        "Thu Minh",
+        "Quân A.P",
+        "Thiều Bảo Trâm"
+      ],
+      "venue": "Trung tâm Văn hóa phường Nam Đông Hà",
+      "city": "Nam Đông Hà",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "44|trung-tam-van-hoa-phuong-nam-dong-ha|camel-countdown-quang-tri-2027|2026-12-31|unknown",
+      "sourceIds": [
+        "c-44-004",
+        "c-44-008",
+        "c-44-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-44-004",
+          "claim": "event_identity",
+          "value": "Camel Countdown tại Trung tâm Văn hóa phường Nam Đông Hà ngày 31/12/2026.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-008",
+          "claim": "event_identity",
+          "value": "Điểm Nam Đông Hà và các ca sĩ được giới thiệu.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-001",
+          "claim": "event_identity",
+          "value": "Lịch chung xác nhận hoạt động tại Nam Đông Hà.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-008",
+          "claim": "artist_names",
+          "value": "Đàm Vĩnh Hưng, Thu Minh, Quân A.P, Thiều Bảo Trâm",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Đối chiếu sân Trung tâm Văn hóa – Điện ảnh với tên gọi trên cổng du lịch."
+    },
+    {
+      "candidateId": "c-44-004",
+      "provinceCode": "44",
+      "provinceName": "Quảng Trị",
+      "locality": "Phong Nha",
+      "title": "Phong Nha Countdown Party",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": null,
+      "city": "Phong Nha",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "44|phong-nha|phong-nha-countdown-party|2026-12-31|unknown",
+      "sourceIds": [
+        "c-44-006",
+        "c-44-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-44-006",
+          "claim": "event_identity",
+          "value": "Phong Nha Countdown Party · Phong Nha · 2026-12-31 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-001",
+          "claim": "event_identity",
+          "value": "Lịch chung xác nhận hoạt động tại Phong Nha.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu. Thiếu địa điểm cụ thể.",
+      "notes": "Chưa xác nhận sân khấu riêng cho đêm 31/12."
+    },
+    {
+      "candidateId": "c-44-005",
+      "provinceCode": "44",
+      "provinceName": "Quảng Trị",
+      "locality": "Đồng Hới",
+      "title": "Lễ hội đường phố chào năm mới 2027",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Quảng trường biển Bảo Ninh",
+      "city": "Đồng Hới",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "44|quang-truong-bien-bao-ninh|le-hoi-duong-pho-chao-nam-moi-2027|2027-01-01|unknown",
+      "sourceIds": [
+        "c-44-001",
+        "c-44-006"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-44-001",
+          "claim": "event_identity",
+          "value": "Lễ hội đường phố chào năm mới 2027 · Quảng trường biển Bảo Ninh · 2027-01-01 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-44-006",
+          "claim": "event_identity",
+          "value": "Lễ hội đường phố tại Quảng trường biển Bảo Ninh.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Buổi tối, vị trí theo nguồn phụ."
+    },
+    {
+      "candidateId": "c-44-006",
+      "provinceCode": "44",
+      "provinceName": "Quảng Trị",
+      "locality": "Đồng Hới",
+      "title": "Ngày hội sản phẩm Quảng Trị – Xuân Đinh Mùi 2027",
+      "category": "exhibition",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Sân Nhà Văn hóa tỉnh cũ",
+      "city": "Đồng Hới",
+      "country": "VN",
+      "localStartDate": "2027-01-15",
+      "localEndDate": "2027-01-17",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "44|san-nha-van-hoa-tinh-cu|ngay-hoi-san-pham-quang-tri-xuan-dinh-mui-2027|2027-01-15|unknown",
+      "sourceIds": [
+        "c-44-007"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-44-007",
+          "claim": "event_identity",
+          "value": "Ngày hội sản phẩm Quảng Trị – Xuân Đinh Mùi 2027 · Sân Nhà Văn hóa tỉnh cũ · 2027-01-15 đến 2027-01-17 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Đợt dự kiến theo kế hoạch 4642/KH-UBND."
+    },
+    {
+      "candidateId": "c-44-007",
+      "provinceCode": "44",
+      "provinceName": "Quảng Trị",
+      "locality": "Nam Đông Hà",
+      "title": "Ngày hội sản phẩm Quảng Trị – Xuân Đinh Mùi 2027",
+      "category": "exhibition",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Trung tâm Văn hóa – Điện ảnh tỉnh, cơ sở 2",
+      "city": "Nam Đông Hà",
+      "country": "VN",
+      "localStartDate": "2027-01-22",
+      "localEndDate": "2027-01-24",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "44|trung-tam-van-hoa-dien-anh-tinh-co-so-2|ngay-hoi-san-pham-quang-tri-xuan-dinh-mui-2027|2027-01-22|unknown",
+      "sourceIds": [
+        "c-44-007"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-44-007",
+          "claim": "event_identity",
+          "value": "Ngày hội sản phẩm Quảng Trị – Xuân Đinh Mùi 2027 · Trung tâm Văn hóa – Điện ảnh tỉnh, cơ sở 2 · 2027-01-22 đến 2027-01-24 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Đợt dự kiến theo kế hoạch 4642/KH-UBND."
+    },
+    {
+      "candidateId": "c-46-001",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Huế",
+      "title": "Huế Countdown 2027",
+      "category": "concert",
+      "organizer": "UBND thành phố Huế và Công ty TNHH Bia Carlsberg Việt Nam",
+      "artistNames": [
+        "MONO",
+        "Kay Trần",
+        "Orange",
+        "Only C",
+        "Lou Hoàng",
+        "Nhiệt Huyết Band",
+        "DJ SoQ",
+        "DJ Vinjaz"
+      ],
+      "venue": "Quảng trường Văn hóa Thể thao, 01 Hà Huy Tập, Vỹ Dạ",
+      "city": "Huế",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": "2027-01-01",
+      "startPrecision": "date_only",
+      "endPrecision": "exact_time",
+      "startsAt": null,
+      "endsAt": "2026-12-31T17:30:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|quang-truong-van-hoa-the-thao-01-ha-huy-tap-vy-da|hue-countdown-2027|2026-12-31|unknown",
+      "sourceIds": [
+        "c-46-001",
+        "c-46-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-46-001",
+          "claim": "event_identity",
+          "value": "Countdown đêm 31/12/2026 tại Quảng trường Văn hóa Thể thao, 01 Hà Huy Tập, Huế. Kết thúc 00:30 ngày 01/01/2027.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-002",
+          "claim": "event_identity",
+          "value": "Lịch 20:30–00:30 và danh sách nghệ sĩ.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-002",
+          "claim": "artist_names",
+          "value": "MONO, Kay Trần, Orange, Only C, Lou Hoàng, Nhiệt Huyết Band, DJ SoQ, DJ Vinjaz",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-002",
+          "claim": "organizer",
+          "value": "UBND thành phố Huế và Công ty TNHH Bia Carlsberg Việt Nam",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-001",
+          "claim": "event_identity",
+          "value": "Kế hoạch ghi bắt đầu 20:00 ngày 31/12/2026.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu. Mâu thuẫn giờ mở màn 20:00 và 20:30. Hai nguồn thống nhất kết thúc 00:30.",
+      "notes": "Mâu thuẫn giờ mở màn 20:00 và 20:30. Hai nguồn thống nhất kết thúc 00:30."
+    },
+    {
+      "candidateId": "c-46-002",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Huế",
+      "title": "Công bố Festival Huế 2027 và tái hiện Lễ Ban Sóc",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Ngọ Môn, Đại Nội Huế",
+      "city": "Huế",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|ngo-mon-dai-noi-hue|cong-bo-festival-hue-2027-va-tai-hien-le-ban-soc|2027-01-01|unknown",
+      "sourceIds": [
+        "c-46-003"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-46-003",
+          "claim": "event_identity",
+          "value": "Công bố Festival Huế 2027 và tái hiện Lễ Ban Sóc · Ngọ Môn, Đại Nội Huế · 2027-01-01 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Chưa có giờ từ ban tổ chức."
+    },
+    {
+      "candidateId": "c-46-003",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Hóa Châu",
+      "title": "Xuân trên phố cổ – Ký ức thương cảng 2027",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Phố cổ Bao Vinh",
+      "city": "Hóa Châu",
+      "country": "VN",
+      "localStartDate": "2027-01-29",
+      "localEndDate": "2027-01-31",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|pho-co-bao-vinh|xuan-tren-pho-co-ky-uc-thuong-cang-2027|2027-01-29|unknown",
+      "sourceIds": [
+        "c-46-004",
+        "c-46-005"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-46-004",
+          "claim": "event_identity",
+          "value": "Xuân trên phố cổ – Ký ức thương cảng, 29–31/01/2027 tại Hóa Châu.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-005",
+          "claim": "event_identity",
+          "value": "Không gian chính tại phố cổ Bao Vinh.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Chương trình nhiều ngày, các điểm phụ chưa có giờ riêng."
+    },
+    {
+      "candidateId": "c-46-004",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Huế",
+      "title": "Engaging With Vietnam 16 – Ngày tiền hội nghị do sinh viên phụ trách",
+      "category": "education",
+      "organizer": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+      "artistNames": [],
+      "venue": "Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân",
+      "city": "Huế",
+      "country": "VN",
+      "localStartDate": "2027-02-25",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|truong-dai-hoc-nghe-thuat-dai-hoc-hue-10-to-ngoc-van|engaging-with-vietnam-16-ngay-tien-hoi-nghi-do-sinh-vien-phu-trach|2027-02-25|unknown",
+      "sourceIds": [
+        "c-46-006"
+      ],
+      "officialUrl": "https://engagingwithvietnam.org/ewv-16/",
+      "facts": [
+        {
+          "sourceId": "c-46-006",
+          "claim": "event_identity",
+          "value": "Engaging With Vietnam 16 – Ngày tiền hội nghị do sinh viên phụ trách · Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân · 2027-02-25 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-006",
+          "claim": "organizer",
+          "value": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Phiên trong chương trình hội nghị. Cần xác nhận điều kiện đăng ký, phòng cụ thể và các thay đổi lịch."
+    },
+    {
+      "candidateId": "c-46-005",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Huế",
+      "title": "Engaging With Vietnam 16 – Khai mạc",
+      "category": "education",
+      "organizer": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+      "artistNames": [],
+      "venue": "Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân",
+      "city": "Huế",
+      "country": "VN",
+      "localStartDate": "2027-02-26",
+      "localEndDate": "2027-02-26",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-02-26T02:00:00.000Z",
+      "endsAt": "2027-02-26T02:30:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|truong-dai-hoc-nghe-thuat-dai-hoc-hue-10-to-ngoc-van|engaging-with-vietnam-16-khai-mac|2027-02-26|09:00",
+      "sourceIds": [
+        "c-46-006"
+      ],
+      "officialUrl": "https://engagingwithvietnam.org/ewv-16/",
+      "facts": [
+        {
+          "sourceId": "c-46-006",
+          "claim": "event_identity",
+          "value": "Engaging With Vietnam 16 – Khai mạc · Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân · 2027-02-26 09:00 đến 2027-02-26 09:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-006",
+          "claim": "organizer",
+          "value": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Phiên trong chương trình hội nghị. Cần xác nhận điều kiện đăng ký, phòng cụ thể và các thay đổi lịch."
+    },
+    {
+      "candidateId": "c-46-006",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Huế",
+      "title": "Engaging With Vietnam 16 – Phiên toàn thể 1",
+      "category": "education",
+      "organizer": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+      "artistNames": [],
+      "venue": "Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân",
+      "city": "Huế",
+      "country": "VN",
+      "localStartDate": "2027-02-26",
+      "localEndDate": "2027-02-26",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-02-26T02:30:00.000Z",
+      "endsAt": "2027-02-26T03:30:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|truong-dai-hoc-nghe-thuat-dai-hoc-hue-10-to-ngoc-van|engaging-with-vietnam-16-phien-toan-the-1|2027-02-26|09:30",
+      "sourceIds": [
+        "c-46-006"
+      ],
+      "officialUrl": "https://engagingwithvietnam.org/ewv-16/",
+      "facts": [
+        {
+          "sourceId": "c-46-006",
+          "claim": "event_identity",
+          "value": "Engaging With Vietnam 16 – Phiên toàn thể 1 · Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân · 2027-02-26 09:30 đến 2027-02-26 10:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-006",
+          "claim": "organizer",
+          "value": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Phiên trong chương trình hội nghị. Cần xác nhận điều kiện đăng ký, phòng cụ thể và các thay đổi lịch."
+    },
+    {
+      "candidateId": "c-46-007",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Huế",
+      "title": "Engaging With Vietnam 16 – Phiên toàn thể 2",
+      "category": "education",
+      "organizer": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+      "artistNames": [],
+      "venue": "Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân",
+      "city": "Huế",
+      "country": "VN",
+      "localStartDate": "2027-02-26",
+      "localEndDate": "2027-02-26",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-02-26T06:45:00.000Z",
+      "endsAt": "2027-02-26T07:45:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|truong-dai-hoc-nghe-thuat-dai-hoc-hue-10-to-ngoc-van|engaging-with-vietnam-16-phien-toan-the-2|2027-02-26|13:45",
+      "sourceIds": [
+        "c-46-006"
+      ],
+      "officialUrl": "https://engagingwithvietnam.org/ewv-16/",
+      "facts": [
+        {
+          "sourceId": "c-46-006",
+          "claim": "event_identity",
+          "value": "Engaging With Vietnam 16 – Phiên toàn thể 2 · Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân · 2027-02-26 13:45 đến 2027-02-26 14:45 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-006",
+          "claim": "organizer",
+          "value": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Phiên trong chương trình hội nghị. Cần xác nhận điều kiện đăng ký, phòng cụ thể và các thay đổi lịch."
+    },
+    {
+      "candidateId": "c-46-008",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Huế",
+      "title": "Engaging With Vietnam 16 – Ra mắt sách",
+      "category": "education",
+      "organizer": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+      "artistNames": [],
+      "venue": "Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân",
+      "city": "Huế",
+      "country": "VN",
+      "localStartDate": "2027-02-26",
+      "localEndDate": "2027-02-26",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-02-26T07:45:00.000Z",
+      "endsAt": "2027-02-26T08:30:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|truong-dai-hoc-nghe-thuat-dai-hoc-hue-10-to-ngoc-van|engaging-with-vietnam-16-ra-mat-sach|2027-02-26|14:45",
+      "sourceIds": [
+        "c-46-006"
+      ],
+      "officialUrl": "https://engagingwithvietnam.org/ewv-16/",
+      "facts": [
+        {
+          "sourceId": "c-46-006",
+          "claim": "event_identity",
+          "value": "Engaging With Vietnam 16 – Ra mắt sách · Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân · 2027-02-26 14:45 đến 2027-02-26 15:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-006",
+          "claim": "organizer",
+          "value": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Phiên trong chương trình hội nghị. Cần xác nhận điều kiện đăng ký, phòng cụ thể và các thay đổi lịch."
+    },
+    {
+      "candidateId": "c-46-009",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Huế",
+      "title": "Engaging With Vietnam 16 – Phiên toàn thể 3",
+      "category": "education",
+      "organizer": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+      "artistNames": [],
+      "venue": "Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân",
+      "city": "Huế",
+      "country": "VN",
+      "localStartDate": "2027-02-27",
+      "localEndDate": "2027-02-27",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-02-27T07:00:00.000Z",
+      "endsAt": "2027-02-27T08:00:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|truong-dai-hoc-nghe-thuat-dai-hoc-hue-10-to-ngoc-van|engaging-with-vietnam-16-phien-toan-the-3|2027-02-27|14:00",
+      "sourceIds": [
+        "c-46-006"
+      ],
+      "officialUrl": "https://engagingwithvietnam.org/ewv-16/",
+      "facts": [
+        {
+          "sourceId": "c-46-006",
+          "claim": "event_identity",
+          "value": "Engaging With Vietnam 16 – Phiên toàn thể 3 · Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân · 2027-02-27 14:00 đến 2027-02-27 15:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-006",
+          "claim": "organizer",
+          "value": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Phiên trong chương trình hội nghị. Cần xác nhận điều kiện đăng ký, phòng cụ thể và các thay đổi lịch."
+    },
+    {
+      "candidateId": "c-46-010",
+      "provinceCode": "46",
+      "provinceName": "Huế",
+      "locality": "Huế",
+      "title": "Engaging With Vietnam 16 – Ngày kết nối cộng đồng",
+      "category": "education",
+      "organizer": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+      "artistNames": [],
+      "venue": "Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân",
+      "city": "Huế",
+      "country": "VN",
+      "localStartDate": "2027-02-28",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "46|truong-dai-hoc-nghe-thuat-dai-hoc-hue-10-to-ngoc-van|engaging-with-vietnam-16-ngay-ket-noi-cong-dong|2027-02-28|unknown",
+      "sourceIds": [
+        "c-46-006"
+      ],
+      "officialUrl": "https://engagingwithvietnam.org/ewv-16/",
+      "facts": [
+        {
+          "sourceId": "c-46-006",
+          "claim": "event_identity",
+          "value": "Engaging With Vietnam 16 – Ngày kết nối cộng đồng · Trường Đại học Nghệ thuật, Đại học Huế, 10 Tô Ngọc Vân · 2027-02-28 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-46-006",
+          "claim": "organizer",
+          "value": "Engaging With Vietnam và Trường Đại học Nghệ thuật, Đại học Huế",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Phiên trong chương trình hội nghị. Cần xác nhận điều kiện đăng ký, phòng cụ thể và các thay đổi lịch."
+    },
+    {
+      "candidateId": "c-48-001",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Không gian văn hóa quốc tế – Đà Nẵng cùng thế giới đón năm mới",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Phố đi bộ Bạch Đằng",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2026-12-30",
+      "localEndDate": "2027-01-03",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2026-12-30T10:00:00.000Z",
+      "endsAt": "2027-01-03T15:30:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|pho-di-bo-bach-dang|khong-gian-van-hoa-quoc-te-da-nang-cung-the-gioi-don-nam-moi|2026-12-30|17:00",
+      "sourceIds": [
+        "c-48-002"
+      ],
+      "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+      "facts": [
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Không gian văn hóa quốc tế tại phố đi bộ Bạch Đằng từ 30/12/2026 đến 03/01/2027, mỗi ngày 17:00–22:30.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Mở cửa từng ngày từ 17:00 đến 22:30 trong giai đoạn 30/12–03/01.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "READY_REVIEW",
+      "holdReason": null,
+      "notes": "Khung giờ lặp lại mỗi ngày, không mở qua đêm."
+    },
+    {
+      "candidateId": "c-48-002",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Khai mạc Lễ hội Chào năm mới Đà Nẵng 2027",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Sân khấu chính, vòng bán nguyệt phố đi bộ Bạch Đằng",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": "2026-12-31",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2026-12-31T12:00:00.000Z",
+      "endsAt": "2026-12-31T15:00:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|san-khau-chinh-vong-ban-nguyet-pho-di-bo-bach-dang|khai-mac-le-hoi-chao-nam-moi-da-nang-2027|2026-12-31|19:00",
+      "sourceIds": [
+        "c-48-001",
+        "c-48-002"
+      ],
+      "officialUrl": "https://danang.gov.vn/web/dng/-/da-nang-to-chuc-le-hoi-chao-nam-moi-2027",
+      "facts": [
+        {
+          "sourceId": "c-48-001",
+          "claim": "event_identity",
+          "value": "Khai mạc Lễ hội Chào năm mới Đà Nẵng 2027 · Sân khấu chính, vòng bán nguyệt phố đi bộ Bạch Đằng · 2026-12-31 19:00 đến 2026-12-31 22:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Lịch chung có biểu diễn tại Bạch Đằng 19:00–22:00.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "READY_REVIEW",
+      "holdReason": null,
+      "notes": "Cùng khung biểu diễn ngày 31/12, chỉ giữ một suất."
+    },
+    {
+      "candidateId": "c-48-003",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Quảng Phú",
+      "title": "Da Nang Countdown 2027 – Đà Nẵng bứt phá tương lai",
+      "category": "concert",
+      "organizer": "Sở Văn hóa, Thể thao và Du lịch Đà Nẵng",
+      "artistNames": [
+        "Phan Mạnh Quỳnh",
+        "Khánh An",
+        "Jaycee Quỳnh Anh",
+        "Hoàng Long",
+        "Nhật Mai",
+        "DJ Mastee"
+      ],
+      "venue": "Quảng trường biển Tam Thanh",
+      "city": "Quảng Phú",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|quang-truong-bien-tam-thanh|da-nang-countdown-2027-da-nang-but-pha-tuong-lai|2026-12-31|unknown",
+      "sourceIds": [
+        "c-48-010",
+        "c-48-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-48-010",
+          "claim": "event_identity",
+          "value": "Da Nang Countdown 2027 – Đà Nẵng bứt phá tương lai · Quảng trường biển Tam Thanh · 2026-12-31 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Lịch thành phố ghi 22:00.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-010",
+          "claim": "artist_names",
+          "value": "Phan Mạnh Quỳnh, Khánh An, Jaycee Quỳnh Anh, Hoàng Long, Nhật Mai, DJ Mastee",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-010",
+          "claim": "organizer",
+          "value": "Sở Văn hóa, Thể thao và Du lịch Đà Nẵng",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-010",
+          "claim": "event_identity",
+          "value": "Phường Quảng Phú ghi bắt đầu 21:00 ngày 31/12/2026.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu. Mâu thuẫn giờ bắt đầu 21:00 theo phường và 22:00 theo cổng thành phố.",
+      "notes": "Mâu thuẫn giờ bắt đầu 21:00 theo phường và 22:00 theo cổng thành phố."
+    },
+    {
+      "candidateId": "c-48-004",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Đà Nẵng – Chạm thời khắc 00h00",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Phố đi bộ Bạch Đằng",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": "2027-01-01",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2026-12-31T16:00:00.000Z",
+      "endsAt": "2026-12-31T17:15:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|pho-di-bo-bach-dang|da-nang-cham-thoi-khac-00h00|2026-12-31|23:00",
+      "sourceIds": [
+        "c-48-002"
+      ],
+      "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+      "facts": [
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Đà Nẵng – Chạm thời khắc 00h00 · Phố đi bộ Bạch Đằng · 2026-12-31 23:00 đến 2027-01-01 00:15 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "READY_REVIEW",
+      "holdReason": null,
+      "notes": "Chương trình nghệ thuật và đếm ngược riêng sau khai mạc."
+    },
+    {
+      "candidateId": "c-48-005",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Lễ hội Chào năm mới 2027 – Larue",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Mỹ Tâm",
+        "Hà Nhi",
+        "Trịnh Thăng Bình",
+        "Lam Trường",
+        "Chillies"
+      ],
+      "venue": "Công viên Biển Đông",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2026-12-31T12:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|cong-vien-bien-dong|le-hoi-chao-nam-moi-2027-larue|2026-12-31|19:00",
+      "sourceIds": [
+        "c-48-005",
+        "c-48-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-48-005",
+          "claim": "event_identity",
+          "value": "Lễ hội Chào năm mới 2027 – Larue · Công viên Biển Đông · 2026-12-31 19:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Lịch thành phố xác nhận hoạt động và địa điểm.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-002",
+          "claim": "artist_names",
+          "value": "Mỹ Tâm, Hà Nhi, Trịnh Thăng Bình, Lam Trường, Chillies",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giờ theo trang du lịch. Cổng thành phố nêu danh sách nghệ sĩ."
+    },
+    {
+      "candidateId": "c-48-006",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Khởi động giải chạy Thắp sáng Sông Hàn – 5 km",
+      "category": "sports",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Phố đi bộ Bạch Đằng",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2026-12-31T15:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|pho-di-bo-bach-dang|khoi-dong-giai-chay-thap-sang-song-han-5-km|2026-12-31|22:00",
+      "sourceIds": [
+        "c-48-005",
+        "c-48-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-48-005",
+          "claim": "event_identity",
+          "value": "Khởi động giải chạy Thắp sáng Sông Hàn ngày 31/12/2026 lúc 22:00.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Cự ly 5 km, xuất phát từ phố đi bộ Bạch Đằng.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giờ khởi động theo lịch du lịch, chưa xác minh giờ xuất phát chính thức."
+    },
+    {
+      "candidateId": "c-48-007",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Pháo hoa chào năm mới và kỷ niệm 30 năm thành phố trực thuộc Trung ương",
+      "category": "culture",
+      "organizer": "Bộ Chỉ huy Quân sự thành phố Đà Nẵng",
+      "artistNames": [],
+      "venue": "Cầu Nguyễn Văn Trỗi",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2026-12-31T17:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|cau-nguyen-van-troi|phao-hoa-chao-nam-moi-va-ky-niem-30-nam-thanh-pho-truc-thuoc-trung-uong|2027-01-01|00:00",
+      "sourceIds": [
+        "c-48-003"
+      ],
+      "officialUrl": "https://danang.gov.vn/web/dng/van-ban-chi-dao-ho-tro-phap-ly/-/to-chuc-2-diem-ban-phao-hoa-ky-niem-30-nam-ngay-thanh-pho-da-nang-truc-thuoc-trung-uong",
+      "facts": [
+        {
+          "sourceId": "c-48-003",
+          "claim": "event_identity",
+          "value": "Pháo hoa chào năm mới và kỷ niệm 30 năm thành phố trực thuộc Trung ương · Cầu Nguyễn Văn Trỗi · 2027-01-01 00:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-003",
+          "claim": "organizer",
+          "value": "Bộ Chỉ huy Quân sự thành phố Đà Nẵng",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "READY_REVIEW",
+      "holdReason": null,
+      "notes": "Kế hoạch điều chỉnh, thời lượng tối đa 10 phút."
+    },
+    {
+      "candidateId": "c-48-008",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Hội An",
+      "title": "Pháo hoa chào năm mới và kỷ niệm 30 năm thành phố trực thuộc Trung ương",
+      "category": "culture",
+      "organizer": "Bộ Chỉ huy Quân sự thành phố Đà Nẵng",
+      "artistNames": [],
+      "venue": null,
+      "city": "Hội An",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2026-12-31T17:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|hoi-an|phao-hoa-chao-nam-moi-va-ky-niem-30-nam-thanh-pho-truc-thuoc-trung-uong|2027-01-01|00:00",
+      "sourceIds": [
+        "c-48-003"
+      ],
+      "officialUrl": "https://danang.gov.vn/web/dng/van-ban-chi-dao-ho-tro-phap-ly/-/to-chuc-2-diem-ban-phao-hoa-ky-niem-30-nam-ngay-thanh-pho-da-nang-truc-thuoc-trung-uong",
+      "facts": [
+        {
+          "sourceId": "c-48-003",
+          "claim": "event_identity",
+          "value": "Pháo hoa chào năm mới và kỷ niệm 30 năm thành phố trực thuộc Trung ương · Hội An · 2027-01-01 00:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-003",
+          "claim": "organizer",
+          "value": "Bộ Chỉ huy Quân sự thành phố Đà Nẵng",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Thiếu địa điểm cụ thể.",
+      "notes": "Nguồn chỉ nêu phường Hội An, chưa xác định chính xác vị trí."
+    },
+    {
+      "candidateId": "c-48-009",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Biểu diễn ban nhạc và nhóm nhảy – Lễ hội Chào năm mới Đà Nẵng",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Sân khấu chính, phố đi bộ Bạch Đằng",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": "2027-01-01",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-01-01T12:00:00.000Z",
+      "endsAt": "2027-01-01T15:00:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|san-khau-chinh-pho-di-bo-bach-dang|bieu-dien-ban-nhac-va-nhom-nhay-le-hoi-chao-nam-moi-da-nang|2027-01-01|19:00",
+      "sourceIds": [
+        "c-48-002"
+      ],
+      "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+      "facts": [
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Biểu diễn ban nhạc và nhóm nhảy – Lễ hội Chào năm mới Đà Nẵng · Sân khấu chính, phố đi bộ Bạch Đằng · 2027-01-01 19:00 đến 2027-01-01 22:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "READY_REVIEW",
+      "holdReason": null,
+      "notes": "Tên mô tả theo lịch chung. Chưa có danh sách nghệ sĩ riêng cho đêm này."
+    },
+    {
+      "candidateId": "c-48-010",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Biểu diễn ban nhạc và nhóm nhảy – Lễ hội Chào năm mới Đà Nẵng",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Sân khấu chính, phố đi bộ Bạch Đằng",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2027-01-02",
+      "localEndDate": "2027-01-02",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-01-02T12:00:00.000Z",
+      "endsAt": "2027-01-02T15:00:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|san-khau-chinh-pho-di-bo-bach-dang|bieu-dien-ban-nhac-va-nhom-nhay-le-hoi-chao-nam-moi-da-nang|2027-01-02|19:00",
+      "sourceIds": [
+        "c-48-002"
+      ],
+      "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+      "facts": [
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Biểu diễn ban nhạc và nhóm nhảy – Lễ hội Chào năm mới Đà Nẵng · Sân khấu chính, phố đi bộ Bạch Đằng · 2027-01-02 19:00 đến 2027-01-02 22:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "READY_REVIEW",
+      "holdReason": null,
+      "notes": "Tên mô tả theo lịch chung. Chưa có danh sách nghệ sĩ riêng cho đêm này."
+    },
+    {
+      "candidateId": "c-48-011",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Biểu diễn ban nhạc và nhóm nhảy – Lễ hội Chào năm mới Đà Nẵng",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Sân khấu chính, phố đi bộ Bạch Đằng",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2027-01-03",
+      "localEndDate": "2027-01-03",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-01-03T12:00:00.000Z",
+      "endsAt": "2027-01-03T15:00:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|san-khau-chinh-pho-di-bo-bach-dang|bieu-dien-ban-nhac-va-nhom-nhay-le-hoi-chao-nam-moi-da-nang|2027-01-03|19:00",
+      "sourceIds": [
+        "c-48-002"
+      ],
+      "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+      "facts": [
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Biểu diễn ban nhạc và nhóm nhảy – Lễ hội Chào năm mới Đà Nẵng · Sân khấu chính, phố đi bộ Bạch Đằng · 2027-01-03 19:00 đến 2027-01-03 22:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "READY_REVIEW",
+      "holdReason": null,
+      "notes": "Tên mô tả theo lịch chung. Chưa có danh sách nghệ sĩ riêng cho đêm này."
+    },
+    {
+      "candidateId": "c-48-012",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Da Nang Concert #3 – Symphony of Happiness",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Bảo tàng Đà Nẵng, 42 Bạch Đằng",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|bao-tang-da-nang-42-bach-dang|da-nang-concert-3-symphony-of-happiness|2027-01-01|unknown",
+      "sourceIds": [
+        "c-48-002",
+        "c-48-004",
+        "c-48-005"
+      ],
+      "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+      "facts": [
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Da Nang Concert tại Bảo tàng Đà Nẵng, 42 Bạch Đằng ngày 01/01/2027.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-004",
+          "claim": "event_identity",
+          "value": "Tên riêng Symphony of Happiness, giờ 20:00 ngày 01/01/2027.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-005",
+          "claim": "event_identity",
+          "value": "Trang lịch chung ghi 19:30.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-002",
+          "claim": "event_identity",
+          "value": "Thông báo thành phố ghi 19:30 ngày 01/01/2027.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu. Mâu thuẫn 19:30 trong lịch chung và 20:00 trong trang riêng. Không chọn giờ.",
+      "notes": "Mâu thuẫn 19:30 trong lịch chung và 20:00 trong trang riêng. Không chọn giờ."
+    },
+    {
+      "candidateId": "c-48-013",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Marathon Quốc tế Đà Nẵng 2027 – 42,195 km",
+      "category": "sports",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Công viên Biển Đông, đường Võ Nguyên Giáp, An Hải",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2027-03-21",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-03-20T20:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|cong-vien-bien-dong-duong-vo-nguyen-giap-an-hai|marathon-quoc-te-da-nang-2027-42-195-km|2027-03-21|03:00",
+      "sourceIds": [
+        "c-48-007",
+        "c-48-006"
+      ],
+      "officialUrl": "https://rundanang.com/cu-ly-42km/",
+      "facts": [
+        {
+          "sourceId": "c-48-007",
+          "claim": "event_identity",
+          "value": "Marathon Quốc tế Đà Nẵng 2027 – 42,195 km · Công viên Biển Đông, đường Võ Nguyên Giáp, An Hải · 2027-03-21 03:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-006",
+          "claim": "event_identity",
+          "value": "Xuất phát từ Công viên Biển Đông theo lịch ngày 21/03/2027.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giờ xuất phát theo trang cự ly và lịch tiếng Việt ghi rõ năm 2027. Không lấy giờ đóng đường làm giờ về đích."
+    },
+    {
+      "candidateId": "c-48-014",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Marathon Quốc tế Đà Nẵng 2027 – 21 km",
+      "category": "sports",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Công viên Biển Đông, đường Võ Nguyên Giáp, An Hải",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2027-03-21",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-03-20T21:30:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|cong-vien-bien-dong-duong-vo-nguyen-giap-an-hai|marathon-quoc-te-da-nang-2027-21-km|2027-03-21|04:30",
+      "sourceIds": [
+        "c-48-008",
+        "c-48-006"
+      ],
+      "officialUrl": "https://rundanang.com/cu-ly-21km/",
+      "facts": [
+        {
+          "sourceId": "c-48-008",
+          "claim": "event_identity",
+          "value": "Marathon Quốc tế Đà Nẵng 2027 – 21 km · Công viên Biển Đông, đường Võ Nguyên Giáp, An Hải · 2027-03-21 04:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-006",
+          "claim": "event_identity",
+          "value": "Xuất phát từ Công viên Biển Đông theo lịch ngày 21/03/2027.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giờ xuất phát theo trang cự ly và lịch tiếng Việt ghi rõ năm 2027. Không lấy giờ đóng đường làm giờ về đích."
+    },
+    {
+      "candidateId": "c-48-015",
+      "provinceCode": "48",
+      "provinceName": "Đà Nẵng",
+      "locality": "Đà Nẵng",
+      "title": "Marathon Quốc tế Đà Nẵng 2027 – 10 km",
+      "category": "sports",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Công viên Biển Đông, đường Võ Nguyên Giáp, An Hải",
+      "city": "Đà Nẵng",
+      "country": "VN",
+      "localStartDate": "2027-03-21",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-03-20T22:30:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "48|cong-vien-bien-dong-duong-vo-nguyen-giap-an-hai|marathon-quoc-te-da-nang-2027-10-km|2027-03-21|05:30",
+      "sourceIds": [
+        "c-48-009",
+        "c-48-006"
+      ],
+      "officialUrl": "https://rundanang.com/cu-ly-10km/",
+      "facts": [
+        {
+          "sourceId": "c-48-009",
+          "claim": "event_identity",
+          "value": "Marathon Quốc tế Đà Nẵng 2027 – 10 km · Công viên Biển Đông, đường Võ Nguyên Giáp, An Hải · 2027-03-21 05:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-48-006",
+          "claim": "event_identity",
+          "value": "Xuất phát từ Công viên Biển Đông theo lịch ngày 21/03/2027.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giờ xuất phát theo trang cự ly và lịch tiếng Việt ghi rõ năm 2027. Không lấy giờ đóng đường làm giờ về đích."
+    },
+    {
+      "candidateId": "c-51-001",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "An Phú",
+      "title": "Chào Xuân An Phú 2027 – Khai mạc và trao giải",
+      "category": "community",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Phía nam cầu Cổ Lũy, thôn Phú Thọ",
+      "city": "An Phú",
+      "country": "VN",
+      "localStartDate": "2026-12-30",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|phia-nam-cau-co-luy-thon-phu-tho|chao-xuan-an-phu-2027-khai-mac-va-trao-giai|2026-12-30|unknown",
+      "sourceIds": [
+        "c-51-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-51-001",
+          "claim": "event_identity",
+          "value": "Chào Xuân An Phú 2027 – Khai mạc và trao giải · Phía nam cầu Cổ Lũy, thôn Phú Thọ · 2026-12-30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Chưa rõ giờ khai mạc."
+    },
+    {
+      "candidateId": "c-51-002",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "An Phú",
+      "title": "Chào Xuân An Phú 2027 – Đêm văn nghệ",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Phía nam cầu Cổ Lũy, thôn Phú Thọ",
+      "city": "An Phú",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|phia-nam-cau-co-luy-thon-phu-tho|chao-xuan-an-phu-2027-dem-van-nghe|2026-12-31|unknown",
+      "sourceIds": [
+        "c-51-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-51-001",
+          "claim": "event_identity",
+          "value": "Chào Xuân An Phú 2027 – Đêm văn nghệ · Phía nam cầu Cổ Lũy, thôn Phú Thọ · 2026-12-31 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Chương trình văn nghệ địa phương."
+    },
+    {
+      "candidateId": "c-51-003",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "Măng Đen",
+      "title": "Khai mạc Tuần Văn hóa – Du lịch Măng Đen và Lễ hội hoa anh đào",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Khu vực hồ Đăk Ke",
+      "city": "Măng Đen",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-01-01T12:30:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|khu-vuc-ho-dak-ke|khai-mac-tuan-van-hoa-du-lich-mang-den-va-le-hoi-hoa-anh-dao|2027-01-01|19:30",
+      "sourceIds": [
+        "c-51-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-51-002",
+          "claim": "event_identity",
+          "value": "Khai mạc Tuần Văn hóa – Du lịch Măng Đen và Lễ hội hoa anh đào · Khu vực hồ Đăk Ke · 2027-01-01 19:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Kế hoạch của xã, có biểu diễn nghệ thuật."
+    },
+    {
+      "candidateId": "c-51-004",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "Măng Đen",
+      "title": "Phiên chợ Nông sản – Dược liệu – OCOP Măng Đen",
+      "category": "exhibition",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Chợ phiên Măng Đen",
+      "city": "Măng Đen",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": "2027-01-03",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|cho-phien-mang-den|phien-cho-nong-san-duoc-lieu-ocop-mang-den|2027-01-01|unknown",
+      "sourceIds": [
+        "c-51-003",
+        "c-51-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-51-003",
+          "claim": "event_identity",
+          "value": "Phiên chợ Nông sản – Dược liệu – OCOP Măng Đen · Chợ phiên Măng Đen · 2027-01-01 đến 2027-01-03 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-51-002",
+          "claim": "event_identity",
+          "value": "Phiên chợ từ ngày 01 tới 03/01.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Chưa có giờ mở theo ngày."
+    },
+    {
+      "candidateId": "c-51-005",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "Măng Đen",
+      "title": "Không gian Cà phê đặc sản Măng Đen",
+      "category": "exhibition",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Vườn nghệ thuật Măng Đen",
+      "city": "Măng Đen",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": "2027-01-09",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|vuon-nghe-thuat-mang-den|khong-gian-ca-phe-dac-san-mang-den|2027-01-01|unknown",
+      "sourceIds": [
+        "c-51-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-51-002",
+          "claim": "event_identity",
+          "value": "Không gian Cà phê đặc sản Măng Đen · Vườn nghệ thuật Măng Đen · 2027-01-01 đến 2027-01-09 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Chưa có giờ mở theo ngày."
+    },
+    {
+      "candidateId": "c-51-006",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "Măng Đen",
+      "title": "Về miền di sản – Lễ hội đường phố và giao lưu cồng chiêng",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Các đường Phạm Văn Đồng, Võ Nguyên Giáp và Trần Phú",
+      "city": "Măng Đen",
+      "country": "VN",
+      "localStartDate": "2027-01-02",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-01-02T01:30:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|cac-duong-pham-van-dong-vo-nguyen-giap-va-tran-phu|ve-mien-di-san-le-hoi-duong-pho-va-giao-luu-cong-chieng|2027-01-02|08:30",
+      "sourceIds": [
+        "c-51-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-51-002",
+          "claim": "event_identity",
+          "value": "Về miền di sản – Lễ hội đường phố và giao lưu cồng chiêng · Các đường Phạm Văn Đồng, Võ Nguyên Giáp và Trần Phú · 2027-01-02 08:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Chưa rõ điểm tập trung."
+    },
+    {
+      "candidateId": "c-51-007",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "Măng Đen",
+      "title": "Khai mạc Ngày hội Ẩm thực Hương vị Măng Đen",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Khu Kinh tế đêm Măng Đen",
+      "city": "Măng Đen",
+      "country": "VN",
+      "localStartDate": "2027-01-02",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-01-02T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|khu-kinh-te-dem-mang-den|khai-mac-ngay-hoi-am-thuc-huong-vi-mang-den|2027-01-02|17:00",
+      "sourceIds": [
+        "c-51-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-51-002",
+          "claim": "event_identity",
+          "value": "Khai mạc Ngày hội Ẩm thực Hương vị Măng Đen · Khu Kinh tế đêm Măng Đen · 2027-01-02 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giờ khai mạc."
+    },
+    {
+      "candidateId": "c-51-008",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "Măng Đen",
+      "title": "Liên hoan Cồng chiêng – Xoang lần II",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Chợ phiên Măng Đen",
+      "city": "Măng Đen",
+      "country": "VN",
+      "localStartDate": "2027-01-09",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-01-09T11:30:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|cho-phien-mang-den|lien-hoan-cong-chieng-xoang-lan-ii|2027-01-09|18:30",
+      "sourceIds": [
+        "c-51-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-51-002",
+          "claim": "event_identity",
+          "value": "Liên hoan Cồng chiêng – Xoang lần II · Chợ phiên Măng Đen · 2027-01-09 18:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Suất tại chợ phiên."
+    },
+    {
+      "candidateId": "c-51-009",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "Măng Đen",
+      "title": "Bế mạc Tuần Văn hóa – Du lịch Măng Đen và Lễ hội hoa anh đào",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Khu Kinh tế đêm Măng Đen",
+      "city": "Măng Đen",
+      "country": "VN",
+      "localStartDate": "2027-01-09",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-01-09T13:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|khu-kinh-te-dem-mang-den|be-mac-tuan-van-hoa-du-lich-mang-den-va-le-hoi-hoa-anh-dao|2027-01-09|20:00",
+      "sourceIds": [
+        "c-51-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-51-002",
+          "claim": "event_identity",
+          "value": "Bế mạc Tuần Văn hóa – Du lịch Măng Đen và Lễ hội hoa anh đào · Khu Kinh tế đêm Măng Đen · 2027-01-09 20:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Khác địa điểm liên hoan cồng chiêng."
+    },
+    {
+      "candidateId": "c-51-010",
+      "provinceCode": "51",
+      "provinceName": "Quảng Ngãi",
+      "locality": "Măng Đen",
+      "title": "Măng Đen Ultra Trail 2027",
+      "category": "sports",
+      "organizer": "Hội Du lịch Măng Đen, vận hành bởi PR Events",
+      "artistNames": [],
+      "venue": "Chợ đêm Măng Đen",
+      "city": "Măng Đen",
+      "country": "VN",
+      "localStartDate": null,
+      "localEndDate": null,
+      "startPrecision": "unknown",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "51|cho-dem-mang-den|mang-den-ultra-trail-2027|unknown|unknown",
+      "sourceIds": [
+        "c-51-004",
+        "c-51-005",
+        "c-51-006"
+      ],
+      "officialUrl": "https://prevents.vn/giai-dau/mang-den-ultra-trail",
+      "facts": [
+        {
+          "sourceId": "c-51-004",
+          "claim": "event_identity",
+          "value": "Măng Đen Ultra Trail 2027 tại xã Măng Đen, Quảng Ngãi.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-51-005",
+          "claim": "event_identity",
+          "value": "Hội Du lịch Măng Đen tổ chức, PR Events vận hành. Khoảng 15–17/01/2027.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-51-006",
+          "claim": "event_identity",
+          "value": "Địa điểm được nêu là Chợ đêm Măng Đen.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-51-005",
+          "claim": "organizer",
+          "value": "Hội Du lịch Măng Đen, vận hành bởi PR Events",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-51-004",
+          "claim": "event_identity",
+          "value": "Trang giải công bố ngày thi 17/01/2027, phần thể lệ còn dùng năm 2026.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu. Tin nêu 15–17/01/2027, trang vận hành ghi ngày thi 17/01/2027 nhưng thể lệ còn ghi 2026. Chưa xác định ngày theo cự ly.",
+      "notes": "Tin nêu 15–17/01/2027, trang vận hành ghi ngày thi 17/01/2027 nhưng thể lệ còn ghi 2026. Chưa xác định ngày theo cự ly."
+    },
+    {
+      "candidateId": "c-52-001",
+      "provinceCode": "52",
+      "provinceName": "Gia Lai",
+      "locality": "Pleiku",
+      "title": "Festival Sinh vật cảnh Pleiku lần I",
+      "category": "exhibition",
+      "organizer": "UBND phường Pleiku cùng Hội Sinh vật cảnh tỉnh và các đơn vị phối hợp",
+      "artistNames": [],
+      "venue": "Bảo tàng Pleiku và đường Anh Hùng Núp",
+      "city": "Pleiku",
+      "country": "VN",
+      "localStartDate": "2026-12-22",
+      "localEndDate": "2027-01-03",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "52|bao-tang-pleiku-va-duong-anh-hung-nup|festival-sinh-vat-canh-pleiku-lan-i|2026-12-22|unknown",
+      "sourceIds": [
+        "c-52-002"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-52-002",
+          "claim": "event_identity",
+          "value": "Festival Sinh vật cảnh Pleiku lần I · Bảo tàng Pleiku và đường Anh Hùng Núp · 2026-12-22 đến 2027-01-03 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-52-002",
+          "claim": "organizer",
+          "value": "UBND phường Pleiku cùng Hội Sinh vật cảnh tỉnh và các đơn vị phối hợp",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Đang diễn ra, theo báo ngày 29/12/2026."
+    },
+    {
+      "candidateId": "c-52-002",
+      "provinceCode": "52",
+      "provinceName": "Gia Lai",
+      "locality": "Quy Nhơn",
+      "title": "Gia Lai Countdown 2027 – Chung một nhịp đập",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Quảng trường Nguyễn Tất Thành",
+      "city": "Quy Nhơn",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": "2027-01-01",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2026-12-31T13:30:00.000Z",
+      "endsAt": "2026-12-31T17:10:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "52|quang-truong-nguyen-tat-thanh|gia-lai-countdown-2027-chung-mot-nhip-dap|2026-12-31|20:30",
+      "sourceIds": [
+        "c-52-001",
+        "c-52-003"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-52-001",
+          "claim": "event_identity",
+          "value": "Gia Lai Countdown 2027 – Chung một nhịp đập · Quảng trường Nguyễn Tất Thành · 2026-12-31 20:30 đến 2027-01-01 00:10 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-52-003",
+          "claim": "event_identity",
+          "value": "Hai điểm cầu cùng khung 20:30 ngày 31/12 tới 00:10 ngày 01/01.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Lịch dự kiến tại hai điểm cầu."
+    },
+    {
+      "candidateId": "c-52-003",
+      "provinceCode": "52",
+      "provinceName": "Gia Lai",
+      "locality": "Quy Nhơn",
+      "title": "Chương trình nghệ thuật mừng Đảng, mừng Xuân Đinh Mùi 2027",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": null,
+      "city": "Quy Nhơn",
+      "country": "VN",
+      "localStartDate": "2027-02-05",
+      "localEndDate": "2027-02-06",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-02-05T14:30:00.000Z",
+      "endsAt": "2027-02-05T17:00:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "52|quy-nhon|chuong-trinh-nghe-thuat-mung-dang-mung-xuan-dinh-mui-2027|2027-02-05|21:30",
+      "sourceIds": [
+        "c-52-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-52-001",
+          "claim": "event_identity",
+          "value": "Chương trình nghệ thuật mừng Đảng, mừng Xuân Đinh Mùi 2027 · Quy Nhơn · 2027-02-05 21:30 đến 2027-02-06 00:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Thiếu địa điểm cụ thể.",
+      "notes": "Chỉ xác nhận điểm cầu tại địa phương, cần xác nhận quảng trường."
+    },
+    {
+      "candidateId": "c-52-004",
+      "provinceCode": "52",
+      "provinceName": "Gia Lai",
+      "locality": "Pleiku",
+      "title": "Gia Lai Countdown 2027 – Chung một nhịp đập",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Quảng trường Đại Đoàn Kết",
+      "city": "Pleiku",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": "2027-01-01",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2026-12-31T13:30:00.000Z",
+      "endsAt": "2026-12-31T17:10:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "52|quang-truong-dai-doan-ket|gia-lai-countdown-2027-chung-mot-nhip-dap|2026-12-31|20:30",
+      "sourceIds": [
+        "c-52-001",
+        "c-52-003"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-52-001",
+          "claim": "event_identity",
+          "value": "Gia Lai Countdown 2027 – Chung một nhịp đập · Quảng trường Đại Đoàn Kết · 2026-12-31 20:30 đến 2027-01-01 00:10 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-52-003",
+          "claim": "event_identity",
+          "value": "Hai điểm cầu cùng khung 20:30 ngày 31/12 tới 00:10 ngày 01/01.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Lịch dự kiến tại hai điểm cầu."
+    },
+    {
+      "candidateId": "c-52-005",
+      "provinceCode": "52",
+      "provinceName": "Gia Lai",
+      "locality": "Pleiku",
+      "title": "Chương trình nghệ thuật mừng Đảng, mừng Xuân Đinh Mùi 2027",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": null,
+      "city": "Pleiku",
+      "country": "VN",
+      "localStartDate": "2027-02-05",
+      "localEndDate": "2027-02-06",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2027-02-05T14:30:00.000Z",
+      "endsAt": "2027-02-05T17:00:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "52|pleiku|chuong-trinh-nghe-thuat-mung-dang-mung-xuan-dinh-mui-2027|2027-02-05|21:30",
+      "sourceIds": [
+        "c-52-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-52-001",
+          "claim": "event_identity",
+          "value": "Chương trình nghệ thuật mừng Đảng, mừng Xuân Đinh Mùi 2027 · Pleiku · 2027-02-05 21:30 đến 2027-02-06 00:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Thiếu địa điểm cụ thể.",
+      "notes": "Chỉ xác nhận điểm cầu tại địa phương, cần xác nhận quảng trường."
+    },
+    {
+      "candidateId": "c-66-001",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Buôn Ma Thuột",
+      "title": "Chương trình nghệ thuật chào năm mới 2027 – Đắk Lắk",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "ERIK",
+        "RHYDER",
+        "Phạm Anh Khoa",
+        "Lê Hồng Phi",
+        "Duyên Quỳnh",
+        "Diệu Thiện",
+        "DJ GAZTIK"
+      ],
+      "venue": "Quảng trường 10-3",
+      "city": "Buôn Ma Thuột",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": "2027-01-01",
+      "startPrecision": "date_only",
+      "endPrecision": "exact_time",
+      "startsAt": null,
+      "endsAt": "2026-12-31T17:00:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|quang-truong-10-3|chuong-trinh-nghe-thuat-chao-nam-moi-2027-dak-lak|2026-12-31|unknown",
+      "sourceIds": [
+        "c-66-002",
+        "c-66-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-002",
+          "claim": "event_identity",
+          "value": "Chương trình nghệ thuật chào năm mới 2027 – Đắk Lắk · Quảng trường 10-3 · 2026-12-31 đến 2027-01-01 00:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-66-001",
+          "claim": "event_identity",
+          "value": "Thông cáo ghi 20:00 ngày 31/12, kết thúc lúc 00:00.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-66-002",
+          "claim": "artist_names",
+          "value": "ERIK, RHYDER, Phạm Anh Khoa, Lê Hồng Phi, Duyên Quỳnh, Diệu Thiện, DJ GAZTIK",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-66-002",
+          "claim": "event_identity",
+          "value": "Trang tỉnh ghi bắt đầu 20:30 ngày 31/12/2026.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu. Mâu thuẫn giờ mở màn 20:30 và 20:00. Hai tiêu đề khác nhau cho cùng một sân khấu và đêm diễn.",
+      "notes": "Mâu thuẫn giờ mở màn 20:30 và 20:00. Hai tiêu đề khác nhau cho cùng một sân khấu và đêm diễn."
+    },
+    {
+      "candidateId": "c-66-002",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Tuy Hòa",
+      "title": "Phú Yên New Year Run 2027",
+      "category": "sports",
+      "organizer": null,
+      "artistNames": [],
+      "venue": null,
+      "city": "Tuy Hòa",
+      "country": "VN",
+      "localStartDate": "2027-01-01",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|tuy-hoa|phu-yen-new-year-run-2027|2027-01-01|unknown",
+      "sourceIds": [
+        "c-66-003"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-003",
+          "claim": "event_identity",
+          "value": "Phú Yên New Year Run 2027 · Tuy Hòa · 2027-01-01 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu. Thiếu địa điểm cụ thể.",
+      "notes": "Chưa xác nhận điểm xuất phát và giờ từng cự ly."
+    },
+    {
+      "candidateId": "c-66-003",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Buôn Ma Thuột",
+      "title": "Khai mạc Lễ hội Cà phê Buôn Ma Thuột lần thứ 10",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Quảng trường 10-3",
+      "city": "Buôn Ma Thuột",
+      "country": "VN",
+      "localStartDate": "2027-03-07",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-03-07T13:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|quang-truong-10-3|khai-mac-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10|2027-03-07|20:00",
+      "sourceIds": [
+        "c-66-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-001",
+          "claim": "event_identity",
+          "value": "Khai mạc Lễ hội Cà phê Buôn Ma Thuột lần thứ 10 · Quảng trường 10-3 · 2027-03-07 20:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Lịch theo thông cáo."
+    },
+    {
+      "candidateId": "c-66-004",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Buôn Ma Thuột",
+      "title": "Hội chợ triển lãm chuyên ngành cà phê",
+      "category": "exhibition",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Trung tâm Văn hóa nghệ thuật Đắk Lắk và Nhà Văn hóa Thanh thiếu nhi",
+      "city": "Buôn Ma Thuột",
+      "country": "VN",
+      "localStartDate": "2027-03-07",
+      "localEndDate": "2027-03-13",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|trung-tam-van-hoa-nghe-thuat-dak-lak-va-nha-van-hoa-thanh-thieu-nhi|hoi-cho-trien-lam-chuyen-nganh-ca-phe|2027-03-07|unknown",
+      "sourceIds": [
+        "c-66-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-001",
+          "claim": "event_identity",
+          "value": "Hội chợ triển lãm chuyên ngành cà phê · Trung tâm Văn hóa nghệ thuật Đắk Lắk và Nhà Văn hóa Thanh thiếu nhi · 2027-03-07 đến 2027-03-13 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Một hội chợ tại hai cơ sở, chưa công bố từng phiên."
+    },
+    {
+      "candidateId": "c-66-005",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Buôn Ma Thuột",
+      "title": "Hội nghị quốc tế về Robusta và xúc tiến đầu tư chế biến sâu cà phê",
+      "category": "education",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Khách sạn Mường Thanh Luxury Buôn Ma Thuột",
+      "city": "Buôn Ma Thuột",
+      "country": "VN",
+      "localStartDate": "2027-03-08",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-03-08T01:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|khach-san-muong-thanh-luxury-buon-ma-thuot|hoi-nghi-quoc-te-ve-robusta-va-xuc-tien-dau-tu-che-bien-sau-ca-phe|2027-03-08|08:00",
+      "sourceIds": [
+        "c-66-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-001",
+          "claim": "event_identity",
+          "value": "Hội nghị quốc tế về Robusta và xúc tiến đầu tư chế biến sâu cà phê · Khách sạn Mường Thanh Luxury Buôn Ma Thuột · 2027-03-08 08:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Hội nghị đại biểu, chưa rõ điều kiện tham dự."
+    },
+    {
+      "candidateId": "c-66-006",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Buôn Ma Thuột",
+      "title": "Robusta Rockfest 2027",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Quảng trường 10-3",
+      "city": "Buôn Ma Thuột",
+      "country": "VN",
+      "localStartDate": "2027-03-08",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-03-08T13:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|quang-truong-10-3|robusta-rockfest-2027|2027-03-08|20:00",
+      "sourceIds": [
+        "c-66-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-001",
+          "claim": "event_identity",
+          "value": "Robusta Rockfest 2027 · Quảng trường 10-3 · 2027-03-08 20:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Chưa xác định danh sách biểu diễn."
+    },
+    {
+      "candidateId": "c-66-007",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Buôn Ma Thuột",
+      "title": "Tuần lễ Ẩm thực Tây Nguyên",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Buôn Ako Dhông",
+      "city": "Buôn Ma Thuột",
+      "country": "VN",
+      "localStartDate": "2027-03-08",
+      "localEndDate": "2027-03-15",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|buon-ako-dhong|tuan-le-am-thuc-tay-nguyen|2027-03-08|unknown",
+      "sourceIds": [
+        "c-66-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-001",
+          "claim": "event_identity",
+          "value": "Tuần lễ Ẩm thực Tây Nguyên · Buôn Ako Dhông · 2027-03-08 đến 2027-03-15 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Chưa công bố giờ theo ngày."
+    },
+    {
+      "candidateId": "c-66-008",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Buôn Ma Thuột",
+      "title": "Cuộc thi rang cà phê đặc sản Việt Nam",
+      "category": "community",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Khu du lịch sinh thái cộng đồng KoTam",
+      "city": "Buôn Ma Thuột",
+      "country": "VN",
+      "localStartDate": "2027-03-09",
+      "localEndDate": "2027-03-13",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|khu-du-lich-sinh-thai-cong-dong-kotam|cuoc-thi-rang-ca-phe-dac-san-viet-nam|2027-03-09|unknown",
+      "sourceIds": [
+        "c-66-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-001",
+          "claim": "event_identity",
+          "value": "Cuộc thi rang cà phê đặc sản Việt Nam · Khu du lịch sinh thái cộng đồng KoTam · 2027-03-09 đến 2027-03-13 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Chưa có giờ từng vòng."
+    },
+    {
+      "candidateId": "c-66-009",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Buôn Ma Thuột",
+      "title": "Cuộc thi pha chế Buôn Ma Thuột Barista Robusta",
+      "category": "community",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Bảo tàng Thế giới Cà phê",
+      "city": "Buôn Ma Thuột",
+      "country": "VN",
+      "localStartDate": "2027-03-12",
+      "localEndDate": "2027-03-14",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|bao-tang-the-gioi-ca-phe|cuoc-thi-pha-che-buon-ma-thuot-barista-robusta|2027-03-12|unknown",
+      "sourceIds": [
+        "c-66-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-001",
+          "claim": "event_identity",
+          "value": "Cuộc thi pha chế Buôn Ma Thuột Barista Robusta · Bảo tàng Thế giới Cà phê · 2027-03-12 đến 2027-03-14 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Chưa có giờ từng vòng."
+    },
+    {
+      "candidateId": "c-66-010",
+      "provinceCode": "66",
+      "provinceName": "Đắk Lắk",
+      "locality": "Buôn Ma Thuột",
+      "title": "Buôn Ma Thuột Light Fest",
+      "category": "culture",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Quảng trường 10-3",
+      "city": "Buôn Ma Thuột",
+      "country": "VN",
+      "localStartDate": "2027-03-27",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-03-27T13:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "66|quang-truong-10-3|buon-ma-thuot-light-fest|2027-03-27|20:00",
+      "sourceIds": [
+        "c-66-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-66-001",
+          "claim": "event_identity",
+          "value": "Buôn Ma Thuột Light Fest · Quảng trường 10-3 · 2027-03-27 20:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Theo thông cáo lễ hội."
+    },
+    {
+      "candidateId": "c-56-001",
+      "provinceCode": "56",
+      "provinceName": "Khánh Hòa",
+      "locality": "Nha Trang",
+      "title": "Khánh Hòa chào năm mới 2027 – Triển lãm mỹ thuật, nhiếp ảnh",
+      "category": "exhibition",
+      "organizer": "Hội Văn học Nghệ thuật tỉnh và Sở VHTTDL Khánh Hòa",
+      "artistNames": [],
+      "venue": "Bảo tàng tỉnh, cơ sở 1, 16 Trần Phú",
+      "city": "Nha Trang",
+      "country": "VN",
+      "localStartDate": "2026-12-19",
+      "localEndDate": "2027-01-20",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "56|bao-tang-tinh-co-so-1-16-tran-phu|khanh-hoa-chao-nam-moi-2027-trien-lam-my-thuat-nhiep-anh|2026-12-19|unknown",
+      "sourceIds": [
+        "c-56-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-56-001",
+          "claim": "event_identity",
+          "value": "Khánh Hòa chào năm mới 2027 – Triển lãm mỹ thuật, nhiếp ảnh · Bảo tàng tỉnh, cơ sở 1, 16 Trần Phú · 2026-12-19 đến 2027-01-20 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-001",
+          "claim": "organizer",
+          "value": "Hội Văn học Nghệ thuật tỉnh và Sở VHTTDL Khánh Hòa",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Theo kế hoạch trang 11, cần kiểm tra giờ mở và tình trạng thực tế."
+    },
+    {
+      "candidateId": "c-56-002",
+      "provinceCode": "56",
+      "provinceName": "Khánh Hòa",
+      "locality": "Nha Trang",
+      "title": "Winterfest – Gastro Beach",
+      "category": "culture",
+      "organizer": "Công ty TNHH Enter CEC và UBND phường Nha Trang",
+      "artistNames": [],
+      "venue": "Công viên Tuệ Tĩnh, đường Trần Phú",
+      "city": "Nha Trang",
+      "country": "VN",
+      "localStartDate": "2026-12-24",
+      "localEndDate": "2027-01-01",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "56|cong-vien-tue-tinh-duong-tran-phu|winterfest-gastro-beach|2026-12-24|unknown",
+      "sourceIds": [
+        "c-56-001"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-56-001",
+          "claim": "event_identity",
+          "value": "Winterfest – Gastro Beach · Công viên Tuệ Tĩnh, đường Trần Phú · 2026-12-24 đến 2027-01-01 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-001",
+          "claim": "organizer",
+          "value": "Công ty TNHH Enter CEC và UBND phường Nha Trang",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Đang trong khoảng tổ chức theo lịch."
+    },
+    {
+      "candidateId": "c-56-003",
+      "provinceCode": "56",
+      "provinceName": "Khánh Hòa",
+      "locality": "Nha Trang",
+      "title": "Heineken Countdown 2027 – Nha Trang",
+      "category": "concert",
+      "organizer": "Công ty TNHH Thương mại Dịch vụ Sản xuất Vũ Gia Khang",
+      "artistNames": [
+        "HIEUTHUHAI",
+        "tlinh",
+        "Hoàng Dũng",
+        "MIN",
+        "KSHMR"
+      ],
+      "venue": "Quảng trường 2 tháng 4",
+      "city": "Nha Trang",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": "2027-01-01",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "56|quang-truong-2-thang-4|heineken-countdown-2027-nha-trang|2026-12-31|unknown",
+      "sourceIds": [
+        "c-56-001",
+        "c-56-002",
+        "c-56-003",
+        "c-56-007"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-56-001",
+          "claim": "event_identity",
+          "value": "Lễ hội chào năm mới ở Quảng trường 2/4, Nha Trang đêm 31/12/2026, nhãn hàng Heineken tài trợ.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-002",
+          "claim": "event_identity",
+          "value": "Đơn vị vận hành dự kiến 16:00–00:30.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-003",
+          "claim": "event_identity",
+          "value": "Bản tin chung cho hai quảng trường ghi kết thúc 00:15.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-007",
+          "claim": "event_identity",
+          "value": "Danh sách nghệ sĩ tại Nha Trang.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-007",
+          "claim": "artist_names",
+          "value": "HIEUTHUHAI, tlinh, Hoàng Dũng, MIN, KSHMR",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-001",
+          "claim": "organizer",
+          "value": "Công ty TNHH Thương mại Dịch vụ Sản xuất Vũ Gia Khang",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-001",
+          "claim": "event_identity",
+          "value": "Phụ lục trang 11 ghi dự kiến 15:30 ngày 31/12 đến 00:30 ngày 01/01.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu. Mâu thuẫn 15:30 và 16:00, kết thúc 00:15 hoặc 00:30. Chưa xác nhận điều kiện vé với đơn vị tổ chức.",
+      "notes": "Mâu thuẫn 15:30 và 16:00, kết thúc 00:15 hoặc 00:30. Chưa xác nhận điều kiện vé với đơn vị tổ chức."
+    },
+    {
+      "candidateId": "c-56-004",
+      "provinceCode": "56",
+      "provinceName": "Khánh Hòa",
+      "locality": "Đông Hải",
+      "title": "Khánh Hòa – Chào năm mới 2027",
+      "category": "culture",
+      "organizer": "Sở Văn hóa, Thể thao và Du lịch Khánh Hòa – Nhà hát Nghệ thuật Truyền thống",
+      "artistNames": [],
+      "venue": "Quảng trường 16 tháng 4",
+      "city": "Đông Hải",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": "2027-01-01",
+      "startPrecision": "exact_time",
+      "endPrecision": "exact_time",
+      "startsAt": "2026-12-31T13:00:00.000Z",
+      "endsAt": "2026-12-31T17:15:00.000Z",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "56|quang-truong-16-thang-4|khanh-hoa-chao-nam-moi-2027|2026-12-31|20:00",
+      "sourceIds": [
+        "c-56-001",
+        "c-56-003"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-56-001",
+          "claim": "event_identity",
+          "value": "Khánh Hòa – Chào năm mới 2027 · Quảng trường 16 tháng 4 · 2026-12-31 20:00 đến 2027-01-01 00:15 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-003",
+          "claim": "event_identity",
+          "value": "Bản tin chung cho hai quảng trường ghi kết thúc 00:15.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-001",
+          "claim": "organizer",
+          "value": "Sở Văn hóa, Thể thao và Du lịch Khánh Hòa – Nhà hát Nghệ thuật Truyền thống",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Điểm cầu khu vực Phan Rang, tách khỏi Nha Trang."
+    },
+    {
+      "candidateId": "c-56-005",
+      "provinceCode": "56",
+      "provinceName": "Khánh Hòa",
+      "locality": "Nha Trang",
+      "title": "Miss Cosmo 2026 – Jury Session",
+      "category": "culture",
+      "organizer": "Miss Cosmo",
+      "artistNames": [],
+      "venue": "World Tea Resort Nha Trang, đảo Trí Nguyên",
+      "city": "Nha Trang",
+      "country": "VN",
+      "localStartDate": "2027-01-13",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "56|world-tea-resort-nha-trang-dao-tri-nguyen|miss-cosmo-2026-jury-session|2027-01-13|unknown",
+      "sourceIds": [
+        "c-56-004"
+      ],
+      "officialUrl": "https://misscosmo.com/vi/harnaaz-sandhu-tro-lai-ghe-nong-miss-cosmo-2026-sau-hai-mua-lien-tiep/",
+      "facts": [
+        {
+          "sourceId": "c-56-004",
+          "claim": "event_identity",
+          "value": "Miss Cosmo 2026 – Jury Session · World Tea Resort Nha Trang, đảo Trí Nguyên · 2027-01-13 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-004",
+          "claim": "organizer",
+          "value": "Miss Cosmo",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Tên mùa thi 2026, ngày thi thuộc tháng 1/2027."
+    },
+    {
+      "candidateId": "c-56-006",
+      "provinceCode": "56",
+      "provinceName": "Khánh Hòa",
+      "locality": "Nha Trang",
+      "title": "Miss Cosmo 2026 – Grand Finale",
+      "category": "culture",
+      "organizer": "Miss Cosmo",
+      "artistNames": [],
+      "venue": "World Tea Resort Nha Trang, đảo Trí Nguyên",
+      "city": "Nha Trang",
+      "country": "VN",
+      "localStartDate": "2027-01-16",
+      "localEndDate": null,
+      "startPrecision": "date_only",
+      "endPrecision": "unknown",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "56|world-tea-resort-nha-trang-dao-tri-nguyen|miss-cosmo-2026-grand-finale|2027-01-16|unknown",
+      "sourceIds": [
+        "c-56-004",
+        "c-56-005"
+      ],
+      "officialUrl": "https://misscosmo.com/vi/harnaaz-sandhu-tro-lai-ghe-nong-miss-cosmo-2026-sau-hai-mua-lien-tiep/",
+      "facts": [
+        {
+          "sourceId": "c-56-004",
+          "claim": "event_identity",
+          "value": "Miss Cosmo 2026 – Grand Finale · World Tea Resort Nha Trang, đảo Trí Nguyên · 2027-01-16 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-005",
+          "claim": "event_identity",
+          "value": "Đêm chung kết 16/01 tại đảo Trí Nguyên.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-56-004",
+          "claim": "organizer",
+          "value": "Miss Cosmo",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Tên mùa thi 2026, ngày thi thuộc tháng 1/2027."
+    },
+    {
+      "candidateId": "c-56-007",
+      "provinceCode": "56",
+      "provinceName": "Khánh Hòa",
+      "locality": "Nha Trang",
+      "title": "Hội Hoa Xuân Nha Trang – Khánh Hòa 2027",
+      "category": "exhibition",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Công viên Yến Phi, Công viên Thiếu nhi và các tuyến đường lân cận",
+      "city": "Nha Trang",
+      "country": "VN",
+      "localStartDate": "2027-01-30",
+      "localEndDate": "2027-02-10",
+      "startPrecision": "date_only",
+      "endPrecision": "date_only",
+      "startsAt": null,
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "56|cong-vien-yen-phi-cong-vien-thieu-nhi-va-cac-tuyen-duong-lan-can|hoi-hoa-xuan-nha-trang-khanh-hoa-2027|2027-01-30|unknown",
+      "sourceIds": [
+        "c-56-006"
+      ],
+      "officialUrl": null,
+      "facts": [
+        {
+          "sourceId": "c-56-006",
+          "claim": "event_identity",
+          "value": "Hội Hoa Xuân Nha Trang – Khánh Hòa 2027 · Công viên Yến Phi, Công viên Thiếu nhi và các tuyến đường lân cận · 2027-01-30 đến 2027-02-10 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": null,
+      "priceMax": null,
+      "currency": null,
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị. Chưa chốt giờ bắt đầu.",
+      "notes": "Dự thảo, chờ thông báo cuối cùng."
+    },
+    {
+      "candidateId": "c-68-001",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Acoustic Live Band",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2026-12-30",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2026-12-30T12:30:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|acoustic-live-band|2026-12-30|19:30",
+      "sourceIds": [
+        "c-68-002",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2026-12-30-9ad4",
+      "facts": [
+        {
+          "sourceId": "c-68-002",
+          "claim": "event_identity",
+          "value": "Acoustic Live Band · Lululola Show · 2026-12-30 19:30 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-002",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 150000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 150000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ cho người lớn theo trang từng suất."
+    },
+    {
+      "candidateId": "c-68-002",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "New Year Countdown Party",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2026-12-31",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2026-12-31T14:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|new-year-countdown-party|2026-12-31|21:00",
+      "sourceIds": [
+        "c-68-003",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2026-12-31-ff1c",
+      "facts": [
+        {
+          "sourceId": "c-68-003",
+          "claim": "event_identity",
+          "value": "New Year Countdown Party · Lululola Show · 2026-12-31 21:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-003",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 350000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 350000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    },
+    {
+      "candidateId": "c-68-003",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Anh Tú & LyLy",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Anh Tú",
+        "LyLy"
+      ],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2027-01-02",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-01-02T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|anh-tu-lyly|2027-01-02|17:00",
+      "sourceIds": [
+        "c-68-004",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2027-01-02-ns",
+      "facts": [
+        {
+          "sourceId": "c-68-004",
+          "claim": "event_identity",
+          "value": "Anh Tú & LyLy · Lululola Show · 2027-01-02 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-004",
+          "claim": "artist_names",
+          "value": "Anh Tú, LyLy",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-004",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 590000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 590000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    },
+    {
+      "candidateId": "c-68-004",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Thuỳ Chi & Vương Bình",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Thuỳ Chi",
+        "Vương Bình"
+      ],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2027-01-09",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-01-09T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|thuy-chi-vuong-binh|2027-01-09|17:00",
+      "sourceIds": [
+        "c-68-005",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2027-01-09-ns",
+      "facts": [
+        {
+          "sourceId": "c-68-005",
+          "claim": "event_identity",
+          "value": "Thuỳ Chi & Vương Bình · Lululola Show · 2027-01-09 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-005",
+          "claim": "artist_names",
+          "value": "Thuỳ Chi, Vương Bình",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-005",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 590000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 590000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    },
+    {
+      "candidateId": "c-68-005",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Văn Mai Hương",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Văn Mai Hương"
+      ],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2027-01-16",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-01-16T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|van-mai-huong|2027-01-16|17:00",
+      "sourceIds": [
+        "c-68-006",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2027-01-16-ns",
+      "facts": [
+        {
+          "sourceId": "c-68-006",
+          "claim": "event_identity",
+          "value": "Văn Mai Hương · Lululola Show · 2027-01-16 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-006",
+          "claim": "artist_names",
+          "value": "Văn Mai Hương",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-006",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 520000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 520000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    },
+    {
+      "candidateId": "c-68-006",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Anh Quân Idol",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Anh Quân Idol"
+      ],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2027-01-23",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-01-23T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|anh-quan-idol|2027-01-23|17:00",
+      "sourceIds": [
+        "c-68-007",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2027-01-23-1753",
+      "facts": [
+        {
+          "sourceId": "c-68-007",
+          "claim": "event_identity",
+          "value": "Anh Quân Idol · Lululola Show · 2027-01-23 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-007",
+          "claim": "artist_names",
+          "value": "Anh Quân Idol",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-007",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 300000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 300000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    },
+    {
+      "candidateId": "c-68-007",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Hoàng Hải",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Hoàng Hải"
+      ],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2027-02-09",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-02-09T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|hoang-hai|2027-02-09|17:00",
+      "sourceIds": [
+        "c-68-008",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2027-02-09-90db",
+      "facts": [
+        {
+          "sourceId": "c-68-008",
+          "claim": "event_identity",
+          "value": "Hoàng Hải · Lululola Show · 2027-02-09 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-008",
+          "claim": "artist_names",
+          "value": "Hoàng Hải",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-008",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 500000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 500000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    },
+    {
+      "candidateId": "c-68-008",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Vicky Nhung & Chu Thuý Quỳnh",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Vicky Nhung",
+        "Chu Thuý Quỳnh"
+      ],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2027-02-10",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-02-10T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|vicky-nhung-chu-thuy-quynh|2027-02-10|17:00",
+      "sourceIds": [
+        "c-68-009",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2027-02-10-db85",
+      "facts": [
+        {
+          "sourceId": "c-68-009",
+          "claim": "event_identity",
+          "value": "Vicky Nhung & Chu Thuý Quỳnh · Lululola Show · 2027-02-10 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-009",
+          "claim": "artist_names",
+          "value": "Vicky Nhung, Chu Thuý Quỳnh",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-009",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 390000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 390000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    },
+    {
+      "candidateId": "c-68-009",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Phan Mạnh Quỳnh",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Phan Mạnh Quỳnh"
+      ],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2027-02-11",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-02-11T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|phan-manh-quynh|2027-02-11|17:00",
+      "sourceIds": [
+        "c-68-010",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2027-02-11-e265",
+      "facts": [
+        {
+          "sourceId": "c-68-010",
+          "claim": "event_identity",
+          "value": "Phan Mạnh Quỳnh · Lululola Show · 2027-02-11 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-010",
+          "claim": "artist_names",
+          "value": "Phan Mạnh Quỳnh",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-010",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 520000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 520000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    },
+    {
+      "candidateId": "c-68-010",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Bạch Công Khanh - Nguyễn Kiều Oanh",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Bạch Công Khanh",
+        "Nguyễn Kiều Oanh"
+      ],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2027-02-12",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-02-12T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|bach-cong-khanh-nguyen-kieu-oanh|2027-02-12|17:00",
+      "sourceIds": [
+        "c-68-011",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2027-02-12-55bc",
+      "facts": [
+        {
+          "sourceId": "c-68-011",
+          "claim": "event_identity",
+          "value": "Bạch Công Khanh - Nguyễn Kiều Oanh · Lululola Show · 2027-02-12 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-011",
+          "claim": "artist_names",
+          "value": "Bạch Công Khanh, Nguyễn Kiều Oanh",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-011",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 300000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 300000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    },
+    {
+      "candidateId": "c-68-011",
+      "provinceCode": "68",
+      "provinceName": "Lâm Đồng",
+      "locality": "Xuân Hương",
+      "title": "Lân Nhã - Uyên Linh",
+      "category": "concert",
+      "organizer": null,
+      "artistNames": [
+        "Lân Nhã",
+        "Uyên Linh"
+      ],
+      "venue": "Lululola Show",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "localStartDate": "2027-02-13",
+      "localEndDate": null,
+      "startPrecision": "exact_time",
+      "endPrecision": "unknown",
+      "startsAt": "2027-02-13T10:00:00.000Z",
+      "endsAt": null,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "occurrenceKey": "68|lululola-show|lan-nha-uyen-linh|2027-02-13|17:00",
+      "sourceIds": [
+        "c-68-012",
+        "c-68-001"
+      ],
+      "officialUrl": "https://lululolashow.com/show/2027-02-13-85bb",
+      "facts": [
+        {
+          "sourceId": "c-68-012",
+          "claim": "event_identity",
+          "value": "Lân Nhã - Uyên Linh · Lululola Show · 2027-02-13 17:00 (giờ Việt Nam)",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-001",
+          "claim": "event_identity",
+          "value": "Địa chỉ Lululola Show tại 32/2 đường 3/4, phường Xuân Hương, Đà Lạt.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-012",
+          "claim": "artist_names",
+          "value": "Lân Nhã, Uyên Linh",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        },
+        {
+          "sourceId": "c-68-012",
+          "claim": "ticket_offer",
+          "value": "Giá người lớn niêm yết từ 580000 VND, chưa kiểm tra tồn vé.",
+          "checkedAt": "2026-12-29T08:45:52.648Z"
+        }
+      ],
+      "priceMin": 580000,
+      "priceMax": null,
+      "currency": "VND",
+      "freeAdmission": null,
+      "ticketStatus": "UNKNOWN",
+      "status": "HOLD",
+      "holdReason": "Chưa xác minh quyền lưu và hiển thị.",
+      "notes": "Giá từ theo niêm yết thông thường, không xác nhận tồn vé."
+    }
+  ],
+  "rejected": [
+    {
+      "url": "https://thanhnien.vn/dan-sao-khung-do-bo-quang-tri-voi-3-diem-hen-don-nam-moi-2027-185261214074936584.htm",
+      "reason": "BLOCKED – Nguồn yêu cầu chấp thuận bằng văn bản để sao chép. Không dùng làm bằng chứng."
+    },
+    {
+      "url": "https://thanhnien.vn/gia-lai-ban-phao-hoa-tai-quy-nhon-va-pleiku-dem-giao-thua-tet-dinh-mui-2027-185261216135158051.htm",
+      "reason": "BLOCKED – Nguồn yêu cầu chấp thuận bằng văn bản để sao chép. Không dùng làm bằng chứng."
+    },
+    {
+      "url": "https://thanhnien.vn/hieuthuhai-tlinh-dien-tren-san-khau-360-do-dem-chao-nam-moi-2027-o-nha-trang-185261227110028091.htm",
+      "reason": "BLOCKED – Nguồn yêu cầu chấp thuận bằng văn bản để sao chép. Không dùng làm bằng chứng."
+    },
+    {
+      "url": "https://quangngaitv.vn/nhieu-trai-nghiem-hap-dan-tai-tuan-van-hoa-du-lich-xa-mang-den-2027-6530817.html",
+      "reason": "BLOCKED – Nguồn yêu cầu chấp thuận bằng văn bản để sao chép. Không dùng làm bằng chứng."
+    },
+    {
+      "url": "https://quangngaitv.vn/giai-chay-mang-den-ultra-trail-2027-se-dien-ra-tu-ngay-15-17-1-6530931.html",
+      "reason": "BLOCKED – Nguồn yêu cầu chấp thuận bằng văn bản để sao chép. Không dùng làm bằng chứng."
+    },
+    {
+      "url": "https://festivalhoadalat.lamdong.gov.vn/chuong-trinh?slug=chuong-trinh-nghe-thuat-chao-nam-moi-2027-ket-hop-be-mac-festival-hoa-da-lat-lan-thu-xi-nam-2026",
+      "reason": "BLOCKED – Điều khoản mục 2 giới hạn sao chép và khai thác thương mại. Không dùng khi chưa có chấp thuận."
+    },
+    {
+      "url": "https://namdong.hue.gov.vn/Trang-chu/Su-kien/Chi-tiet-su-kien/mlid/4cd07e32-33e6-f011-9a80-1866dae8d0c9",
+      "reason": "Loại lịch chào năm 2026 đã qua, không đổi năm."
+    },
+    {
+      "url": "https://pleiku.gialai.gov.vn/tin-tuc/tin-kinh-te-tong-hop/phuong-pleiku-to-chuc-le-hoi-am-thuc-duong-pho-va-chuong-trinh-countdown-chao-don-tet-duong-lich-2026.html",
+      "reason": "Loại lịch chào năm 2026 đã qua, không đổi năm."
+    }
+  ]
+}
