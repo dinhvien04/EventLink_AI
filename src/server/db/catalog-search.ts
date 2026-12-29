@@ -85,7 +85,7 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
   // Re-evaluate current reviewed hosts rather than treating old authority as perpetual.
   const evidence=entry.evidence.filter(e=>authoritative(e.sourceType)&&trust.sourceType(e.url)===e.sourceType);
   if(!evidence.some(e=>e.url===entry.officialUrl&&e.claim==="event_identity"))return [];
-  const event=publicCatalogEvent({...entry,evidence},now);
+  const event=publicCatalogEvent(entry,now,trust);
   if(!event.officialUrl)return [];
   event.offers=event.offers.map(o=>({...o,status:"UNKNOWN",bookingUrl:o.bookingUrl&&authoritative(trust.sourceType(o.bookingUrl))&&evidence.some(e=>e.url===o.bookingUrl&&o.evidenceIds.includes(e.id))?o.bookingUrl:null,explanation:"Catalog snapshot; current availability is not verified."}));
   if(search.accessibilityPreferences?.length&&(event.accessibility.status!=="verified"||!search.accessibilityPreferences.every(p=>foldCatalog(event.accessibility.details??"").includes(foldCatalog(p)))))return [];

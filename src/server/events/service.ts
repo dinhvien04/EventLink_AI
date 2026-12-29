@@ -366,6 +366,7 @@ export class EventService {
   get usesCreditPriority(){ return this.searcher.usesCreditPriority; }
   private readonly reader: PageReader;
   private readonly trust: TrustPolicy;
+  get trustPolicy(): TrustPolicy { return this.trust; }
   private readonly now: () => number;
   // Navigation references only, not cached ticket state. A watch should store the official URL durably.
   private readonly references = new TtlCache<{

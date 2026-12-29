@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { configuredTrust } from "../../src/server/events/extraction.ts";
+import { currentCatalogAuthority, getCatalogEvent, persistCatalogEvent } from "../../src/server/db/catalog.ts";
+import { planEventTrip } from "../../src/server/planner/index.ts";
+import { addWatch, listWatches, runWatchScheduler, listNotifications } from "../../src/server/watchlist/index.ts";
+import { SqliteWorkspace } from "./sqlite-adapter.ts";
+import { addSession, eventFixture, officialEvidence, T0, tick } from "./fixtures.ts";
+
+test("revoked catalog authority masks planner price, blocks new watches and protects existing observation", async t=>{
+ const db=new SqliteWorkspace();t.after(()=>db.close());
+ const previous=process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;
+ const restore=()=>{if(previous===undefined)delete process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS;else process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS=previous;};
+ t.after(restore);
+ process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS="workspace.fixture.example.org";
+ const event=eventFixture({status:"AVAILABLE_VERIFIED"});
+ await persistCatalogEvent(db,event,T0);await addSession(db,"owner");
+ await addWatch(db,"owner",{eventId:event.id,consent:true},T0);
+ await runWatchScheduler(db,async()=>({status:"AVAILABLE_VERIFIED",checkedAt:T0,evidence:[officialEvidence()]}),{now:()=>T0,maxChecks:1});
+ assert.equal((await listWatches(db,"owner",T0))[0].status,"AVAILABLE_VERIFIED");
+ await runWatchScheduler(db,async()=>({status:"SOLD_OUT",checkedAt:tick(6),evidence:[officialEvidence(tick(6))]}),{now:()=>tick(6),maxChecks:1});
+ assert.equal((await listNotifications(db,"owner")).length,1);
+ const args={currency:"VND",budget:100000,travelMode:"walking",travelMinutes:10,eventId:event.id,costs:[{label:"Travel",amount:0,basis:"user_recorded"}]};
+ assert.equal((await planEventTrip(args,db,T0)).total,50000);
+ process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS="";
+ const raw=await getCatalogEvent(db,event.id,T0);assert.ok(raw?.officialUrl);
+ assert.ok(raw.evidence.length);
+ const projected=currentCatalogAuthority(raw,configuredTrust());
+ assert.equal(projected.officialUrl,null);assert.deepEqual(projected.evidence,[]);
+ assert.equal(projected.offers[0].bookingUrl,null);assert.equal(projected.offers[0].priceMax,null);
+ assert.equal((await planEventTrip(args,db,T0)).total,null);
+ await assert.rejects(addWatch(db,"owner",{eventId:event.id,consent:true},T0),/No reviewed official/);
+ const watch=(await listWatches(db,"owner",tick(6)))[0];
+ assert.equal(watch.status,"UNKNOWN");assert.equal(watch.lastKnownStatus,null);assert.deepEqual(watch.evidence,[]);
+ assert.deepEqual(await listNotifications(db,"owner"),[]);
+});

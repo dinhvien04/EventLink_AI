@@ -8,7 +8,7 @@ import {
   type Statement,
 } from "../db/client.ts";
 import { createWorkspaceEventGateway } from "../db/event-gateway.ts";
-import type { TrustPolicy } from "./extraction.ts";
+import { configuredTrust, type TrustPolicy } from "./extraction.ts";
 import { eventService, type EventService } from "./service.ts";
 import {
   InputError,
@@ -166,9 +166,10 @@ export function createEventControllers(options: EventControllerOptions = {}) {
   const getDb = options.db ?? getWorkspaceDb;
   const service = options.service ?? eventService;
   const clock = options.clock ?? (() => new Date().toISOString());
+  const trust = () => options.catalogTrust ?? options.service?.trustPolicy ?? configuredTrust();
   // Lazy, per-request shared quota + persistence boundary. No direct fallback.
   const gateway = () =>
-    createWorkspaceEventGateway(requestDb(getDb), service, clock,{catalogFirst:options.catalogFirst,catalogTrust:options.catalogTrust});
+    createWorkspaceEventGateway(requestDb(getDb), service, clock,{catalogFirst:options.catalogFirst,catalogTrust:trust()});
   return {
     async search(req: Request): Promise<Response> {
       try {
@@ -212,7 +213,7 @@ export function createEventControllers(options: EventControllerOptions = {}) {
           throw new WorkspaceError("EVENT_NOT_FOUND", "Event not found.", 404);
         return response({
           ok: true,
-          data: { event: publicCatalogEvent(event, now) },
+          data: { event: publicCatalogEvent(event, now, trust()) },
         });
       } catch (e) {
         return failure(e);

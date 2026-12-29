@@ -4,7 +4,7 @@ import { getWorkspaceDb, one, rows, WorkspaceError, type SqlValue, type Workspac
 import { configuredTrust,trusted } from "../../events/extraction.ts";
 import { publicCatalogEvent } from "../../events/catalog-view.ts";
 import { canonicalUrl } from "../../search/url.ts";
-import { authoritative } from "../catalog.ts";
+import { authoritative, currentEvidence } from "../catalog.ts";
 import { failure, success } from "../session.ts";
 import { instant, minorToMoney, nowIso } from "../validation.ts";
 import { sameSaleProof, verifiedSaleStart } from "./sale-evidence.ts";
@@ -76,10 +76,12 @@ export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Prom
  const byId=new Map(catalog.map(e=>[e.id,e]));
  const items:ConcertItem[]=selected.flatMap(row=>{
   const event=byId.get(row.id);if(!event)return [];
-  const evidence=parsedEvidence(row.evidence_json,now,true);
+  const trust=configuredTrust();
+  const parsed=parsedEvidence(row.evidence_json,now,true);
+  const evidence=currentEvidence(parsed,trust);
   const names:unknown=JSON.parse(row.artist_names_json??"[]");
   const artistNames=evidence.some(e=>e.claim==="artist_names")&&Array.isArray(names)?names.filter((x):x is string=>typeof x==="string").slice(0,20):[];
-  const projected=publicCatalogEvent(event,now),trust=configuredTrust();
+  const projected=publicCatalogEvent(event,now,trust);
   const sale=verifiedSaleStart(row.on_sale_at,evidence,row.last_synced_at);
   // Only the reviewed matching metadata snapshot can support a reminder.
   // Older stored claims remain in the database but are not current sale evidence.
@@ -103,7 +105,9 @@ export async function concertHistory(db:WorkspaceDb,req:Request,id:string,now=no
  if(!await one(db,"SELECT o.id FROM workspace_offers o JOIN workspace_events e ON e.id=o.event_id WHERE "+(catalog?"":"e.category='concert' AND ")+"e.id=? AND o.id=?",id,offer))throw new WorkspaceError("NOT_FOUND","Concert or ticket offer not found.",404);
  const result=await rows<ObservationRow>(db,"SELECT observed_at,price_min,price_max,currency,status,evidence_json FROM workspace_concert_observations WHERE event_id=? AND offer_id=? AND observed_at<=? ORDER BY observed_at DESC,source_id LIMIT 60",id,offer,now);
  return {eventId:id,offerId:offer,observations:result.reverse().map(row=>{
-  const evidence=parsedEvidence(row.evidence_json,now).filter(e=>!catalog||configuredTrust().sourceType(e.url)===e.sourceType),price=evidence.some(e=>["ticket_offer","free_admission"].includes(e.claim)),status=evidence.some(e=>["ticket_status","registration_status","event_closed"].includes(e.claim));
+  const parsed=parsedEvidence(row.evidence_json,now,true),evidence=currentEvidence(parsed);
+  const supported=evidence.length>0&&parsed.length===evidence.length;
+  const price=supported&&evidence.some(e=>["ticket_offer","free_admission"].includes(e.claim)),status=supported&&evidence.some(e=>["ticket_status","registration_status","event_closed"].includes(e.claim));
   return {observedAt:row.observed_at,priceMin:price?minorToMoney(row.price_min,row.currency??"VND"):null,priceMax:price?minorToMoney(row.price_max,row.currency??"VND"):null,currency:price?row.currency:null,status:status?row.status:"UNKNOWN",evidence};
  })};
 }
