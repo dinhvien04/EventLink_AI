@@ -1,6 +1,7 @@
 import type { Event, Evidence, TicketOffer, TicketStatus } from "../contracts/eventlink.ts";
 import { currentConcertOffer, DETAIL_AGE, isFresh } from "./concerts.ts";
 import { safeUrl } from "./format.ts";
+import { isDiscoveryVisible } from "./event-lifecycle.ts";
 
 export type SourceState = "verified" | "older" | "unverified";
 export type DiscoveryFilters = {
@@ -60,7 +61,7 @@ export function filterDiscovery<T>(
   const seen = new Set<string>();
   const rows = items.filter(item => {
     const e = eventOf(item);
-    if (seen.has(e.id)) return false;
+    if (!isDiscoveryVisible(e,observedThrough) || seen.has(e.id)) return false;
     seen.add(e.id);
     if (filters.source !== "all" && eventSourceState(e, now, stale, observedThrough) !== filters.source) return false;
     if (filters.ticket === "all" && filters.budget === "") return true;

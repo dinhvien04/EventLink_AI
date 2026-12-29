@@ -1,3 +1,4 @@
+import { isDiscoveryVisible } from "../../lib/event-lifecycle.ts";
 import type {
   Event,
   DiscoveryLead,
@@ -409,14 +410,21 @@ export class EventService {
     const followed = new Set<string>();
     const listingCandidates = new Map<string,string[]>();
     const listingItems: ExtractedEvent[] = [];
+    const expiredUrls=new Set<string>(),activeUrls=new Set<string>();
     let extractedCount = 0, matchedCount = 0;
     const direct = (candidate: Page, diag: Set<string>) => {
       const extracted = extractEvents(candidate, this.trust, this.now(), concerts, diag, true);
       extractedCount += extracted.length;
+      for(const x of extracted){
+        const url=canonicalUrl(x.sourceUrl);
+        if(url)(isDiscoveryVisible(x.event,this.now())?activeUrls:expiredUrls).add(url);
+      }
+      const pageUrl=canonicalUrl(candidate.url);
+      if(pageUrl&&extracted.length)(extracted.some(x=>isDiscoveryVisible(x.event,this.now()))?activeUrls:expiredUrls).add(pageUrl);
       const isDetail = (x: ExtractedEvent) => !x.concertDetails?.detailDeclared &&
         !x.event.evidence.some(e => e.claim === "published_event_link") &&
         (!diag.has("STRUCTURED_LIST_CONTAINER") || x.concertDetails?.selfDeclared);
-      const matches = extracted.filter(x => matchesSearch(x, req) &&
+      const matches = extracted.filter(x => isDiscoveryVisible(x.event,this.now()) && matchesSearch(x, req) &&
         (!concerts || (x.event.category === "concert" ? isDetail(x) : Boolean(req.categories?.includes(x.event.category as EventCategory)))));
       // Complete structured event records on a fetched listing are useful
       // discovery evidence, even if their detail URLs are inaccessible.
@@ -424,7 +432,7 @@ export class EventService {
       if (concerts && !req.freeOnly && req.maxBudget === undefined && !req.accessibilityPreferences?.length) {
         for (const x of extracted) {
           if (x.event.category !== "concert" || isDetail(x) || !x.localDate || !x.event.city ||
-              !matchesSearch(x,req) || x.warnings.includes("STALE_SOURCE") ||
+              !isDiscoveryVisible(x.event,this.now()) || !matchesSearch(x,req) || x.warnings.includes("STALE_SOURCE") ||
               !x.event.evidence.some(e=>e.claim==="location")) continue;
           listingItems.push({...x,warnings:["DISCOVERY_LISTING_UNVERIFIED","OFFICIAL_SOURCE_UNVERIFIED",...(!x.event.startsAt?["EVENT_TIME_UNVERIFIED"]:[])],
             event:{...x.event,officialUrl:null,offers:[],accessibility:{status:"unknown",details:null,evidenceIds:[]},
@@ -507,7 +515,7 @@ export class EventService {
     }
     if (conflicted.size) warnings.push("CONCERT_IDENTITY_CONFLICT");
     const normalized = dedupeEvents(items.filter(x => !conflicted.has(x.event.id)))
-      .filter((x) => matchesSearch(x, req))
+      .filter((x) => isDiscoveryVisible(x.event,this.now()) && matchesSearch(x, req))
       .sort((a, b) => sourceRank(b.event) - sourceRank(a.event));
     const events = normalized.slice(0, 12).map((x) => {
       warnings.push(...x.warnings);
@@ -554,7 +562,7 @@ export class EventService {
     )
       warnings.push("ACCESSIBILITY_NOT_VERIFIED");
     if (!events.length && !warnings.includes("SEARCH_UNAVAILABLE")) warnings.push("NO_VERIFIABLE_EVENT_FOUND");
-    const discoveryLeads = unverifiedLeads(discovery.hits, req, events);
+    const discoveryLeads = unverifiedLeads(discovery.hits.filter(hit=>{const url=canonicalUrl(hit.url);return !url||!expiredUrls.has(url)||activeUrls.has(url);}), req, events);
     if (discoveryLeads.length) warnings.push("DISCOVERY_LEADS_UNVERIFIED");
     // Redacted per-request boundary counts, without query, URL, user data or keys.
     console.info("event_discovery", { providerAttempts:discovery.attempted, hits:discovery.hits.length,

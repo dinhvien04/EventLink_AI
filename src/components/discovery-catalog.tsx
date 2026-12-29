@@ -10,6 +10,7 @@ import { isSearch } from "@/lib/validate";
 import { observationClock, useConcertClock } from "@/lib/concert-clock";
 import { dateTime } from "@/lib/format";
 import { discoveryOffers } from "@/lib/discovery";
+import { isDiscoveryVisible } from "@/lib/event-lifecycle";
 import { Busy, Empty, ErrorNotice, TicketBadge, OfferPrice } from "./common";
 import { DiscoverySource } from "./discovery-controls";
 
@@ -36,7 +37,7 @@ export function DiscoveryCatalog() {
     return () => controller.abort();
   }, [revision]);
   const refresh = () => { setState({ kind: "loading" }); setRevision(v => v + 1); };
-  const data = state.kind === "success" ? state.data : null;
+  const data = state.kind === "success" ? {...state.data,items:state.data.items.filter(({event})=>isDiscoveryVisible(event,observationClock(now)))} : null;
   const all = state.kind === "success" && state.allCategories;
   return <section className="discovery-catalog" aria-label={all?t("Danh mục sự kiện đã lưu","Saved event catalog"):t("Danh mục concert đã lưu", "Saved concert catalog")} aria-busy={state.kind === "loading"}>
     <div className="section-heading">
