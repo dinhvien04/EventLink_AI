@@ -84,7 +84,7 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
   const { t, locale } = useI18n(),
     e = item.event;
   const date = e.startsAt
-    ? dateTime(e.startsAt, locale, e.timezone ?? "Asia/Ho_Chi_Minh")
+    ? dateTime(e.startsAt, locale)
     : t("Chưa rõ lịch diễn", "Performance date unknown");
   const evidenceNow = observationClock(now);
   const saleAt = calendarTime(item, "sale", evidenceNow);
@@ -163,7 +163,7 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
           className="button primary concert-detail-link"
           href={"/events/" + encodeURIComponent(e.id)}
         >
-          {t("Xem vé & nguồn chính thức", "Tickets & official sources")}
+          {t("Xem vé và nguồn sự kiện", "Tickets and event sources")}
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
@@ -293,7 +293,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
     revision: 0,
   });
   const [state, setState] = useState<LoadState>({ kind: "loading" });
-  const [validation, setValidation] = useState("");
+  const [invalidDates, setInvalidDates] = useState(false);
   const [localFilters, setLocalFilters] = useState<DiscoveryFilters>(defaultDiscoveryFilters);
   useEffect(() => {
     const controller = new AbortController();
@@ -317,16 +317,17 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
   function apply(e: FormEvent) {
     e.preventDefault();
     if (draft.from && draft.to && draft.from > draft.to) {
-      setValidation(
-        t(
-          "Ngày kết thúc phải từ ngày bắt đầu trở đi.",
-          "End date must be on or after start date.",
-        ),
-      );
+      setInvalidDates(true);
       return;
     }
-    setValidation("");
+    setInvalidDates(false);
     load({ filters: draft, cursors: [null], revision: request.revision + 1 });
+  }
+  function clearFilters() {
+    setDraft(emptyFilters);
+    setLocalFilters(defaultDiscoveryFilters);
+    setInvalidDates(false);
+    load({ filters: emptyFilters, cursors: [null], revision: request.revision + 1 });
   }
   function refresh() {
     load({ ...request, revision: request.revision + 1 });
@@ -334,6 +335,9 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
   const data = state.kind === "success" ? state.data : null;
   const cursorLoop =
     data?.nextCursor != null && request.cursors.includes(data.nextCursor);
+  const hasQuery = Object.values(request.filters).some(value => value.trim());
+  const unsynced = !hasQuery && request.cursors.length === 1 && data?.nextCursor === null &&
+    data.lastSuccessfulSyncAt === null;
   const filtered = data ? filterDiscovery(data.items, item => item.event, localFilters, now, false, observationClock(now)) : [];
   const localActive = hasLocalFilters(localFilters);
   return (
@@ -428,7 +432,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
           <input
             type="date"
             value={draft.from}
-            onChange={(e) => setDraft({ ...draft, from: e.target.value })}
+            onChange={(e) => { setInvalidDates(false); setDraft({ ...draft, from: e.target.value }); }}
           />
         </label>
         <label className="field">
@@ -436,7 +440,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
           <input
             type="date"
             value={draft.to}
-            onChange={(e) => setDraft({ ...draft, to: e.target.value })}
+            onChange={(e) => { setInvalidDates(false); setDraft({ ...draft, to: e.target.value }); }}
           />
         </label>
         <button className="button primary" type="submit">
@@ -446,22 +450,13 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
         <button
           className="text-button concert-clear"
           type="button"
-          onClick={() => {
-            setDraft(emptyFilters);
-            setLocalFilters(defaultDiscoveryFilters);
-            setValidation("");
-            load({
-              filters: emptyFilters,
-              cursors: [null],
-              revision: request.revision + 1,
-            });
-          }}
+          onClick={clearFilters}
         >
           {t("Xóa bộ lọc", "Clear filters")}
         </button>
-        {validation && (
+        {invalidDates && (
           <p className="form-error" role="alert">
-            {validation}
+            {t("Ngày kết thúc phải từ ngày bắt đầu trở đi.", "End date must be on or after the start date.")}
           </p>
         )}
       </form>
@@ -521,26 +516,22 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
         ) : data && data.items.length === 0 ? (
           <div className="panel">
             <Empty
-              title={
-                data.lastSuccessfulSyncAt === null
-                  ? t(
-                      "Chưa ghi nhận nguồn đồng bộ thành công",
-                      "No successful source sync recorded",
-                    )
-                  : t("Không có concert phù hợp", "No matching concerts")
-              }
-              description={
-                data.lastSuccessfulSyncAt === null
-                  ? t(
-                      "Danh mục hiện chưa có kết quả và chưa ghi nhận đồng bộ thành công. Điều này không có nghĩa là không có concert ngoài thực tế. Bạn có thể tự tìm và xác minh tại Khám phá.",
-                      "The catalog is empty and no successful sync is recorded. This does not mean there are no real-world concerts. You can manually search and verify in Discover.",
-                    )
-                  : t(
-                      "Danh mục không có kết quả theo bộ lọc này. Thử đổi bộ lọc, làm mới sau hoặc tự tìm và xác minh tại Khám phá.",
-                      "No catalog results match these filters. Change filters, refresh later or manually search and verify in Discover.",
-                    )
-              }
-              action={<DiscoverLink />}
+              title={unsynced
+                ? t("Chưa ghi nhận nguồn đồng bộ thành công", "No successful source sync recorded")
+                : data.nextCursor && !cursorLoop
+                  ? t("Chưa có kết quả trên trang này", "No results on this page")
+                  : t("Không có concert phù hợp", "No matching concerts")}
+              description={unsynced
+                ? t("Chưa có dữ liệu trong danh mục. Bạn có thể tìm sự kiện ở trang Khám phá.",
+                    "No catalog data yet. You can search for events in Discover.")
+                : data.nextCursor && !cursorLoop
+                  ? t("Xem trang tiếp theo để tìm thêm concert.", "Check the next page for more concerts.")
+                  : t("Thử thay đổi nghệ sĩ, thành phố hoặc khoảng ngày.", "Try another artist, city or date range.")}
+              action={hasQuery ? (
+                <button type="button" className="button secondary" onClick={clearFilters}>
+                  {t("Xóa bộ lọc", "Clear filters")}
+                </button>
+              ) : <DiscoverLink />}
             />
           </div>
         ) : data && filtered.length === 0 ? (

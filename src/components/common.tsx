@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { categoryLabel, claimLabel, sourceExcerpt } from "@/lib/event-labels";
 import { useI18n } from "@/i18n/locale";
 import {
   dateTime,
@@ -343,8 +344,8 @@ export function Sources({ evidence }: { evidence: Evidence[] }) {
                       ? t("Nguồn thứ cấp", "Secondary source")
                       : t("Loại nguồn chưa rõ", "Unknown source type")}
               </span>
-              <p>{e.claim}</p>
-              {e.excerpt && <blockquote>{e.excerpt}</blockquote>}
+              <p>{claimLabel(e.claim, locale)}</p>
+              {e.excerpt && <blockquote>{sourceExcerpt(e.excerpt, locale)}</blockquote>}
               {e.limitations && <p className="muted">{e.limitations}</p>}
               <small>
                 <Clock3 size={13} aria-hidden="true" />{" "}
@@ -393,7 +394,7 @@ export function EventCard({
   return (
     <article className="event-card">
       <div className="event-top">
-        <span className="event-category">{event.category}</span>
+        <span className="event-category">{categoryLabel(event.category, locale)}</span>
         {offer && !stale ? (
           <TicketBadge
             status={displayTicketStatus(
@@ -416,12 +417,8 @@ export function EventCard({
       <div className="event-meta">
         <span>
           <CalendarDays size={16} aria-hidden="true" />{" "}
-          {dateTime(
-            event.startsAt,
-            locale,
-            event.timezone ?? "Asia/Ho_Chi_Minh",
-          )}
-          {event.timezone && <small> · {event.timezone}</small>}
+          {dateTime(event.startsAt, locale)}
+          {event.startsAt && <small> · UTC+7</small>}
         </span>
         <span>
           <MapPin size={16} aria-hidden="true" />{" "}
