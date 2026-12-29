@@ -1,0 +1,29 @@
+import { reviewedScheduleUrls } from "./reviewed-schedule-urls.ts";
+import { canonicalUrl } from "../search/url.ts";
+import { configuredTrust, type TrustPolicy } from "./extraction.ts";
+
+function manualUrls(env: Record<string,string|undefined>): Set<string> {
+  try {
+    const raw: unknown = env.EVENTLINK_MANUAL_CATALOG_URLS === undefined
+      ? reviewedScheduleUrls : JSON.parse(env.EVENTLINK_MANUAL_CATALOG_URLS);
+    if (Array.isArray(raw) && raw.length <= 200 &&
+        raw.every(u => typeof u === "string" && u.startsWith("https://") && canonicalUrl(u) === u))
+      return new Set(raw as string[]);
+  } catch { /* invalid config fails closed */ }
+  return new Set();
+}
+export function isManualScheduleUrl(url: string|null, env:Record<string,string|undefined>=process.env): boolean {
+  const normalized = canonicalUrl(url);
+  return !!normalized && manualUrls(env).has(normalized);
+}
+/** Exact reviewed public schedule URLs, scoped to catalog display and the guarded
+ * importer. No provider, crawler, ticket, notification or planner trust. Override
+ * the checked-in set with EVENTLINK_MANUAL_CATALOG_URLS=[] to revoke it. */
+export function manualCatalogTrust(env:Record<string,string|undefined>=process.env,
+  base:TrustPolicy=configuredTrust(env)):TrustPolicy {
+  const urls = manualUrls(env);
+  return {sourceType(url) {
+    const normalized = canonicalUrl(url);
+    return normalized && urls.has(normalized) ? "official_organizer" : base.sourceType(url);
+  }};
+}

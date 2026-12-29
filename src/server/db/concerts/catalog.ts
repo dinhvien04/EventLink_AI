@@ -1,8 +1,10 @@
-import { activeCatalogWindow } from "../catalog-lifecycle.ts";
 import type { ConcertCatalogResponse, ConcertHistoryResponse, ConcertItem, Evidence, TicketStatus } from "../../../contracts/eventlink.ts";
 import { getCatalogEvents } from "../catalog.ts";
 import { getWorkspaceDb, one, rows, WorkspaceError, type SqlValue, type WorkspaceDb } from "../client.ts";
-import { configuredTrust,trusted } from "../../events/extraction.ts";
+import { trusted } from "../../events/extraction.ts";
+import { reviewedScheduleUrls } from "../../events/reviewed-schedule-urls.ts";
+import { isManualScheduleUrl,manualCatalogTrust } from "../../events/manual-catalog-trust.ts";
+import { activeCatalogWindow } from "../catalog-lifecycle.ts";
 import { publicCatalogEvent } from "../../events/catalog-view.ts";
 import { canonicalUrl } from "../../search/url.ts";
 import { authoritative, currentEvidence } from "../catalog.ts";
@@ -61,6 +63,10 @@ export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Prom
  if(start&&end&&start>=end)throw invalid();
  const rawCursor=p.get("cursor"),cursor=rawCursor?parseCursor(rawCursor):null;
  const where=["e.category='concert'"],args:SqlValue[]=[];
+ // Exact checked-in manual schedule grants can be revoked without deleting
+ // records. Do not leak a revoked manual occurrence as an unverified card.
+ const revoked=reviewedScheduleUrls.filter(url=>!isManualScheduleUrl(url));
+ if(revoked.length){where.push("(e.official_url IS NULL OR e.official_url NOT IN ("+revoked.map(()=>"?").join(",")+"))");args.push(...revoked);}
  if(keyword){where.push("(lower(e.title) LIKE lower(?) ESCAPE '!' OR lower(COALESCE(m.artist_names_json,'')) LIKE lower(?) ESCAPE '!')");args.push(like(keyword),like(keyword));}
  if(city){where.push("lower(e.city)=lower(?)");args.push(city);}
  if(start){where.push("e.starts_at>=?");args.push(start);}
@@ -77,9 +83,9 @@ export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Prom
  const byId=new Map(catalog.map(e=>[e.id,e]));
  const items:ConcertItem[]=selected.flatMap(row=>{
   const event=byId.get(row.id);if(!event)return [];
-  const trust=configuredTrust();
+  const trust=manualCatalogTrust();
   const parsed=parsedEvidence(row.evidence_json,now,true);
-  const evidence=currentEvidence(parsed,trust);
+  const evidence=isManualScheduleUrl(event.officialUrl)?[]:currentEvidence(parsed,trust);
   const names:unknown=JSON.parse(row.artist_names_json??"[]");
   const artistNames=evidence.some(e=>e.claim==="artist_names")&&Array.isArray(names)?names.filter((x):x is string=>typeof x==="string").slice(0,20):[];
   const projected=publicCatalogEvent(event,now,trust);
