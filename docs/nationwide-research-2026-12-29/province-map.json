@@ -1,0 +1,254 @@
+{
+  "schema": "eventlink.province-assignment.v1",
+  "reference": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/19ttg.signed.pdf",
+  "groups": [
+    {
+      "agent": "A",
+      "branch": "research/agent-a-north-east",
+      "provinces": [
+        {
+          "code": "01",
+          "name": "Hà Nội",
+          "legacyNames": []
+        },
+        {
+          "code": "31",
+          "name": "Hải Phòng",
+          "legacyNames": [
+            "Hải Dương"
+          ]
+        },
+        {
+          "code": "22",
+          "name": "Quảng Ninh",
+          "legacyNames": []
+        },
+        {
+          "code": "24",
+          "name": "Bắc Ninh",
+          "legacyNames": [
+            "Bắc Giang"
+          ]
+        },
+        {
+          "code": "33",
+          "name": "Hưng Yên",
+          "legacyNames": [
+            "Thái Bình"
+          ]
+        },
+        {
+          "code": "37",
+          "name": "Ninh Bình",
+          "legacyNames": [
+            "Nam Định",
+            "Hà Nam"
+          ]
+        },
+        {
+          "code": "25",
+          "name": "Phú Thọ",
+          "legacyNames": [
+            "Vĩnh Phúc",
+            "Hòa Bình"
+          ]
+        },
+        {
+          "code": "19",
+          "name": "Thái Nguyên",
+          "legacyNames": [
+            "Bắc Kạn"
+          ]
+        },
+        {
+          "code": "20",
+          "name": "Lạng Sơn",
+          "legacyNames": []
+        }
+      ]
+    },
+    {
+      "agent": "B",
+      "branch": "research/agent-b-north-west",
+      "provinces": [
+        {
+          "code": "04",
+          "name": "Cao Bằng",
+          "legacyNames": []
+        },
+        {
+          "code": "08",
+          "name": "Tuyên Quang",
+          "legacyNames": [
+            "Hà Giang"
+          ]
+        },
+        {
+          "code": "15",
+          "name": "Lào Cai",
+          "legacyNames": [
+            "Yên Bái"
+          ]
+        },
+        {
+          "code": "12",
+          "name": "Lai Châu",
+          "legacyNames": []
+        },
+        {
+          "code": "11",
+          "name": "Điện Biên",
+          "legacyNames": []
+        },
+        {
+          "code": "14",
+          "name": "Sơn La",
+          "legacyNames": []
+        },
+        {
+          "code": "38",
+          "name": "Thanh Hóa",
+          "legacyNames": []
+        },
+        {
+          "code": "40",
+          "name": "Nghệ An",
+          "legacyNames": []
+        },
+        {
+          "code": "42",
+          "name": "Hà Tĩnh",
+          "legacyNames": []
+        }
+      ]
+    },
+    {
+      "agent": "C",
+      "branch": "research/agent-c-central",
+      "provinces": [
+        {
+          "code": "44",
+          "name": "Quảng Trị",
+          "legacyNames": [
+            "Quảng Bình"
+          ]
+        },
+        {
+          "code": "46",
+          "name": "Huế",
+          "legacyNames": [
+            "Thừa Thiên Huế"
+          ]
+        },
+        {
+          "code": "48",
+          "name": "Đà Nẵng",
+          "legacyNames": [
+            "Quảng Nam"
+          ]
+        },
+        {
+          "code": "51",
+          "name": "Quảng Ngãi",
+          "legacyNames": [
+            "Kon Tum"
+          ]
+        },
+        {
+          "code": "52",
+          "name": "Gia Lai",
+          "legacyNames": [
+            "Bình Định"
+          ]
+        },
+        {
+          "code": "66",
+          "name": "Đắk Lắk",
+          "legacyNames": [
+            "Phú Yên"
+          ]
+        },
+        {
+          "code": "56",
+          "name": "Khánh Hòa",
+          "legacyNames": [
+            "Ninh Thuận"
+          ]
+        },
+        {
+          "code": "68",
+          "name": "Lâm Đồng",
+          "legacyNames": [
+            "Đắk Nông",
+            "Bình Thuận"
+          ]
+        }
+      ]
+    },
+    {
+      "agent": "D",
+      "branch": "research/agent-d-south",
+      "provinces": [
+        {
+          "code": "79",
+          "name": "TP. Hồ Chí Minh",
+          "legacyNames": [
+            "Bình Dương",
+            "Bà Rịa - Vũng Tàu"
+          ]
+        },
+        {
+          "code": "75",
+          "name": "Đồng Nai",
+          "legacyNames": [
+            "Bình Phước"
+          ]
+        },
+        {
+          "code": "80",
+          "name": "Tây Ninh",
+          "legacyNames": [
+            "Long An"
+          ]
+        },
+        {
+          "code": "82",
+          "name": "Đồng Tháp",
+          "legacyNames": [
+            "Tiền Giang"
+          ]
+        },
+        {
+          "code": "86",
+          "name": "Vĩnh Long",
+          "legacyNames": [
+            "Bến Tre",
+            "Trà Vinh"
+          ]
+        },
+        {
+          "code": "92",
+          "name": "Cần Thơ",
+          "legacyNames": [
+            "Hậu Giang",
+            "Sóc Trăng"
+          ]
+        },
+        {
+          "code": "91",
+          "name": "An Giang",
+          "legacyNames": [
+            "Kiên Giang"
+          ]
+        },
+        {
+          "code": "96",
+          "name": "Cà Mau",
+          "legacyNames": [
+            "Bạc Liêu"
+          ]
+        }
+      ]
+    }
+  ]
+}
