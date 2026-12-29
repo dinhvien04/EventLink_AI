@@ -1,11 +1,13 @@
 import type { Event, Evidence, TicketStatus } from "../../src/contracts/eventlink.ts";
 import { sql } from "../../src/server/db/client.ts";
 import type { WorkspaceDb } from "../../src/server/db/client.ts";
+// Node test files run in separate processes. Only synthetic fixture hosts are approved by default here.
+process.env.EVENTLINK_OFFICIAL_ORGANIZER_HOSTS ??= "workspace.fixture.example.org,organizer.fixture.example.org";
 export const T0="2026-12-28T03:00:00.000Z";
 export const tick=(hours:number)=>new Date(Date.parse(T0)+hours*3600000).toISOString();
 /** Explicit synthetic test fixture; never used in production or public results. */
 export function officialEvidence(at=T0,key="evidence-fixture"):Evidence{
- return {id:key,url:"https://example.test/fixture",title:"Synthetic official-source fixture",sourceType:"official_organizer",retrievedAt:at,
+ return {id:key,url:"https://workspace.fixture.example.org/fixture",title:"Synthetic official-source fixture",sourceType:"official_organizer",retrievedAt:at,
  claim:"ticket_status",excerpt:"Fixture, not a real event.",limitations:"Test only."};
 }
 export function eventFixture(opts:{id?:string;at?:string;status?:TicketStatus;price?:number;venue?:string;sourceType?:Evidence["sourceType"]}={}):Event{

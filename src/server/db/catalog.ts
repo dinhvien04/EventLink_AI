@@ -1,3 +1,5 @@
+import { configuredTrust, type TrustPolicy } from "../events/extraction.ts";
+import { canonicalUrl } from "../search/url.ts";
 import { rows, sql, WorkspaceError } from "./client.ts";
 import type { WorkspaceDb, Statement, SqlValue } from "./client.ts";
 import { reserveQuota } from "./session.ts";
@@ -134,6 +136,32 @@ export async function persistDiscoveryResult(db:WorkspaceDb,result:SearchEventsR
  return ids;
 }
 export type CatalogEvent = Omit<Event,"offers"> & {offers:(TicketOffer & {priceSourceAvailable:boolean;lastObservedStatus:TicketStatus})[]};
+/** Current source authority is checked at the read boundary, not inferred from
+ * persisted source_type. Keep old observations in storage for internal audit. */
+export function currentEvidence(evidence: readonly Evidence[],trust:TrustPolicy=configuredTrust()):Evidence[]{
+ return evidence.filter(e=>!!canonicalUrl(e.url)&&authoritative(e.sourceType)&&trust.sourceType(e.url)===e.sourceType);
+}
+export function currentCatalogAuthority(event:CatalogEvent,trust:TrustPolicy=configuredTrust()):CatalogEvent{
+ const evidence=currentEvidence(event.evidence,trust), ids=new Set(evidence.map(e=>e.id));
+ const canonical=canonicalUrl(event.officialUrl);
+ const officialUrl=canonical&&evidence.some(e=>canonicalUrl(e.url)===canonical)?canonical:null;
+ const offers=event.offers.map(o=>{
+  const evidenceIds=o.evidenceIds.filter(id=>ids.has(id));
+  // A revoked/missing cited observation may have supplied any field; never
+  // reattribute its price or stock to another merely related observation.
+  const supported=!!officialUrl&&evidenceIds.length>0&&evidenceIds.length===o.evidenceIds.length;
+  const booking=canonicalUrl(o.bookingUrl);
+  const bookingUrl=supported&&booking&&evidence.some(e=>canonicalUrl(e.url)===booking&&evidenceIds.includes(e.id))?booking:null;
+  return {...o,evidenceIds,bookingUrl,...(!supported?{status:"UNKNOWN" as const,lastObservedStatus:"UNKNOWN" as const,priceMin:null,priceMax:null,currency:null,priceSourceAvailable:false}: {})};
+ });
+ const access=event.accessibility;
+ const accessibility=officialUrl&&access.evidenceIds.length>0&&access.evidenceIds.every(id=>ids.has(id))?access:{status:"unknown" as const,details:null,evidenceIds:[]};
+ return {...event,officialUrl,offers,evidence,accessibility};
+}
+export async function getTrustedCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso(),trust:TrustPolicy=configuredTrust()){
+ const event=await getCatalogEvent(db,eventId,now);
+ return event?currentCatalogAuthority(event,trust):null;
+}
 export async function getCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()):Promise<CatalogEvent|null>{
  const [eventResult,offerResult,evidenceResult]=await db.batch([sql("SELECT * FROM workspace_events WHERE id=?",eventId),sql("SELECT * FROM workspace_offers WHERE event_id=? ORDER BY id LIMIT 20",eventId),
  sql("SELECT * FROM workspace_evidence WHERE event_id=? ORDER BY retrieved_at DESC LIMIT 100",eventId)]);
@@ -182,7 +210,7 @@ export async function requireCatalogEvent(db:WorkspaceDb,eventId:string,now=nowI
 /** Monitoring needs a durable reviewed official reference, not process-local
  * discovery cache or a URL supplied by the caller. B rechecks trust and SSRF. */
 export async function requireWatchableCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()){
- const event=await requireCatalogEvent(db,eventId,now);
+ const event=currentCatalogAuthority(await requireCatalogEvent(db,eventId,now));
  if(!event.officialUrl||!event.evidence.some(e=>e.url===event.officialUrl&&authoritative(e.sourceType)))
    throw new WorkspaceError("OFFICIAL_SOURCE_UNAVAILABLE","No reviewed official event source is available for monitoring.",422);
  return event;

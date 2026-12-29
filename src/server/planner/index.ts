@@ -1,6 +1,6 @@
 import type { Evidence, EvidenceBasis, PlanItem, PlannerResponse, TravelMode } from "../../contracts/eventlink.ts";
 import type { WorkspaceDb } from "../db/client.ts";
-import { getCatalogEvent, alternativeEventIds } from "../db/catalog.ts";
+import { getTrustedCatalogEvent, alternativeEventIds } from "../db/catalog.ts";
 import type { CatalogEvent } from "../db/catalog.ts";
 import { array,bad,currency,id,moneyToMinor,minorToMoney,nullableInt,obj,string,MAX_MINUTES,nowIso,afterMs } from "../db/validation.ts";
 
@@ -57,7 +57,7 @@ export async function planEventTrip(input:unknown,db:WorkspaceDb|null=null,now=n
  const warnings:string[]=[l("Travel cost and time are user-provided, not live fares, routes or traffic. User-entered amounts are planning inputs, not proof of actual spending.","Chi phí và thời gian di chuyển do người dùng cung cấp, không phải giá vé xe, tuyến đường hay giao thông trực tiếp. Số tiền nhập vào chưa phải chi tiêu thực tế.")];
  const evidenceMap=new Map<string,Evidence>();
  const collect=(e:CatalogEvent,ids:string[])=>{for(const source of e.evidence)if(ids.includes(source.id))evidenceMap.set(source.id,source);};
- const event=eventId&&db?await getCatalogEvent(db,eventId,now):null;
+ const event=eventId&&db?await getTrustedCatalogEvent(db,eventId,now):null;
  if(eventId&&!event)warnings.push(l("Event is not in the persisted server catalog; ticket prices and event alternatives could not be verified.","Sự kiện chưa có trong dữ liệu lưu máy chủ; không xác minh được giá vé hoặc sự kiện thay thế."));
  if(event&&offerId&&!event.offers.some(o=>o.id===offerId))return bad("Selected offer is not part of the event.");
  const items=costs.slice();
@@ -102,7 +102,7 @@ export async function planEventTrip(input:unknown,db:WorkspaceDb|null=null,now=n
    const fullyKnownNonTicket=nonTicket.length>0&&nonTicket.every(i=>i.minor!==null);
    const nonTicketTotal=nonTicket.reduce((sum,i)=>sum+(i.minor??0),0);
    for(const alternativeId of ids){
-     const alt=await getCatalogEvent(db,alternativeId,now);
+     const alt=await getTrustedCatalogEvent(db,alternativeId,now);
      if(!alt)continue;
      // Offer price range upper bound must be known and sourced. Never rank unknown availability as verified.
      const offer=alt.offers.filter(o=>(o.currency===c||(o.currency===null&&o.priceMin===0&&o.priceMax===0))&&o.priceSourceAvailable&&o.priceMax!==null&&

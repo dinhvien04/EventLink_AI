@@ -1,0 +1,1154 @@
+{
+  "schema": "eventlink.source-review.v1",
+  "reviewDate": "2026-12-29",
+  "baseCommit": "94550eccc4db506c7d2a3af59301b74240125f7c",
+  "mode": "MANUAL_REVIEW_ONLY",
+  "approvalStatus": "PENDING_OWNER_AND_PRINCIPAL",
+  "productionImportAllowed": false,
+  "crawlerAllowed": false,
+  "timezone": "Asia/Ho_Chi_Minh",
+  "sources": [
+    {
+      "id": "hgo-beethoven",
+      "url": "https://www.hoguomopera.vn/chuong-trinh-bieu-dien/hoa-nhac-ky-niem-200-nam-ngay-mat-cua-beethoven-2122",
+      "publisher": "Nhà hát Hồ Gươm",
+      "roleCandidate": "ORGANIZER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "tg-your-beethoven",
+      "url": "https://www.ticketgo.vn/event/hoa-nhac-your-beethoven-pianist-nguyen-duc-anh-22-01-2027",
+      "publisher": "TicketGo",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": "https://ticketgo.vn/page/chinh-sach-bao-mat-va-cac-dieu-khoan"
+    },
+    {
+      "id": "tg-kim-tieu-long",
+      "url": "https://www.ticketgo.vn/event/liveshow-35-nam-dong-chay-thanh-am-tieng-hat-nsut-kim-tieu-long",
+      "publisher": "TicketGo",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": "https://ticketgo.vn/page/chinh-sach-bao-mat-va-cac-dieu-khoan"
+    },
+    {
+      "id": "lulu-anh-tu-lyly",
+      "url": "https://lululolashow.com/show/2027-01-02-ns",
+      "publisher": "Lululola Show",
+      "roleCandidate": "ORGANIZER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "lulu-anh-quan",
+      "url": "https://lululolashow.com/show/2027-01-23-1753",
+      "publisher": "Lululola Show",
+      "roleCandidate": "ORGANIZER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "dragon-flyhigh",
+      "url": "https://dragonoceandoson.vn/tin-tuc/tin-du-an/countdown-flyhigh-2027-hoa-nhip-phao-hoa-ben-bien-doi-rong",
+      "publisher": "Dragon Ocean Đồ Sơn",
+      "roleCandidate": "ORGANIZER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "hue-countdown",
+      "url": "https://phongdien.hue.gov.vn/Du-khach/Thong-tin-du-khach/Su-kien/Chi-tiet-su-kien/mlid/9bf0d9f4-bfee-f111-9a81-1866dae8d0c9",
+      "publisher": "Cổng TTĐT Phong Điền, TP Huế",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "tg-tang-phuc",
+      "url": "https://ticketgo.vn/event/liveshow-tang-phuc-tai-tam-dao-dung-cho-anh-nua-ngay-01-01-2027",
+      "publisher": "TicketGo",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": "https://ticketgo.vn/page/chinh-sach-bao-mat-va-cac-dieu-khoan"
+    },
+    {
+      "id": "tg-valentine",
+      "url": "https://ticketgo.vn/event/valentine-in-love-2027-quoc-thien-nguyen-dinh-tuan-dung",
+      "publisher": "TicketGo",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": "https://ticketgo.vn/page/chinh-sach-bao-mat-va-cac-dieu-khoan"
+    },
+    {
+      "id": "tg-quoc-thien-jan",
+      "url": "https://ticketgo.vn/event/quoc-thien-live-in-dalat-2027",
+      "publisher": "TicketGo",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": "https://ticketgo.vn/page/chinh-sach-bao-mat-va-cac-dieu-khoan"
+    },
+    {
+      "id": "tg-quoc-thien-feb",
+      "url": "https://www.ticketgo.vn/public/event/liveshow-quoc-thien-20-02-2027-tai-lululola-da-lat",
+      "publisher": "TicketGo",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "yesterday",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": "https://ticketgo.vn/page/chinh-sach-bao-mat-va-cac-dieu-khoan"
+    },
+    {
+      "id": "hanoigo-van-quan",
+      "url": "https://hanoigo.hanoi.gov.vn/event/chuong-trinh-countdown-chao-nam-moi-2027",
+      "publisher": "HanoiGo",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "hanoigo-soc-son",
+      "url": "https://hanoigo.hanoi.gov.vn/event/chuong-trinh-nghe-thuat-chao-nam-moi-2027",
+      "publisher": "HanoiGo",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "danang-plan",
+      "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+      "publisher": "Cổng TTĐT Đà Nẵng",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "DISCOVERY_LISTING",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "danang-tourism-list",
+      "url": "https://danangfantasticity.com/en/tin-tuc/lich-hoat-dong-noi-bat-le-hoi-chao-nam-moi-da-nang-2027-ruc-ro-sac-mau-bung-no-cam-xuc",
+      "publisher": "Cổng thông tin du lịch TP Đà Nẵng",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "DISCOVERY_LISTING",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "danang-concert-3",
+      "url": "https://danangfantasticity.com/en/tin-tuc/da-nang-concert-3",
+      "publisher": "Cổng thông tin du lịch TP Đà Nẵng",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "cantho-news",
+      "url": "https://beta.baocantho.com.vn/nhieu-hoat-dong-trinh-dien-dac-sac-dip-le-hoi-van-hoa-song-nuoc-can-tho-va-chao-nam-moi-2027-a225069.html",
+      "publisher": "Báo và Phát thanh truyền hình Cần Thơ",
+      "roleCandidate": "SECONDARY",
+      "pageKind": "CORROBORATION",
+      "indexAge": "3 days ago",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "cantho-corroboration",
+      "url": "https://dangcongsan.org.vn/bovhttdl/tin-tuc-hoat-dong/can-tho-danh-thuc-sac-mau-van-hoa-song-nuoc-qua-mua-le-hoi-2026.html",
+      "publisher": "Báo điện tử Đảng Cộng sản Việt Nam",
+      "roleCandidate": "SECONDARY",
+      "pageKind": "CORROBORATION",
+      "indexAge": "2 days ago",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "khanhhoa-news",
+      "url": "https://baokhanhhoa.vn/xa-hoi/202612/cong-an-tinh-khanh-hoa-trien-khai-phuong-an-bao-dam-an-ninh-trat-tu-cho-chuong-trinh-chao-nam-moi-2027-37f31bc/",
+      "publisher": "Báo Khánh Hòa",
+      "roleCandidate": "SECONDARY",
+      "pageKind": "CORROBORATION",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "tphcm-nguyen-hue",
+      "url": "https://tphcm.chinhphu.vn/to-chuc-countdown-2027-tai-duong-di-bo-nguyen-hue-101261109182055983.htm",
+      "publisher": "Cổng TTĐT Chính phủ tại TP.HCM",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "DISCOVERY_LISTING",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "tg-ky-uc",
+      "url": "https://www.ticketgo.vn/event/ky-uc-ha-noi-2-tphcm-2027",
+      "publisher": "TicketGo",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": "https://ticketgo.vn/page/chinh-sach-bao-mat-va-cac-dieu-khoan"
+    },
+    {
+      "id": "vnso-calendar",
+      "url": "https://www.vnso.org.vn/vi",
+      "publisher": "VNSO",
+      "roleCandidate": "ORGANIZER_CANDIDATE",
+      "pageKind": "DISCOVERY_LISTING",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "tg-vnso-189",
+      "url": "https://www.ticketgo.vn/event/hoa-nhac-dat-ve-truoc-so-189-subscription-concert-vol-189-bruch-tchaikovsky",
+      "publisher": "TicketGo",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": "https://ticketgo.vn/page/chinh-sach-bao-mat-va-cac-dieu-khoan"
+    },
+    {
+      "id": "lamdong-festival",
+      "url": "https://festivalhoadalat.lamdong.gov.vn/chuong-trinh?slug=chuong-trinh-nghe-thuat-chao-nam-moi-2027-ket-hop-be-mac-festival-hoa-da-lat-lan-thu-xi-nam-2026",
+      "publisher": "Cổng Festival Hoa Đà Lạt",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "index result last week; opened page today is loading",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "ninhbinh-tourism",
+      "url": "https://dulichninhbinh.com.vn/item/3910",
+      "publisher": "Trung tâm Xúc tiến du lịch Ninh Bình",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "quangninh-detail",
+      "url": "https://quangninh.gov.vn/Trang/ChiTietTinTuc.aspx?nid=171390",
+      "publisher": "Cổng TTĐT Quảng Ninh",
+      "roleCandidate": "PUBLIC_AUTHORITY",
+      "pageKind": "CORROBORATION",
+      "indexAge": "index only; open unavailable",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "ticketbox-dat-g",
+      "url": "https://ticketbox.vn/chillpark-tam-dao-ngay-mai-em-di-mat-dat-g-26963",
+      "publisher": "Ticketbox",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "3 days ago; opened content shell",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "sunworld-series",
+      "url": "https://sunworld.vn/vi/hon-thom/show-dien-su-kien/phu-quoc-mega-countdown-2027-bung-no-dem-giao-thua-noi-dai-le-hoi-suot-3-dem-40897",
+      "publisher": "Sun World",
+      "roleCandidate": "ORGANIZER_CANDIDATE",
+      "pageKind": "DISCOVERY_LISTING",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "sunworld-package-news",
+      "url": "https://sunworld.vn/vi/hon-thom/tin-tuc-sunworld/dau-bep-tu-6-quoc-gia-quy-tu-tai-sun-bavaria-phu-quoc-cho-dai-tiec-100-mon-dem-countdown-2027-40984",
+      "publisher": "Sun World",
+      "roleCandidate": "ORGANIZER_CANDIDATE",
+      "pageKind": "EVENT_DETAIL",
+      "indexAge": "today",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    },
+    {
+      "id": "sunworld-booking",
+      "url": "https://booking.sunworld.vn/vi/ticket-detail/14366786-ve-combo-new-year-countdown?land=SunParadiseLandPhuQuoc&park=HTI",
+      "publisher": "Sun World Booking",
+      "roleCandidate": "SELLER_CANDIDATE",
+      "pageKind": "BOOKING_DETAIL",
+      "indexAge": "today; opened content shell",
+      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
+      "enabled": 0,
+      "permissionStatus": "NOT_GRANTED",
+      "permissionRef": null,
+      "policyUrl": null
+    }
+  ],
+  "candidates": [
+    {
+      "id": "beethoven-hgo-20270117",
+      "sourceId": "hgo-beethoven",
+      "title": "Hòa nhạc kỷ niệm 200 năm ngày mất của Beethoven",
+      "category": "concert",
+      "region": "north",
+      "city": "Hà Nội",
+      "country": "VN",
+      "venue": "Nhà hát Hồ Gươm, 40 Hàng Bài, phường Cửa Nam",
+      "organizer": "Nhà hát Hồ Gươm",
+      "artistsPublished": [
+        "Honna Tetsuji",
+        "Rainer Honeck"
+      ],
+      "schedule": {
+        "localDate": "2027-01-17",
+        "localTime": "20:00",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2027-01-17T13:00:00.000Z",
+        "endsAt": null
+      },
+      "ticket": {
+        "kind": "BOOKING_CHANNEL_PUBLISHED",
+        "sourceId": "hgo-beethoven",
+        "advertisedPriceVnd": null,
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Nhà hát thông báo đã mở bán và có form tư vấn đặt vé."
+      },
+      "evidence": [
+        {
+          "sourceId": "hgo-beethoven",
+          "claim": "identity_schedule_venue",
+          "summary": "Nhà hát công bố hòa nhạc Beethoven 17/01/2027 lúc 20:00 tại 40 Hàng Bài."
+        },
+        {
+          "sourceId": "hgo-beethoven",
+          "claim": "artists",
+          "summary": "Honna Tetsuji chỉ huy, Rainer Honeck violin."
+        },
+        {
+          "sourceId": "hgo-beethoven",
+          "claim": "ticket_channel",
+          "summary": "Trang chương trình có kênh tư vấn đặt vé."
+        }
+      ],
+      "limitations": "Chưa xác minh giá, giờ kết thúc, mốc mở bán chính xác hoặc tồn vé."
+    },
+    {
+      "id": "your-beethoven-20270122",
+      "sourceId": "tg-your-beethoven",
+      "title": "Hòa nhạc Your Beethoven",
+      "category": "concert",
+      "region": "north",
+      "city": "Hà Nội",
+      "country": "VN",
+      "venue": "Phòng Hòa nhạc Nhỏ, Học viện Âm nhạc Quốc gia Việt Nam, 77 Hào Nam",
+      "organizer": "VIPCF & Bét tô Vui",
+      "artistsPublished": [
+        "Nguyễn Đức Anh"
+      ],
+      "schedule": {
+        "localDate": "2027-01-22",
+        "localTime": "20:00",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2027-01-22T13:00:00.000Z",
+        "endsAt": null
+      },
+      "ticket": {
+        "kind": "LISTED_PAID",
+        "sourceId": "tg-your-beethoven",
+        "advertisedPriceVnd": {
+          "min": 300000,
+          "max": 600000
+        },
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Zone Xanh 300.000, Vàng 400.000, Đỏ 600.000 VND."
+      },
+      "evidence": [
+        {
+          "sourceId": "tg-your-beethoven",
+          "claim": "identity_schedule_venue",
+          "summary": "Piano recital 22/01/2027 lúc 20:00 tại phòng hòa nhạc nhỏ, 77 Hào Nam."
+        },
+        {
+          "sourceId": "tg-your-beethoven",
+          "claim": "artists",
+          "summary": "Nguyễn Đức Anh; BTC VIPCF và Bét tô Vui."
+        },
+        {
+          "sourceId": "tg-your-beethoven",
+          "claim": "ticket_channel",
+          "summary": "Trang vé có bảng giá ba khu 300.000–600.000 VND."
+        }
+      ],
+      "limitations": "Không xác nhận phân phối chính thức từ BTC, tồn vé hoặc giờ kết thúc."
+    },
+    {
+      "id": "kim-tieu-long-20270110",
+      "sourceId": "tg-kim-tieu-long",
+      "title": "Liveshow 35 năm - Dòng Chảy Thanh Âm | Tiếng hát NSƯT Kim Tiểu Long",
+      "category": "concert",
+      "region": "south",
+      "city": "TP. Hồ Chí Minh",
+      "country": "VN",
+      "venue": "Nhà hát Hòa Bình, 240 đường 3/2, phường Hòa Hưng",
+      "organizer": "Giai Điệu Xanh Entertainment",
+      "artistsPublished": [
+        "Kim Tiểu Long",
+        "Lệ Quyên",
+        "Lệ Thủy",
+        "Hương Lan",
+        "Mạnh Quỳnh",
+        "Kim Tử Long",
+        "Ngọc Huyền"
+      ],
+      "schedule": {
+        "localDate": "2027-01-10",
+        "localTime": "19:30",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2027-01-10T12:30:00.000Z",
+        "endsAt": null
+      },
+      "ticket": {
+        "kind": "LISTED_PAID",
+        "sourceId": "tg-kim-tieu-long",
+        "advertisedPriceVnd": {
+          "min": 400000,
+          "max": 3200000
+        },
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Giai Điệu 400.000 và Tinh Hoa 3.200.000 VND."
+      },
+      "evidence": [
+        {
+          "sourceId": "tg-kim-tieu-long",
+          "claim": "identity_schedule_venue",
+          "summary": "Liveshow 10/01/2027 lúc 19:30 tại Nhà hát Hòa Bình, 240 đường 3/2."
+        },
+        {
+          "sourceId": "tg-kim-tieu-long",
+          "claim": "artists",
+          "summary": "Danh sách nghệ sĩ có Kim Tiểu Long và các khách mời; BTC Giai Điệu Xanh Entertainment."
+        },
+        {
+          "sourceId": "tg-kim-tieu-long",
+          "claim": "ticket_channel",
+          "summary": "Bảng hạng vé 400.000–3.200.000 VND, có giao/đổi vé cứng."
+        }
+      ],
+      "limitations": "Chưa xác minh phí giao, quyền phân phối, tồn vé."
+    },
+    {
+      "id": "anh-tu-lyly-20270102",
+      "sourceId": "lulu-anh-tu-lyly",
+      "title": "Anh Tú & LyLy",
+      "category": "concert",
+      "region": "highlands",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "venue": "Lululola Show",
+      "organizer": null,
+      "artistsPublished": [
+        "Anh Tú",
+        "LyLy"
+      ],
+      "schedule": {
+        "localDate": "2027-01-02",
+        "localTime": "17:00",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2027-01-02T10:00:00.000Z",
+        "endsAt": null
+      },
+      "ticket": {
+        "kind": "LISTED_PAID",
+        "sourceId": "lulu-anh-tu-lyly",
+        "advertisedPriceVnd": {
+          "min": 590000,
+          "max": 1990000
+        },
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Mức người lớn từ 590.000, VVIP 1.990.000 VND, đã gồm VAT."
+      },
+      "evidence": [
+        {
+          "sourceId": "lulu-anh-tu-lyly",
+          "claim": "identity_schedule_venue",
+          "summary": "Suất Anh Tú & LyLy ngày 02/01/2027 lúc 17:00, Lululola Show, Đà Lạt."
+        },
+        {
+          "sourceId": "lulu-anh-tu-lyly",
+          "claim": "artists",
+          "summary": "Tên hai nghệ sĩ trong tiêu đề suất diễn."
+        },
+        {
+          "sourceId": "lulu-anh-tu-lyly",
+          "claim": "ticket_channel",
+          "summary": "Trang chọn ghế có giá người lớn và VVIP."
+        }
+      ],
+      "limitations": "Không lưu số ghế trống trong index; không thử giao dịch. Tên pháp nhân BTC chưa xác minh; tên hãng/địa điểm ở nguồn không mặc định là pháp nhân tổ chức."
+    },
+    {
+      "id": "anh-quan-20270123",
+      "sourceId": "lulu-anh-quan",
+      "title": "Anh Quân Idol",
+      "category": "concert",
+      "region": "highlands",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "venue": "Lululola Show",
+      "organizer": null,
+      "artistsPublished": [
+        "Anh Quân Idol"
+      ],
+      "schedule": {
+        "localDate": "2027-01-23",
+        "localTime": "17:00",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2027-01-23T10:00:00.000Z",
+        "endsAt": null
+      },
+      "ticket": {
+        "kind": "LISTED_PAID",
+        "sourceId": "lulu-anh-quan",
+        "advertisedPriceVnd": {
+          "min": 300000,
+          "max": 1250000
+        },
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Hạng C 300.000 và VVIP 1.250.000 VND, đã gồm VAT."
+      },
+      "evidence": [
+        {
+          "sourceId": "lulu-anh-quan",
+          "claim": "identity_schedule_venue",
+          "summary": "Suất Anh Quân Idol 23/01/2027 lúc 17:00 tại Lululola Show, Đà Lạt."
+        },
+        {
+          "sourceId": "lulu-anh-quan",
+          "claim": "artists",
+          "summary": "Anh Quân Idol trong tiêu đề."
+        },
+        {
+          "sourceId": "lulu-anh-quan",
+          "claim": "ticket_channel",
+          "summary": "Trang đặt ghế ghi giá người lớn và VVIP."
+        }
+      ],
+      "limitations": "Không lưu số ghế trống trong index; không thử giao dịch. Tên pháp nhân BTC chưa xác minh; tên hãng/địa điểm ở nguồn không mặc định là pháp nhân tổ chức."
+    },
+    {
+      "id": "flyhigh-20261231",
+      "sourceId": "dragon-flyhigh",
+      "title": "Countdown 2027 – FLY HIGH",
+      "category": "culture",
+      "region": "north",
+      "city": "Hải Phòng",
+      "country": "VN",
+      "venue": "Quảng trường Dragon Beach, Khu Du lịch Quốc tế Đồi Rồng, phường Đồ Sơn",
+      "organizer": null,
+      "artistsPublished": [
+        "Đạt G",
+        "Thu Hằng",
+        "Hùng Min",
+        "Đông Chull",
+        "DJ Night Watchers",
+        "DJ Qwiny"
+      ],
+      "schedule": {
+        "localDate": "2026-12-31",
+        "localTime": "19:00",
+        "timeKind": "ADMISSION_START",
+        "startsAt": "2026-12-31T12:00:00.000Z",
+        "endsAt": "2026-12-31T17:50:00.000Z"
+      },
+      "ticket": {
+        "kind": "FREE_ADMISSION_PUBLISHED",
+        "sourceId": "dragon-flyhigh",
+        "advertisedPriceVnd": {
+          "min": 0,
+          "max": 0
+        },
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Đơn vị địa điểm công bố vào cửa miễn phí."
+      },
+      "evidence": [
+        {
+          "sourceId": "dragon-flyhigh",
+          "claim": "identity_schedule_venue",
+          "summary": "Mở cửa 19:00 ngày 31/12/2026; phần EDM đến 00:50 ngày 01/01/2027 tại Quảng trường Dragon Beach."
+        },
+        {
+          "sourceId": "dragon-flyhigh",
+          "claim": "artists",
+          "summary": "Công bố Đạt G và các ca sĩ, DJ."
+        },
+        {
+          "sourceId": "dragon-flyhigh",
+          "claim": "ticket_channel",
+          "summary": "Thông báo nêu mở cửa miễn phí."
+        }
+      ],
+      "limitations": "19:00 là giờ mở cửa, không khẳng định giờ bắt đầu biểu diễn; chưa xác nhận sức chứa. Tên pháp nhân BTC chưa xác minh; tên hãng/địa điểm ở nguồn không mặc định là pháp nhân tổ chức."
+    },
+    {
+      "id": "hue-countdown-20261231",
+      "sourceId": "hue-countdown",
+      "title": "Huế Countdown 2027",
+      "category": "culture",
+      "region": "central",
+      "city": "Huế",
+      "country": "VN",
+      "venue": "Quảng trường Văn hóa Thể thao, thành phố Huế",
+      "organizer": "UBND thành phố Huế & Công ty TNHH Bia Carlsberg Việt Nam",
+      "artistsPublished": [
+        "MONO",
+        "Kay Trần",
+        "Orange",
+        "Only C",
+        "Lou Hoàng",
+        "Nhiệt Huyết Band",
+        "DJ SoQ",
+        "DJ Vinjaz"
+      ],
+      "schedule": {
+        "localDate": "2026-12-31",
+        "localTime": "20:30",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2026-12-31T13:30:00.000Z",
+        "endsAt": "2026-12-31T17:30:00.000Z"
+      },
+      "ticket": {
+        "kind": "NOT_CONFIRMED",
+        "sourceId": null,
+        "advertisedPriceVnd": null,
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Không có thông tin giá/điều kiện vé; không mặc định miễn phí."
+      },
+      "evidence": [
+        {
+          "sourceId": "hue-countdown",
+          "claim": "identity_schedule_venue",
+          "summary": "Cổng địa phương ghi 20:30 ngày 31/12/2026 đến 00:30 ngày 01/01/2027 tại Quảng trường Văn hóa Thể thao."
+        },
+        {
+          "sourceId": "hue-countdown",
+          "claim": "artists",
+          "summary": "Công bố dàn nghệ sĩ; UBND TP Huế phối hợp Carlsberg Việt Nam."
+        }
+      ],
+      "limitations": "Nguồn công quyền; cần Lead xác nhận trust và tìm điều kiện vào cửa."
+    },
+    {
+      "id": "tang-phuc-20270101",
+      "sourceId": "tg-tang-phuc",
+      "title": "Liveshow Tăng Phúc - Đừng Chờ Anh Nữa",
+      "category": "concert",
+      "region": "north",
+      "city": "Tam Đảo (Phú Thọ)",
+      "country": "VN",
+      "venue": "DMB Coffee, tổ dân phố 1, Tam Đảo, Phú Thọ",
+      "organizer": "Chillpark",
+      "artistsPublished": [
+        "Tăng Phúc",
+        "Trung Quang"
+      ],
+      "schedule": {
+        "localDate": "2027-01-01",
+        "localTime": "19:30",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2027-01-01T12:30:00.000Z",
+        "endsAt": null
+      },
+      "ticket": {
+        "kind": "LISTED_PAID",
+        "sourceId": "tg-tang-phuc",
+        "advertisedPriceVnd": {
+          "min": 750000,
+          "max": 1850000
+        },
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Sương Mờ–Hoàng Hôn 750.000–1.850.000 VND, kèm một đồ uống."
+      },
+      "evidence": [
+        {
+          "sourceId": "tg-tang-phuc",
+          "claim": "identity_schedule_venue",
+          "summary": "01/01/2027 lúc 19:30 tại DMB Coffee, Tam Đảo, Phú Thọ."
+        },
+        {
+          "sourceId": "tg-tang-phuc",
+          "claim": "artists",
+          "summary": "Tăng Phúc, khách mời Trung Quang; BTC Chillpark."
+        },
+        {
+          "sourceId": "tg-tang-phuc",
+          "claim": "ticket_channel",
+          "summary": "Bảng bốn hạng vé 750.000–1.850.000 VND."
+        }
+      ],
+      "limitations": "Tỉnh theo trang sự kiện; không xác nhận tồn vé."
+    },
+    {
+      "id": "valentine-20270214",
+      "sourceId": "tg-valentine",
+      "title": "Valentine in Love 2027",
+      "category": "concert",
+      "region": "north",
+      "city": "Hải Phòng",
+      "country": "VN",
+      "venue": "Nhà hát Hoa Phượng, số 1 Trần Kiên, phường Thủy Nguyên",
+      "organizer": "Công ty Cổ phần Truyền thông Shining Media",
+      "artistsPublished": [
+        "Quốc Thiên",
+        "Nguyễn Đình Tuấn Dũng"
+      ],
+      "schedule": {
+        "localDate": "2027-02-14",
+        "localTime": "20:00",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2027-02-14T13:00:00.000Z",
+        "endsAt": null
+      },
+      "ticket": {
+        "kind": "LISTED_PAID",
+        "sourceId": "tg-valentine",
+        "advertisedPriceVnd": {
+          "min": 700000,
+          "max": 3500000
+        },
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Hạng Valentine 8–1 từ 700.000 đến 3.500.000 VND."
+      },
+      "evidence": [
+        {
+          "sourceId": "tg-valentine",
+          "claim": "identity_schedule_venue",
+          "summary": "Đầu trang ghi 14/02/2027 lúc 20:00, Nhà hát Hoa Phượng; chi tiết xác nhận địa chỉ."
+        },
+        {
+          "sourceId": "tg-valentine",
+          "claim": "artists",
+          "summary": "Quốc Thiên và Nguyễn Đình Tuấn Dũng; mục BTC Shining Media."
+        },
+        {
+          "sourceId": "tg-valentine",
+          "claim": "ticket_channel",
+          "summary": "Bảng giá hạng vé 700.000–3.500.000 VND."
+        }
+      ],
+      "limitations": "Giá thấp nhất có thể không còn mua được; không lưu nhãn hết vé từ index."
+    },
+    {
+      "id": "quoc-thien-20270101",
+      "sourceId": "tg-quoc-thien-jan",
+      "title": "Quốc Thiên tại La Maritza",
+      "category": "concert",
+      "region": "highlands",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "venue": "La Maritza, rooftop Golden Sun Hotel, 01 Bà Huyện Thanh Quan, phường Xuân Hương",
+      "organizer": "La Maritza Show",
+      "artistsPublished": [
+        "Quốc Thiên"
+      ],
+      "schedule": {
+        "localDate": "2027-01-01",
+        "localTime": "17:30",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2027-01-01T10:30:00.000Z",
+        "endsAt": null
+      },
+      "ticket": {
+        "kind": "LISTED_PAID",
+        "sourceId": "tg-quoc-thien-jan",
+        "advertisedPriceVnd": {
+          "min": 1000000,
+          "max": 2950000
+        },
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Standard 1.000.000 và Diamond 2.950.000 VND/khách."
+      },
+      "evidence": [
+        {
+          "sourceId": "tg-quoc-thien-jan",
+          "claim": "identity_schedule_venue",
+          "summary": "Đêm nhạc 01/01/2027 lúc 17:30, rooftop Golden Sun Hotel tại Đà Lạt."
+        },
+        {
+          "sourceId": "tg-quoc-thien-jan",
+          "claim": "artists",
+          "summary": "Quốc Thiên; đơn vị tổ chức La Maritza Show."
+        },
+        {
+          "sourceId": "tg-quoc-thien-jan",
+          "claim": "ticket_channel",
+          "summary": "Bảng giá 1.000.000 đến 2.950.000 VND/khách."
+        }
+      ],
+      "limitations": "Không gộp với suất Lululola tháng 2; chưa xác nhận chỗ trống."
+    },
+    {
+      "id": "quoc-thien-20270220",
+      "sourceId": "tg-quoc-thien-feb",
+      "title": "Liveshow Quốc Thiên tại Lululola Đà Lạt",
+      "category": "concert",
+      "region": "highlands",
+      "city": "Đà Lạt",
+      "country": "VN",
+      "venue": "Lululola Coffee+, 32/2 đường 3/4, phường Xuân Hương",
+      "organizer": null,
+      "artistsPublished": [
+        "Quốc Thiên"
+      ],
+      "schedule": {
+        "localDate": "2027-02-20",
+        "localTime": "17:00",
+        "timeKind": "PERFORMANCE_START",
+        "startsAt": "2027-02-20T10:00:00.000Z",
+        "endsAt": "2027-02-20T12:00:00.000Z"
+      },
+      "ticket": {
+        "kind": "LISTED_PAID",
+        "sourceId": "tg-quoc-thien-feb",
+        "advertisedPriceVnd": {
+          "min": 590000,
+          "max": 2390000
+        },
+        "availability": "UNKNOWN",
+        "onSaleAt": null,
+        "note": "Bảng người lớn C–VVIP 590.000–2.390.000 VND, không tính khuyến mãi."
+      },
+      "evidence": [
+        {
+          "sourceId": "tg-quoc-thien-feb",
+          "claim": "identity_schedule_venue",
+          "summary": "20/02/2027, 17:00–19:00, Lululola Coffee+ tại Đà Lạt."
+        },
+        {
+          "sourceId": "tg-quoc-thien-feb",
+          "claim": "artists",
+          "summary": "Quốc Thiên."
+        },
+        {
+          "sourceId": "tg-quoc-thien-feb",
+          "claim": "ticket_channel",
+          "summary": "Bảng giá công bố 590.000–2.390.000 VND."
+        }
+      ],
+      "limitations": "Cần đối chiếu URL suất trực tiếp tại Lululola, đơn vị tổ chức và biến thể URL seller trước khi cấp source ID."
+    }
+  ],
+  "holds": [
+    {
+      "id": "van-quan",
+      "title": "Chương trình Countdown Chào năm mới 2027",
+      "region": "north",
+      "city": "Hà Nội",
+      "sourceIds": [
+        "hanoigo-van-quan"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Nội dung nêu 21:30 ngày 31/12/2026 tại hồ Văn Quán, phường Hà Đông; đầu trang ghi 00:00–23:59.",
+      "nextReview": "Xác minh giờ từ BTC và điều kiện vào cửa; không lấy 00:00 làm giờ diễn."
+    },
+    {
+      "id": "soc-son",
+      "title": "Countdown 2027 – Sóc Sơn khát vọng vươn xa",
+      "region": "north",
+      "city": "Hà Nội",
+      "sourceIds": [
+        "hanoigo-soc-son"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Nội dung 21:00 ngày 31/12/2026 đến 00:15 ngày 01/01/2027 tại Vườn hoa X1; đầu trang lại ghi cả ngày 31/12. UBND xã Sóc Sơn.",
+      "nextReview": "Xác minh giờ từ BTC và metadata all-day; chưa xác minh vé."
+    },
+    {
+      "id": "danang-concert3",
+      "title": "Da Nang Concert #3 – Symphony of Happiness",
+      "region": "central",
+      "city": "Đà Nẵng",
+      "sourceIds": [
+        "danang-plan",
+        "danang-concert-3"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Ngày 01/01/2027 tại Bảo tàng Đà Nẵng, 42 Bạch Đằng; kế hoạch TP ghi 19:30, bài riêng 18/12 ghi 20:00.",
+      "nextReview": "Bài riêng mới hơn nhưng cần làm rõ giờ và điều kiện vào cửa; không tạo event ID khi mâu thuẫn."
+    },
+    {
+      "id": "danang-bien-dong",
+      "title": "Countdown – Lễ hội Chào năm mới 2027",
+      "region": "central",
+      "city": "Đà Nẵng",
+      "sourceIds": [
+        "danang-plan",
+        "danang-tourism-list"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Cổng du lịch nêu 19:00 ngày 31/12/2026 tại Công viên Biển Đông; cổng TP xác nhận chương trình Larue.",
+      "nextReview": "Tìm trang chương trình riêng của BTC và điều kiện vé."
+    },
+    {
+      "id": "danang-tam-thanh",
+      "title": "Da Nang Countdown 2027 – Đà Nẵng bứt phá tương lai",
+      "region": "central",
+      "city": "Đà Nẵng",
+      "sourceIds": [
+        "danang-plan",
+        "danang-tourism-list"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "22:00 ngày 31/12/2026 tại Quảng trường biển Tam Thanh, phường Quảng Phú.",
+      "nextReview": "Tìm trang chi tiết riêng; listing không đủ event_identity."
+    },
+    {
+      "id": "cantho",
+      "title": "Đại nhạc hội ánh sáng Countdown 2027",
+      "region": "mekong",
+      "city": "Cần Thơ",
+      "sourceIds": [
+        "cantho-news",
+        "cantho-corroboration"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Hai nguồn báo nêu 20:00 ngày 31/12/2026 tại Công viên Sông Hậu, phường Cái Khế; nguồn thứ hai ghi dự kiến.",
+      "nextReview": "Xin trang công bố trực tiếp từ BTC và thông tin vào cửa; không coi báo chí là seller/organizer."
+    },
+    {
+      "id": "khanhhoa",
+      "title": "Chào năm mới 2027 – Khánh Hòa",
+      "region": "central",
+      "city": "Nha Trang và Đông Hải",
+      "sourceIds": [
+        "khanhhoa-news"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Báo dẫn thông tin tối 31/12/2026 đến 00:15 ngày 01/01/2027 tại quảng trường 2 tháng 4 và 16 tháng 4.",
+      "nextReview": "Xác minh từng venue, giờ mở màn cụ thể và kênh vé; không gộp hai điểm."
+    },
+    {
+      "id": "nguyen-hue",
+      "title": "Countdown 2027 đường đi bộ Nguyễn Huệ",
+      "region": "south",
+      "city": "TP. Hồ Chí Minh",
+      "sourceIds": [
+        "tphcm-nguyen-hue"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Công bố chấp thuận chuỗi 28–31/12/2026, đường đi bộ Nguyễn Huệ; đơn vị thực hiện I.S.E.E; chưa có giờ suất.",
+      "nextReview": "Tìm lịch theo suất, điều kiện vào cửa; không lấy giờ lắp đặt làm giờ sự kiện."
+    },
+    {
+      "id": "ky-uc-hanoi2",
+      "title": "Ký ức Hà Nội 2 – TP.HCM",
+      "region": "south",
+      "city": "TP. Hồ Chí Minh",
+      "sourceIds": [
+        "tg-ky-uc"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Đầu trang và giới thiệu ghi 06/03/2027 20:00, Nhà hát Hòa Bình TP.HCM; đoạn giá vé lại ghi Cung Hữu nghị Việt Xô, Hà Nội và ngày không hợp lệ.",
+      "nextReview": "Yêu cầu seller/BTC chỉnh địa điểm và ngày; không nhập catalog."
+    },
+    {
+      "id": "vnso189",
+      "title": "Hòa nhạc đặt vé trước số 189",
+      "region": "north",
+      "city": "Hà Nội",
+      "sourceIds": [
+        "vnso-calendar",
+        "tg-vnso-189"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "VNSO hiển thị 27/01/2027 13:00 không ghi timezone; TicketGo ghi 20:00–22:00 tại Học viện Âm nhạc Quốc gia.",
+      "nextReview": "Hỏi BTC timezone và giờ địa phương; không tự suy diễn 13:00 UTC."
+    },
+    {
+      "id": "dalat-festival",
+      "title": "Bế mạc Festival Hoa Đà Lạt XI – Chào năm mới 2027",
+      "region": "highlands",
+      "city": "Đà Lạt",
+      "sourceIds": [
+        "lamdong-festival"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Index tuần trước ghi 20:00 ngày 31/12/2026 tại Quảng trường Lâm Viên, miễn phí; khi mở chi tiết chỉ thấy đang tải.",
+      "nextReview": "Kiểm chứng nội dung hiện hành và kế hoạch 9104/KH-UBND; không dùng giá từ snippet cũ."
+    },
+    {
+      "id": "ninh-binh",
+      "title": "PHOCO COUNTDOWN 2027 – Nối mạch ngàn năm",
+      "region": "north",
+      "city": "Ninh Bình",
+      "sourceIds": [
+        "ninhbinh-tourism"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Trang du lịch nêu tối 31/12/2026 ở Phố cổ Hoa Lư; Juky San, Isaac, Phúc Du; không ghi giờ chính xác.",
+      "nextReview": "Tìm trang BTC, giờ bắt đầu, điều kiện vé."
+    },
+    {
+      "id": "ha-long",
+      "title": "Chương trình Countdown 2027 Hạ Long",
+      "region": "north",
+      "city": "Quảng Ninh",
+      "sourceIds": [
+        "quangninh-detail"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Kết quả tìm kiếm nhắc Quảng trường 30/10 nhưng mở trang nguồn thất bại.",
+      "nextReview": "Kiểm chứng trực tiếp ngày giờ, địa điểm, vé."
+    },
+    {
+      "id": "dat-g",
+      "title": "Chillpark Tam Đảo – Ngày Mai Em Đi Mất (Đạt G)",
+      "region": "north",
+      "city": "Tam Đảo",
+      "sourceIds": [
+        "ticketbox-dat-g"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "Index chỉ ra suất 02/01/2027; mở trang chỉ hiện khung lịch diễn, không đủ giờ, địa điểm và giá.",
+      "nextReview": "Dùng Ticketbox read-only theo quyền được cấp hoặc xác nhận trực tiếp BTC; không dùng tồn vé từ snippet."
+    },
+    {
+      "id": "phu-quoc",
+      "title": "Phu Quoc Mega Countdown 2027 – The Year of Stars",
+      "region": "mekong",
+      "city": "Phú Quốc (An Giang)",
+      "sourceIds": [
+        "sunworld-series",
+        "sunworld-package-news",
+        "sunworld-booking"
+      ],
+      "decision": "HOLD",
+      "publishedFacts": "BTC công bố chuỗi 31/12/2026–02/01/2027, khai hội 17:00 ngày 31/12 tại Thị trấn Hoàng Hôn, nhiều địa điểm. Gói Mega Countdown 1.350.000 VND từ 22:00; combo 3.500.000 VND từ 17:00; trang booking chính thức chỉ mở ra shell.",
+      "nextReview": "Tách đêm, venue, loại combo theo mã sản phẩm; không gán giá combo vào vé concert hoặc xác nhận tồn."
+    }
+  ]
+}

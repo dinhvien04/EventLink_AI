@@ -1,7 +1,7 @@
 import { one, rows, sql, WorkspaceError } from "../db/client.ts";
 import type { WorkspaceDb } from "../db/client.ts";
 import type { Evidence, WatchRecord, TicketStatus } from "../../contracts/eventlink.ts";
-import { requireWatchableCatalogEvent, fresh } from "../db/catalog.ts";
+import { requireWatchableCatalogEvent, currentEvidence, fresh } from "../db/catalog.ts";
 import { bad,bool,consent,id,nowIso,obj } from "../db/validation.ts";
 
 type WatchRow={id:string;event_id:string;offer_key:string;title:string;enabled:number;notify_status:number;notify_release:number;
@@ -16,11 +16,13 @@ function watchSelect(db:WorkspaceDb){
 }
 function toWatch(r:WatchRow,now:string):WatchRecord & {offerId:string|null;notifyStatus:boolean;notifyRelease:boolean;lastKnownStatus:TicketStatus|null;lastAttemptAt:string|null;releaseAt:string|null;lastAnnouncedReleaseAt:string|null;lastError:string|null;createdAt:string;updatedAt:string;notificationChannel:"in_app"}{
  const observation=r.observation_json?JSON.parse(r.observation_json) as {evidence:Evidence[];releaseAt:string|null}:null;
+ const raw=observation?.evidence??[],evidence=currentEvidence(raw);
+ const revoked=raw.length!==evidence.length;
  return {id:r.id,eventId:r.event_id,offerId:r.offer_key||null,eventTitle:r.title,enabled:r.enabled===1,
  notifyStatus:r.notify_status===1,notifyRelease:r.notify_release===1,
- status:fresh(r.checked_at,now,2*60_000)?r.status:"UNKNOWN",lastKnownStatus:r.last_known_status,
- lastCheckedAt:r.checked_at,lastAttemptAt:r.last_attempt_at,nextCheckAt:r.enabled?r.next_check_at:null,releaseAt:fresh(r.checked_at,now)&&observation?.releaseAt===r.release_at?r.release_at:null,lastAnnouncedReleaseAt:r.release_at,
- changes:JSON.parse(r.changes_json) as string[],evidence:observation?.evidence??[],lastError:r.last_error,createdAt:r.created_at,updatedAt:r.updated_at,
+ status:!revoked&&fresh(r.checked_at,now,2*60_000)?r.status:"UNKNOWN",lastKnownStatus:revoked?null:r.last_known_status,
+ lastCheckedAt:r.checked_at,lastAttemptAt:r.last_attempt_at,nextCheckAt:r.enabled?r.next_check_at:null,releaseAt:!revoked&&fresh(r.checked_at,now)&&observation?.releaseAt===r.release_at?r.release_at:null,lastAnnouncedReleaseAt:revoked?null:r.release_at,
+ changes:revoked?[]:JSON.parse(r.changes_json) as string[],evidence,lastError:r.last_error,createdAt:r.created_at,updatedAt:r.updated_at,
  notificationChannel:"in_app" as const};
 }
 export async function listWatches(db:WorkspaceDb,ownerId:string,now=nowIso()){
@@ -71,8 +73,12 @@ export async function listNotifications(db:WorkspaceDb,ownerId:string){
  FROM workspace_notifications n JOIN workspace_watches w ON w.id=n.watch_id JOIN workspace_watch_changes c ON c.id=n.change_id
  JOIN workspace_watch_targets t ON t.id=c.target_id JOIN workspace_events e ON e.id=t.event_id
  WHERE w.owner_id=? ORDER BY n.created_at DESC,n.id LIMIT 50`,ownerId);
- return result.map(n=>({id:n.id,watchId:n.watch_id,title:n.title,kind:n.kind,oldValue:n.old_value,newValue:n.new_value,
- observedAt:n.observed_at,createdAt:n.created_at,readAt:n.read_at,evidence:JSON.parse(n.evidence_json),channel:"in_app" as const,deliveryStatus:"stored" as const}));
+ return result.flatMap(n=>{
+  const raw=JSON.parse(n.evidence_json) as Evidence[],evidence=currentEvidence(raw);
+  if(!evidence.length||raw.length!==evidence.length)return [];
+  return [{id:n.id,watchId:n.watch_id,title:n.title,kind:n.kind,oldValue:n.old_value,newValue:n.new_value,
+ observedAt:n.observed_at,createdAt:n.created_at,readAt:n.read_at,evidence,channel:"in_app" as const,deliveryStatus:"stored" as const}];
+ });
 }
 export async function markNotificationRead(db:WorkspaceDb,ownerId:string,notificationId:string,now=nowIso()){
  const r=await one<{id:string;read_at:string}>(db,`UPDATE workspace_notifications SET read_at=COALESCE(read_at,?) WHERE id=? AND
