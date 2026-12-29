@@ -19,7 +19,9 @@ export function DiscoverySource({ event, now, stale = false }: { event: Event; n
       <Icon size={15} aria-hidden="true" />
       {state === "verified" ? t("Nguồn sự kiện đã xác minh", "Event source verified") :
         state === "older" ? t("Nguồn đã cũ", "Older source evidence") :
-        event.evidence.some(e => e.claim === "discovery_listing")
+        event.evidence.some(e => e.sourceType === "secondary" && e.claim === "event_identity")
+          ? t("Lịch từ báo chí · chưa xác nhận vé", "Reported schedule · tickets unconfirmed")
+          : event.evidence.some(e => e.claim === "discovery_listing")
           ? t("Lịch đăng công khai · chưa xác minh", "Published listing · unverified")
           : t("Nguồn sự kiện chưa xác minh", "Event source unverified")}
     </span>

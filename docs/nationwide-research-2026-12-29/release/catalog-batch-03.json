@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "sourceId": "hcm-2027-new-year-press",
+      "occurrenceKey": "binh-duong-art-20261231",
+      "observedAt": "2026-12-29T09:17:16.738Z",
+      "event": {
+        "id": "event_ab1ccfaae707e6b11e1fec53",
+        "title": "Chương trình nghệ thuật chào năm mới tại Bình Dương",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2026-12-31T12:30:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Công viên Trung tâm Thành phố mới, phường Bình Dương",
+        "city": "TP. Hồ Chí Minh",
+        "country": "VN",
+        "officialUrl": "https://tphcm.baochinhphu.vn/to-chuc-chuoi-hoat-dong-don-chao-tet-duong-lich-nam-2027-101261204151550234.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_1284062c6fe6719d9e21ee7c",
+            "url": "https://tphcm.baochinhphu.vn/to-chuc-chuoi-hoat-dong-don-chao-tet-duong-lich-nam-2027-101261204151550234.htm",
+            "title": "Theo Báo Điện tử Chính phủ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-29T09:17:16.738Z",
+            "claim": "event_identity",
+            "excerpt": "name=Chương trình nghệ thuật chào năm mới tại Bình Dương; startsAt=2026-12-31T12:30:00.000Z; venue=Công viên Trung tâm Thành phố mới, phường Bình Dương",
+            "limitations": "Lịch theo kế hoạch UBND Thành phố; chưa công bố giờ kết thúc. Chỉ dữ kiện lịch báo chí, không xác nhận vé hoặc quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "dongnai-2027-swanbay-press",
+      "occurrenceKey": "swanbay-countdown-20261231",
+      "observedAt": "2026-12-29T09:17:16.738Z",
+      "event": {
+        "id": "event_d94500479b6a12a60cf187d7",
+        "title": "Countdown Đồng Nai 2027 – Kiến tạo tương lai",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2026-12-31T10:00:00.000Z",
+        "endsAt": "2026-12-31T17:15:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Khu đô thị SwanBay, Đại Phước",
+        "city": "Đồng Nai",
+        "country": "VN",
+        "officialUrl": "https://baochinhphu.vn/dong-nai-chao-nam-moi-2027-voi-dai-tiec-am-nhac-anh-sang-va-cong-nghe-102261228102831161.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_1e9dfff3bafd659bbde63191",
+            "url": "https://baochinhphu.vn/dong-nai-chao-nam-moi-2027-voi-dai-tiec-am-nhac-anh-sang-va-cong-nghe-102261228102831161.htm",
+            "title": "Theo Báo Điện tử Chính phủ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-29T09:17:16.738Z",
+            "claim": "event_identity",
+            "excerpt": "name=Countdown Đồng Nai 2027 – Kiến tạo tương lai; startsAt=2026-12-31T10:00:00.000Z; venue=Khu đô thị SwanBay, Đại Phước; endsAt=2026-12-31T17:15:00.000Z",
+            "limitations": "Một đêm hội: khu trải nghiệm mở 17:00, nghệ thuật chào mừng 20:30, chương trình chính 22:00; kế hoạch 441/KH-UBND được báo Đảng Đồng Nai dẫn ngày 19/12 dự kiến kết thúc 00:15 ngày 01/01. Chỉ dữ kiện lịch báo chí, không xác nhận vé hoặc quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "cantho-2027-schedule-press",
+      "occurrenceKey": "ninh-kieu-water-drone-20261230",
+      "observedAt": "2026-12-29T09:17:16.738Z",
+      "event": {
+        "id": "event_27767a685601b434083d8126",
+        "title": "Nhạc nước và trình diễn drone tại Ninh Kiều",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2026-12-30T14:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Cầu đi bộ Ninh Kiều",
+        "city": "Cần Thơ",
+        "country": "VN",
+        "officialUrl": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_4f80bb92ffda075a29277791",
+            "url": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+            "title": "Theo Báo điện tử Cần Thơ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-29T09:17:16.738Z",
+            "claim": "event_identity",
+            "excerpt": "name=Nhạc nước và trình diễn drone tại Ninh Kiều; startsAt=2026-12-30T14:00:00.000Z; venue=Cầu đi bộ Ninh Kiều",
+            "limitations": "Lịch công bố sau khai mạc; giờ kết thúc chưa rõ. Chỉ dữ kiện lịch báo chí, không xác nhận vé hoặc quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "cantho-2027-schedule-press",
+      "occurrenceKey": "song-hau-countdown-20261231",
+      "observedAt": "2026-12-29T09:17:16.738Z",
+      "event": {
+        "id": "event_308e071f90605748929973e5",
+        "title": "Countdown Cần Thơ 2027 tại Công viên Sông Hậu",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2026-12-31T13:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Công viên Sông Hậu, phường Cái Khế",
+        "city": "Cần Thơ",
+        "country": "VN",
+        "officialUrl": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_e10eaf2dd6e41b03c0c39394",
+            "url": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+            "title": "Theo Báo điện tử Cần Thơ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-29T09:17:16.738Z",
+            "claim": "event_identity",
+            "excerpt": "name=Countdown Cần Thơ 2027 tại Công viên Sông Hậu; startsAt=2026-12-31T13:00:00.000Z; venue=Công viên Sông Hậu, phường Cái Khế",
+            "limitations": "Lịch ngày 22/12 và bản cập nhật công bố 20:00; chưa có giờ kết thúc, không xác nhận nghệ sĩ. Chỉ dữ kiện lịch báo chí, không xác nhận vé hoặc quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "cantho-2027-schedule-press",
+      "occurrenceKey": "cityhall-art-mapping-20270101",
+      "observedAt": "2026-12-29T09:17:16.738Z",
+      "event": {
+        "id": "event_78c6522f7e0e398ee48aaa5a",
+        "title": "Biểu diễn nghệ thuật và trình chiếu 3D Cần Thơ – 01/01",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-01T12:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Trụ sở UBND TP Cần Thơ",
+        "city": "Cần Thơ",
+        "country": "VN",
+        "officialUrl": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_67d392048d2b8bdc695bbe3f",
+            "url": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+            "title": "Theo Báo điện tử Cần Thơ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-29T09:17:16.738Z",
+            "claim": "event_identity",
+            "excerpt": "name=Biểu diễn nghệ thuật và trình chiếu 3D Cần Thơ – 01/01; startsAt=2027-01-01T12:00:00.000Z; venue=Trụ sở UBND TP Cần Thơ",
+            "limitations": "Theo lịch cập nhật hai đêm 1 và 2/1; mỗi đêm là một chương trình gồm biểu diễn và mapping. Chỉ dữ kiện lịch báo chí, không xác nhận vé hoặc quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "cantho-2027-schedule-press",
+      "occurrenceKey": "cityhall-art-mapping-20270102",
+      "observedAt": "2026-12-29T09:17:16.738Z",
+      "event": {
+        "id": "event_eee41d0543dcf5afd37d113a",
+        "title": "Biểu diễn nghệ thuật và trình chiếu 3D Cần Thơ – 02/01",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-02T12:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Trụ sở UBND TP Cần Thơ",
+        "city": "Cần Thơ",
+        "country": "VN",
+        "officialUrl": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_d6c1d9b42e87c5e06415498a",
+            "url": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+            "title": "Theo Báo điện tử Cần Thơ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-29T09:17:16.738Z",
+            "claim": "event_identity",
+            "excerpt": "name=Biểu diễn nghệ thuật và trình chiếu 3D Cần Thơ – 02/01; startsAt=2027-01-02T12:00:00.000Z; venue=Trụ sở UBND TP Cần Thơ",
+            "limitations": "Theo lịch cập nhật hai đêm 1 và 2/1; mỗi đêm là một chương trình gồm biểu diễn và mapping. Chỉ dữ kiện lịch báo chí, không xác nhận vé hoặc quyền tham dự."
+          }
+        ]
+      }
+    }
+  ]
+}

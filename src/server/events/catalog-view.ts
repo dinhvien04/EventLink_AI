@@ -6,7 +6,7 @@ import type {
 } from "../../contracts/eventlink.ts";
 import { authoritative, currentCatalogAuthority, fresh, type CatalogEvent } from "../db/catalog.ts";
 import type { TrustPolicy } from "./extraction.ts";
-import { isManualScheduleUrl,manualCatalogTrust } from "./manual-catalog-trust.ts";
+import { isManualScheduleUrl,isReviewedSecondaryScheduleUrl,manualCatalogTrust } from "./manual-catalog-trust.ts";
 import { canonicalUrl } from "../search/url.ts";
 
 const STATUS_MAX_AGE = 2 * 60_000;
@@ -28,6 +28,16 @@ function statusClaimMatches(status: TicketStatus, claim: string): boolean {
  */
 export function publicCatalogEvent(raw: CatalogEvent, now: string, trust: TrustPolicy = manualCatalogTrust()): Event {
   const catalog = currentCatalogAuthority(raw, trust);
+  // The storage reference is an exact reviewed news article, not an official
+  // event/booking URL. Never propagate it into official verification or watches.
+  const secondary = isReviewedSecondaryScheduleUrl(raw.officialUrl);
+  if (secondary) {
+    catalog.evidence = raw.evidence.filter(e=>e.sourceType==="secondary"&&e.claim==="event_identity"&&e.url===raw.officialUrl);
+    catalog.officialUrl = null;
+    catalog.organizer = null;
+    catalog.offers = [];
+    catalog.accessibility = {status:"unknown",details:null,evidenceIds:[]};
+  }
   const manualOnly = isManualScheduleUrl(catalog.officialUrl);
   if (manualOnly) {
     catalog.evidence = catalog.evidence.filter(e=>e.claim==="event_identity"&&e.url===catalog.officialUrl);

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Event, TicketOffer } from "../../contracts/eventlink.ts";
 import { canonicalUrl } from "../search/url.ts";
-import { isManualScheduleUrl,manualCatalogTrust } from "../events/manual-catalog-trust.ts";
+import { isManualScheduleUrl,isReviewedSecondaryScheduleUrl,manualCatalogTrust } from "../events/manual-catalog-trust.ts";
 import { suspiciousText } from "../search/types.ts";
 import { authoritative,catalogEventStatements,evidenceInput,fresh,reserveCatalogIngest,statusEvidenceMatches } from "./catalog.ts";
 import { one,sql,WorkspaceError,type SqlValue,type WorkspaceDb } from "./client.ts";
@@ -31,8 +31,8 @@ function normalizeItem(input:unknown,source:Source,now:string){
  if(!at||at>now)throw unreviewed();
  const raw=obj(x.event);
  exactKeys(raw,["id","title","category","organizer","startsAt","endsAt","timezone","venue","city","country","officialUrl","offers","accessibility","evidence","registrationConditions","description"]);
- const trust=manualCatalogTrust();
- if(source.kind!=="event"||source.enabled!==0||canonicalUrl(source.url)!==source.url||!authoritative(trust.sourceType(source.url))||raw.officialUrl!==source.url)throw unreviewed();
+ const trust=manualCatalogTrust(),secondary=isReviewedSecondaryScheduleUrl(source.url);
+ if(source.kind!=="event"||source.enabled!==0||canonicalUrl(source.url)!==source.url||(!secondary&&!authoritative(trust.sourceType(source.url)))||raw.officialUrl!==source.url)throw unreviewed();
  if(typeof raw.id!=="string"||!/^event_[a-f0-9]{24}$/.test(raw.id)||!categories.has(String(raw.category)))bad("Invalid canonical event identity.");
  if(suspiciousText(JSON.stringify(raw)))throw unreviewed();
  const evidence=array(raw.evidence,"evidence",40).map(evidenceInput);
@@ -40,9 +40,9 @@ function normalizeItem(input:unknown,source:Source,now:string){
  // inventory, prices, artist notices, or accessibility claims.
  const access=obj(raw.accessibility);
  if(isManualScheduleUrl(source.url)&&
-    (array(raw.offers,"offers",20).length||raw.description!=null||raw.registrationConditions!=null||(access.status!=="unknown"||access.details!==null||array(access.evidenceIds,"accessibility evidence",12).length>0)||evidence.some(e=>e.claim!=="event_identity"||e.url!==source.url)||
+    (array(raw.offers,"offers",20).length||raw.description!=null||raw.registrationConditions!=null||(secondary&&raw.organizer!=null)||(access.status!=="unknown"||access.details!==null||array(access.evidenceIds,"accessibility evidence",12).length>0)||evidence.some(e=>e.claim!=="event_identity"||e.url!==source.url)||
      array(x.artistNames??[],"artistNames",20).length||x.onSaleAt!=null))throw unreviewed();
- if(evidence.some(e=>canonicalUrl(e.url)!==e.url||!authoritative(e.sourceType)||trust.sourceType(e.url)!==e.sourceType||!fresh(e.retrievedAt,at,120000)||e.claim==="discovery_listing"))throw unreviewed();
+ if(evidence.some(e=>canonicalUrl(e.url)!==e.url||(secondary?e.sourceType!=="secondary"||e.url!==source.url||e.claim!=="event_identity":!authoritative(e.sourceType)||trust.sourceType(e.url)!==e.sourceType)||!fresh(e.retrievedAt,at,120000)||e.claim==="discovery_listing"))throw unreviewed();
  if(!evidence.some(e=>e.url===source.url&&e.claim==="event_identity")||evidence.map(e=>e.retrievedAt).sort().at(-1)!==at)throw unreviewed();
  const offers=array(raw.offers,"offers",20).map(input=>{
   const o=obj(input);exactKeys(o,["id","category","seatingType","priceMin","priceMax","currency","status","bookingUrl","checkedAt","evidenceIds","explanation"]);
