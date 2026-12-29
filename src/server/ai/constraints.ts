@@ -1,5 +1,5 @@
 import type { AssistantRequest, Event, SearchEventsRequest, TicketOffer } from "../../contracts/eventlink.ts";
-import { normalizeIdentity } from "../events/extraction.ts";
+import { normalizeIdentity, vietnamCity } from "../events/extraction.ts";
 import { matchesSearch } from "../events/service.ts";
 import { object, parseSearch } from "../events/validation.ts";
 
@@ -11,8 +11,17 @@ const day = 86_400_000;
 const ict = 7 * 3_600_000;
 const date = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-// The current UI sends the prompt text without structured filters. Recognize
-// only the two known bilingual shortcuts, never guess a budget from arbitrary digits.
+// Only accept a complete city-only concert query with an optional civil day.
+// Leave artist names, qualifiers and multi-city requests to the normal planner.
+function concertQuery(message: string, locale: "vi" | "en"): SearchEventsRequest | undefined {
+  const match = /^(?:(?:tìm|tim|find|show|show me)\s+)?(?:concerts?|đêm nhạc|dem nhac|hòa nhạc|hoà nhạc|hoa nhac)\s+(?:(?:ở|o|tại|tai|in)\s+)?([\p{L} .]+?)(?:\s+(?:(?:ngày|ngay|on)\s+)?(?:(\d{1,2})\/(\d{1,2})\/(\d{4})|(\d{4}-\d{2}-\d{2})))?[?.!]?$/iu.exec(message);
+  if (!match || !vietnamCity(match[1])) return;
+  const [, city, d, m, y, iso] = match;
+  const when = iso ?? (d ? y + "-" + m.padStart(2, "0") + "-" + d.padStart(2, "0") : undefined);
+  if (when && (!Number.isFinite(Date.parse(when)) || date(Date.parse(when)) !== when)) return;
+  return { locale, city: city.trim(), categories: ["concert"], dateFrom: when, dateTo: when };
+}
+
 export function shortcut(input: AssistantRequest, now = Date.now()): SearchEventsRequest | undefined {
   const text = normalizeIdentity(input.message);
   const locale = input.locale ?? "vi";
@@ -28,12 +37,21 @@ export function shortcut(input: AssistantRequest, now = Date.now()): SearchEvent
     return { locale, city: "Hà Nội", categories: ["career"], keyword: locale === "vi" ? "hội chợ việc làm" : "career fair",
       maxBudget: locale === "vi" ? 100000 : 99999 };
   }
+  if (!input.history.length) return concertQuery(input.message, locale);
 }
 
 export function searchArgs(name: string, raw: string, input: AssistantRequest) {
   const catalog = name === "search_concert_catalog";
-  const args = JSON.parse(raw);
-  const source = catalog ? object(args, ["city", "keyword", "from", "to"]) : args;
+  // Workers AI can encode optional tool arguments as strings. Validate
+  // keys before omitting placeholders, and keep public input validation strict.
+  const source = object(JSON.parse(raw), catalog ? ["city", "keyword", "from", "to"] :
+    ["keyword", "city", "dateFrom", "dateTo", "categories", "maxBudget", "freeOnly", "locale", "accessibilityPreferences"]);
+  for (const [key, value] of Object.entries(source)) {
+    if (value === null || value === "null") delete source[key];
+    else if (typeof value === "string" && ["categories", "accessibilityPreferences", "freeOnly", "maxBudget"].includes(key)) {
+      source[key] = JSON.parse(value);
+    }
+  }
   const fields = catalog ? { city: source.city, keyword: source.keyword, dateFrom: source.from, dateTo: source.to } : source;
   // parseSearch returns keys with undefined values. Only explicit user fields
   // replace model suggestions. Revalidate the combined dates and field types.
