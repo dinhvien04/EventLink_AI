@@ -103,3 +103,23 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  const checkedAt=evidence.map(e=>e.retrievedAt).sort().at(-1)??null;
  return {events,evidence,persistedEventIds:events.map(e=>e.id),freshness:{checkedAt,stale:true},searchSource:"catalog",warnings:[events.length?"CATALOG_SNAPSHOT":"CATALOG_EMPTY",...(search.accessibilityPreferences?.length?["CATALOG_ACCESSIBILITY_UNCONFIRMED"]:[])],nextCursor:candidates.length>limit?encodeCursor(selected.at(-1)!):null};
 }
+
+/** Interactive search only. GET pagination still returns exactly one keyset page.
+ * Stop between reads rather than abandoning a running database operation. */
+export async function firstVisibleCatalogPage(
+  db: WorkspaceDb, search: SearchEventsRequest, now: string, trust: TrustPolicy,
+  elapsedClock = () => performance.now(),
+): Promise<CatalogSearchResponse> {
+  const deadline = elapsedClock() + 1500;
+  let cursor: string | undefined;
+  for (let page = 1; ; page++) {
+    const result = await queryCatalog(db, search, now, {trust, cursor});
+    if (result.events.length || !result.nextCursor) return result;
+    if (page >= 4 || elapsedClock() >= deadline) {
+      return {...result, warnings: [
+        ...result.warnings.filter(w => w !== "CATALOG_EMPTY"), "CATALOG_SCAN_INCOMPLETE",
+      ]};
+    }
+    cursor = result.nextCursor;
+  }
+}

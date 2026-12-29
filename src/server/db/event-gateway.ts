@@ -4,12 +4,12 @@ import { parseSearch,parseOfficial,parseRead,parseVerify,object } from "../event
 import { canonicalUrl } from "../search/url.ts";
 import { RetrievalError } from "../search/types.ts";
 import { authoritative,currentEvidence,fresh,getCatalogEvent,persistCatalogEvent } from "./catalog.ts";
-import { WorkspaceError,type WorkspaceDb } from "./client.ts";
+import { one,WorkspaceError,type WorkspaceDb } from "./client.ts";
 import { reserveQuota } from "./session.ts";
 import { createSequentialSearchQuota, SEARCH_MONTHLY_CAP, SEARCH_DAILY_CAP } from "./search-quota.ts";
 import { configuredTrust, type TrustPolicy } from "../events/extraction.ts";
-import { catalogEnabled,queryCatalog } from "./catalog-search.ts";
-import { manualCatalogTrust } from "../events/manual-catalog-trust.ts";
+import { catalogEnabled,firstVisibleCatalogPage } from "./catalog-search.ts";
+import { isManualScheduleUrl, isReviewedSecondaryScheduleUrl, manualCatalogTrust } from "../events/manual-catalog-trust.ts";
 import { nowIso } from "./validation.ts";
 
 export interface PersistedDiscovery { persistedEventIds:string[]; warnings:string[] }
@@ -52,14 +52,25 @@ type Prepared={request:VerifyTicketRequest;relatedUrls:string[];context?:Trusted
 /** Retrieve a durable official reference on cold starts. Model URLs cannot
  * override a known catalog identity. B still applies its own allowlist/SSRF.
  */
-async function prepareVerification(db:WorkspaceDb,input:VerifyTicketRequest,now:string,trust:TrustPolicy):Promise<Prepared>{
+async function prepareVerification(db:WorkspaceDb,input:VerifyTicketRequest,now:string,trust:TrustPolicy):Promise<Prepared|null>{
  if(!input.eventId)return {request:input,relatedUrls:[]};
  const event=await getCatalogEvent(db,input.eventId,now);
  if(!event)return {request:input,relatedUrls:[]};
  if(input.offerId&&!event.offers.some(o=>o.id===input.offerId))throw new WorkspaceError("OFFER_NOT_FOUND","Offer is not in the catalog.",404);
  const primary=canonicalUrl(event.officialUrl??"");
- if(primary&&(!authoritative(trust.sourceType(primary))||currentEvidence(event.evidence,trust).length!==event.evidence.filter(e=>authoritative(e.sourceType)).length))throw new WorkspaceError("OFFICIAL_SOURCE_UNAVAILABLE","Recorded source requires renewed review.",400);
  if(input.officialUrl&&primary&&canonicalUrl(input.officialUrl)!==primary)throw new WorkspaceError("INVALID_INPUT","Official URL does not match the persisted event.",400);
+ // Display approval alone never authorizes a ticket read. Require the exact
+ // reviewed identity and admin-controlled registry, never the operator ledger.
+ if(primary && isManualScheduleUrl(primary)){
+  const expected = isReviewedSecondaryScheduleUrl(primary) ? "secondary" : "official_organizer";
+  const identityOnly = event.officialUrl===primary && !event.offers.length &&
+    event.evidence.length>0 && event.evidence.every(e=>
+      e.url===primary && e.claim==="event_identity" && e.sourceType===expected && e.retrievedAt<=now);
+  if(identityOnly && await one(db,`SELECT 1 FROM workspace_concert_sources
+    WHERE url=? AND kind='event' AND enabled=0 LIMIT 1`,primary))return null;
+  throw new WorkspaceError("OFFICIAL_SOURCE_UNAVAILABLE","Schedule identity is not verified.",400);
+ }
+ if(primary&&(!authoritative(trust.sourceType(primary))||currentEvidence(event.evidence,trust).length!==event.evidence.filter(e=>authoritative(e.sourceType)).length))throw new WorkspaceError("OFFICIAL_SOURCE_UNAVAILABLE","Recorded source requires renewed review.",400);
  if(!primary||!event.evidence.some(e=>authoritative(e.sourceType)&&canonicalUrl(e.url)===primary))return {request:input,relatedUrls:[]};
  const relatedUrls=[...new Set(event.evidence.filter(e=>authoritative(e.sourceType)).map(e=>canonicalUrl(e.url)).filter((u):u is string=>!!u&&u!==primary))];
  return {request:{...input,officialUrl:primary},relatedUrls,context:{eventId:input.eventId,officialUrl:primary,offerId:input.offerId,relatedUrls}};
@@ -85,8 +96,8 @@ export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayServic
    const args:SearchEventsRequest=parseSearch(input);
    const start=clock();
    const useCatalog=options.catalogFirst??catalogEnabled();
-   const snapshot=useCatalog?await queryCatalog(db,args,start,{trust:manualCatalogTrust(process.env,trust())}):null;
-   if(snapshot?.events.length)return {...snapshot,persistedEventIds:snapshot.persistedEventIds??[]};
+   const snapshot=useCatalog?await firstVisibleCatalogPage(db,args,start,manualCatalogTrust(process.env,trust())):null;
+   if(snapshot && (snapshot.events.length || snapshot.nextCursor))return {...snapshot,persistedEventIds:snapshot.persistedEventIds??[]};
    const fallback=()=>({...snapshot!,persistedEventIds:snapshot!.persistedEventIds??[],warnings:[...snapshot!.warnings,"CATALOG_PROVIDER_UNAVAILABLE"]});
    try{
     if(!priority)await reserveDiscovery(db,service,start);await reserveRead(db,start);
@@ -105,13 +116,18 @@ export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayServic
   },
   async verifyTicketAvailability(input:unknown):Promise<VerifyTicketResponse>{
    const p=await prepareVerification(db,parseVerify(input),clock(),trust());
+   if(!p)return {status:"UNKNOWN",checkedAt:null,evidence:[],warnings:["TICKET_VERIFICATION_UNAVAILABLE"]};
    await reserveRead(db,clock());
    try{return conservativeVerification(await service.verifyTicketAvailability(p.request,p.context),p.relatedUrls,clock());}
    catch(error){if(error instanceof RetrievalError&&(error.code==="RATE_LIMIT"||error.code==="QUOTA"))throw denyQuota();throw error;}
   },
   async compareTickets(input:VerifyTicketRequest[]){
    if(!Array.isArray(input)||input.length<2||input.length>3)throw new WorkspaceError("INVALID_INPUT","Compare two or three ticket references.");
-   const prepared=await Promise.all(input.map(args=>prepareVerification(db,parseVerify(args),clock(),trust())));
+   const prepared=await Promise.all(input.map(async args=>{
+    const p=await prepareVerification(db,parseVerify(args),clock(),trust());
+    if(!p)throw new WorkspaceError("OFFICIAL_SOURCE_UNAVAILABLE","Schedule has no ticket authority.",400);
+    return p;
+   }));
    await reserveRead(db,clock(),prepared.length);
    const result=await service.compareTickets(prepared.map(p=>p.request),prepared.map(p=>p.context));
    return {...result,tickets:result.tickets.map((t,i)=>{
