@@ -1,10 +1,11 @@
-import { activeCatalogWindow } from "./catalog-lifecycle.ts";
 import type { CatalogSearchResponse, SearchEventsRequest } from "../../contracts/eventlink.ts";
-import { configuredTrust, vietnamCity, type TrustPolicy } from "../events/extraction.ts";
+import { vietnamCity, type TrustPolicy } from "../events/extraction.ts";
 import { publicCatalogEvent } from "../events/catalog-view.ts";
 import { InputError, parseSearch } from "../events/validation.ts";
 import { authoritative, getCatalogEvents } from "./catalog.ts";
 import { rows, type SqlValue, type WorkspaceDb } from "./client.ts";
+import { manualCatalogTrust } from "../events/manual-catalog-trust.ts";
+import { activeCatalogWindow } from "./catalog-lifecycle.ts";
 
 export const catalogEnabled = () => process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED === "1";
 export const foldCatalog = (value: string) => value.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
@@ -44,7 +45,7 @@ export function catalogQueryParams(url:URL){
 export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy}={}):Promise<CatalogSearchResponse>{
  const limit=opts.limit??12;
  if(!Number.isInteger(limit)||limit<1||limit>20)throw new InputError("Invalid catalog limit.");
- const cursor=decodeCursor(opts.cursor), trust=opts.trust??configuredTrust();
+ const cursor=decodeCursor(opts.cursor), trust=opts.trust??manualCatalogTrust();
  const pg=db.dialect==="postgres";
  const conditions=["e.official_url IS NOT NULL","EXISTS (SELECT 1 FROM workspace_evidence p WHERE p.event_id=e.id AND p.url=e.official_url AND p.claim='event_identity' AND p.source_type IN ('official_organizer','authorized_seller') AND p.retrieved_at<=?)"];
  const params:SqlValue[]=[now];

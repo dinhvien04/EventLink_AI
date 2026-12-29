@@ -9,6 +9,7 @@ import {
 } from "../db/client.ts";
 import { createWorkspaceEventGateway } from "../db/event-gateway.ts";
 import { configuredTrust, type TrustPolicy } from "./extraction.ts";
+import { manualCatalogTrust } from "./manual-catalog-trust.ts";
 import { eventService, type EventService } from "./service.ts";
 import {
   InputError,
@@ -213,7 +214,7 @@ export function createEventControllers(options: EventControllerOptions = {}) {
           throw new WorkspaceError("EVENT_NOT_FOUND", "Event not found.", 404);
         return response({
           ok: true,
-          data: { event: publicCatalogEvent(event, now, trust()) },
+          data: { event: publicCatalogEvent(event, now, manualCatalogTrust(process.env,trust())) },
         });
       } catch (e) {
         return failure(e);

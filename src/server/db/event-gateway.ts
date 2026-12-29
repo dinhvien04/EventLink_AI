@@ -9,6 +9,7 @@ import { reserveQuota } from "./session.ts";
 import { createSequentialSearchQuota, SEARCH_MONTHLY_CAP, SEARCH_DAILY_CAP } from "./search-quota.ts";
 import { configuredTrust, type TrustPolicy } from "../events/extraction.ts";
 import { catalogEnabled,queryCatalog } from "./catalog-search.ts";
+import { manualCatalogTrust } from "../events/manual-catalog-trust.ts";
 import { nowIso } from "./validation.ts";
 
 export interface PersistedDiscovery { persistedEventIds:string[]; warnings:string[] }
@@ -84,7 +85,7 @@ export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayServic
    const args:SearchEventsRequest=parseSearch(input);
    const start=clock();
    const useCatalog=options.catalogFirst??catalogEnabled();
-   const snapshot=useCatalog?await queryCatalog(db,args,start,{trust:trust()}):null;
+   const snapshot=useCatalog?await queryCatalog(db,args,start,{trust:manualCatalogTrust(process.env,trust())}):null;
    if(snapshot?.events.length)return {...snapshot,persistedEventIds:snapshot.persistedEventIds??[]};
    const fallback=()=>({...snapshot!,persistedEventIds:snapshot!.persistedEventIds??[],warnings:[...snapshot!.warnings,"CATALOG_PROVIDER_UNAVAILABLE"]});
    try{

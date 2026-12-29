@@ -5,7 +5,8 @@ import type {
   TicketStatus,
 } from "../../contracts/eventlink.ts";
 import { authoritative, currentCatalogAuthority, fresh, type CatalogEvent } from "../db/catalog.ts";
-import { configuredTrust, type TrustPolicy } from "./extraction.ts";
+import type { TrustPolicy } from "./extraction.ts";
+import { isManualScheduleUrl,manualCatalogTrust } from "./manual-catalog-trust.ts";
 import { canonicalUrl } from "../search/url.ts";
 
 const STATUS_MAX_AGE = 2 * 60_000;
@@ -25,8 +26,14 @@ function statusClaimMatches(status: TicketStatus, claim: string): boolean {
  * historical snapshot, not an inventory refresh; do not serialize internal
  * offer flags/last-observed status, reconstruct absent fields, or fetch URLs.
  */
-export function publicCatalogEvent(raw: CatalogEvent, now: string, trust: TrustPolicy = configuredTrust()): Event {
+export function publicCatalogEvent(raw: CatalogEvent, now: string, trust: TrustPolicy = manualCatalogTrust()): Event {
   const catalog = currentCatalogAuthority(raw, trust);
+  const manualOnly = isManualScheduleUrl(catalog.officialUrl);
+  if (manualOnly) {
+    catalog.evidence = catalog.evidence.filter(e=>e.claim==="event_identity"&&e.url===catalog.officialUrl);
+    catalog.offers = [];
+    catalog.accessibility = {status:"unknown",details:null,evidenceIds:[]};
+  }
   const evidence: Evidence[] = catalog.evidence.flatMap((entry) => {
     const url = canonicalUrl(entry.url);
     if (

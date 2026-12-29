@@ -1,0 +1,401 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "sourceId": "danang-2027-fireworks-plan",
+      "occurrenceKey": "nguyen-van-troi-20270101",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_29f7667a5afd7b33478e92ad",
+        "title": "Pháo hoa chào năm mới tại cầu Nguyễn Văn Trỗi",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2026-12-31T17:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Cầu Nguyễn Văn Trỗi",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/van-ban-chi-dao-ho-tro-phap-ly/-/to-chuc-2-diem-ban-phao-hoa-ky-niem-30-nam-ngay-thanh-pho-da-nang-truc-thuoc-trung-uong",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_d0e86c3ee28940fa8a66fd23",
+            "url": "https://danang.gov.vn/web/dng/van-ban-chi-dao-ho-tro-phap-ly/-/to-chuc-2-diem-ban-phao-hoa-ky-niem-30-nam-ngay-thanh-pho-da-nang-truc-thuoc-trung-uong",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Pháo hoa chào năm mới tại cầu Nguyễn Văn Trỗi; startsAt=2026-12-31T17:00:00.000Z; venue=Cầu Nguyễn Văn Trỗi",
+            "limitations": "Bắt đầu 00:00 ngày 01/01 giờ Việt Nam; thời lượng tối đa 10 phút, chưa có giờ kết thúc chính xác."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "hungyen-bach-thuan-plan",
+      "occurrenceKey": "bach-thuan-countdown-20270101",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_bb6b239ca2a714fb3221f8b5",
+        "title": "Countdown Bách Thuận 2027",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2026-12-31T17:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "HTX Cây cảnh Bách Thuận, xã Tân Thuận",
+        "city": "Hưng Yên",
+        "country": "VN",
+        "officialUrl": "https://tanthuan.hungyen.gov.vn/san-sang-cho-le-don-bang-cong-nhan-lang-nghe-cay-canh-bach-thuan-va-trien-lam-cay-canh-mung-xuan-din-c2399.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_685009519f3259400cc38e57",
+            "url": "https://tanthuan.hungyen.gov.vn/san-sang-cho-le-don-bang-cong-nhan-lang-nghe-cay-canh-bach-thuan-va-trien-lam-cay-canh-mung-xuan-din-c2399.html",
+            "title": "Cổng TTĐT xã Tân Thuận – tỉnh Hưng Yên",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Countdown Bách Thuận 2027; startsAt=2026-12-31T17:00:00.000Z; venue=HTX Cây cảnh Bách Thuận, xã Tân Thuận",
+            "limitations": "Lịch công bố; chưa xác nhận vé, giá, chỗ hoặc tiện ích."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "danang-2027-new-year-announcement",
+      "occurrenceKey": "international-culture-2027-01-01",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_4ac51fa8f3a217036f5cbb60",
+        "title": "Không gian văn hóa quốc tế Đà Nẵng – 01/01",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-01T10:00:00.000Z",
+        "endsAt": "2027-01-01T15:30:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Phố đi bộ Bạch Đằng",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_49ea9b1c3894da30fb3eaae8",
+            "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Không gian văn hóa quốc tế Đà Nẵng – 01/01; startsAt=2027-01-01T10:00:00.000Z; venue=Phố đi bộ Bạch Đằng; endsAt=2027-01-01T15:30:00.000Z",
+            "limitations": "Mỗi ngày một phiên mở cửa 17:00–22:30; không phải mở liên tục qua đêm. Vé và giá chưa xác nhận."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "danang-2027-new-year-announcement",
+      "occurrenceKey": "food-space-2027-01-01",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_c94dfde481f27d6202cfa03a",
+        "title": "Không gian ẩm thực Đà Nẵng – 01/01",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-01T10:00:00.000Z",
+        "endsAt": "2027-01-01T15:30:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Phố đi bộ Bạch Đằng",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_7e828bb7d637ccc87763ba72",
+            "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Không gian ẩm thực Đà Nẵng – 01/01; startsAt=2027-01-01T10:00:00.000Z; venue=Phố đi bộ Bạch Đằng; endsAt=2027-01-01T15:30:00.000Z",
+            "limitations": "Mỗi ngày một phiên mở cửa 17:00–22:30; không phải mở liên tục qua đêm. Vé và giá chưa xác nhận."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "danang-2027-new-year-announcement",
+      "occurrenceKey": "bach-dang-music-20270101",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_2d4d9bfc8e3ad86da1f5c832",
+        "title": "Biểu diễn âm nhạc và nghệ thuật Bạch Đằng – 1/1",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2027-01-01T12:00:00.000Z",
+        "endsAt": "2027-01-01T15:00:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Sân khấu chính phố đi bộ Bạch Đằng",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_535692e6bbf7d28aeb96c839",
+            "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Biểu diễn âm nhạc và nghệ thuật Bạch Đằng – 1/1; startsAt=2027-01-01T19:00:00+07:00; venue=Sân khấu chính phố đi bộ Bạch Đằng; endsAt=2027-01-01T22:00:00+07:00",
+            "limitations": "Lịch công bố, ghi nguồn; không xác nhận vé, giá, tình trạng chỗ hoặc tiện ích."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "danang-2027-new-year-announcement",
+      "occurrenceKey": "food-space-2027-01-02",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_13ff223a445a460e9567bccc",
+        "title": "Không gian ẩm thực Đà Nẵng – 02/01",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-02T10:00:00.000Z",
+        "endsAt": "2027-01-02T15:30:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Phố đi bộ Bạch Đằng",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_0bda42055695df73d93051c0",
+            "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Không gian ẩm thực Đà Nẵng – 02/01; startsAt=2027-01-02T10:00:00.000Z; venue=Phố đi bộ Bạch Đằng; endsAt=2027-01-02T15:30:00.000Z",
+            "limitations": "Mỗi ngày một phiên mở cửa 17:00–22:30; không phải mở liên tục qua đêm. Vé và giá chưa xác nhận."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "danang-2027-new-year-announcement",
+      "occurrenceKey": "international-culture-2027-01-02",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_cf24083cd15a3773f5ceb302",
+        "title": "Không gian văn hóa quốc tế Đà Nẵng – 02/01",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-02T10:00:00.000Z",
+        "endsAt": "2027-01-02T15:30:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Phố đi bộ Bạch Đằng",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_1bde8b45ff185c7ac75ddaf8",
+            "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Không gian văn hóa quốc tế Đà Nẵng – 02/01; startsAt=2027-01-02T10:00:00.000Z; venue=Phố đi bộ Bạch Đằng; endsAt=2027-01-02T15:30:00.000Z",
+            "limitations": "Mỗi ngày một phiên mở cửa 17:00–22:30; không phải mở liên tục qua đêm. Vé và giá chưa xác nhận."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "danang-2027-new-year-announcement",
+      "occurrenceKey": "bach-dang-music-20270102",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_b60fc1adec8df1705f70416b",
+        "title": "Biểu diễn âm nhạc và nghệ thuật Bạch Đằng – 2/1",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2027-01-02T12:00:00.000Z",
+        "endsAt": "2027-01-02T15:00:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Sân khấu chính phố đi bộ Bạch Đằng",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_df003028ff2f6f933dae9fa5",
+            "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Biểu diễn âm nhạc và nghệ thuật Bạch Đằng – 2/1; startsAt=2027-01-02T19:00:00+07:00; venue=Sân khấu chính phố đi bộ Bạch Đằng; endsAt=2027-01-02T22:00:00+07:00",
+            "limitations": "Lịch công bố, ghi nguồn; không xác nhận vé, giá, tình trạng chỗ hoặc tiện ích."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "danang-2027-new-year-announcement",
+      "occurrenceKey": "food-space-2027-01-03",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_ab1445c52b79b98ace480cc7",
+        "title": "Không gian ẩm thực Đà Nẵng – 03/01",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-03T10:00:00.000Z",
+        "endsAt": "2027-01-03T15:30:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Phố đi bộ Bạch Đằng",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_35c05da9df0314946d399995",
+            "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Không gian ẩm thực Đà Nẵng – 03/01; startsAt=2027-01-03T10:00:00.000Z; venue=Phố đi bộ Bạch Đằng; endsAt=2027-01-03T15:30:00.000Z",
+            "limitations": "Mỗi ngày một phiên mở cửa 17:00–22:30; không phải mở liên tục qua đêm. Vé và giá chưa xác nhận."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "danang-2027-new-year-announcement",
+      "occurrenceKey": "international-culture-2027-01-03",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_d3bbad155150e952c22a71cc",
+        "title": "Không gian văn hóa quốc tế Đà Nẵng – 03/01",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-03T10:00:00.000Z",
+        "endsAt": "2027-01-03T15:30:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Phố đi bộ Bạch Đằng",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_c1ae969051c3ed0cdab058bb",
+            "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Không gian văn hóa quốc tế Đà Nẵng – 03/01; startsAt=2027-01-03T10:00:00.000Z; venue=Phố đi bộ Bạch Đằng; endsAt=2027-01-03T15:30:00.000Z",
+            "limitations": "Mỗi ngày một phiên mở cửa 17:00–22:30; không phải mở liên tục qua đêm. Vé và giá chưa xác nhận."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "danang-2027-new-year-announcement",
+      "occurrenceKey": "bach-dang-music-20270103",
+      "observedAt": "2026-12-29T08:55:31.563Z",
+      "event": {
+        "id": "event_7356ecec7bc5b00307cf5475",
+        "title": "Biểu diễn âm nhạc và nghệ thuật Bạch Đằng – 3/1",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2027-01-03T12:00:00.000Z",
+        "endsAt": "2027-01-03T15:00:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Sân khấu chính phố đi bộ Bạch Đằng",
+        "city": "Đà Nẵng",
+        "country": "VN",
+        "officialUrl": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_ad9ddc6eb038f3c087310230",
+            "url": "https://danang.gov.vn/web/dng/-/cong-bo-chuoi-hoat-dong-le-hoi-chao-nam-moi-2027",
+            "title": "Theo Cổng TTĐT thành phố Đà Nẵng",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-29T08:55:31.563Z",
+            "claim": "event_identity",
+            "excerpt": "name=Biểu diễn âm nhạc và nghệ thuật Bạch Đằng – 3/1; startsAt=2027-01-03T19:00:00+07:00; venue=Sân khấu chính phố đi bộ Bạch Đằng; endsAt=2027-01-03T22:00:00+07:00",
+            "limitations": "Lịch công bố, ghi nguồn; không xác nhận vé, giá, tình trạng chỗ hoặc tiện ích."
+          }
+        ]
+      }
+    }
+  ]
+}
