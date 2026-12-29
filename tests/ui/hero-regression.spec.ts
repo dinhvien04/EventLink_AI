@@ -31,7 +31,7 @@ async function mockApis(page: Page) {
 }
 
 async function assertHeroUsable(page: Page) {
-  await expect(page.getByRole("heading", { name: "Sự kiện trong danh mục" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sự kiện trong danh mục", exact: true })).toBeVisible();
   await expect(hero(page)).toBeVisible();
   await expect(hero(page).getByRole("heading", { level: 1 })).toBeVisible();
   await expect(hero(page).getByRole("heading", { level: 1 })).not.toBeEmpty();
@@ -48,7 +48,7 @@ test("desktop hero: readable, actionable, catalog-first and no automatic web sea
   const searches = await mockApis(page);
   await page.goto("/");
   await assertHeroUsable(page);
-  await expect(page.getByRole("heading", { name: "Sự kiện trong danh mục" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sự kiện trong danh mục", exact: true })).toBeVisible();
   expect(searches).toEqual([]);
   await hero(page).getByRole("textbox", { name: "Bạn muốn tìm gì?" }).fill("TEST FIXTURE concerts");
   await cta(page).focus();
@@ -106,7 +106,7 @@ test("reduced motion: computed CSS honors preference; no background video playba
 // NOT a passing video test. FE should set EVENTLINK_EXPECT_CINEMATIC_HERO=1
 // in its merge gate once video lands; that turns missing media into failure.
 async function requireVideo(page: Page) {
-  await expect(page.getByRole("heading", { name: "Sự kiện trong danh mục" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sự kiện trong danh mục", exact: true })).toBeVisible();
   if (process.env.EVENTLINK_EXPECT_CINEMATIC_HERO === "1")
     await expect.poll(() => hero(page).locator("video").count(), { message: "Cinematic hero is required by the release gate" }).toBeGreaterThan(0);
   else test.skip(await hero(page).locator("video").count() === 0, "Cinematic video not present on main; enable strict gate after FE lands");
