@@ -95,12 +95,14 @@ export function ErrorNotice({
 }: {
   error: unknown;
   onRetry?: () => void;
-  context?: "event" | "assistant" | "search";
+  context?: "event" | "assistant" | "search" | "verification";
 }) {
   const { t } = useI18n();
   const code =
     error instanceof ApiRequestError ? error.code : "SERVICE_UNAVAILABLE";
   const status = error instanceof ApiRequestError ? error.status : 0;
+  const assistantUnavailable = context === "assistant" &&
+    (status === 503 || code === "SERVICE_UNAVAILABLE" || code === "AI_DISABLED");
   let detail = t(
     "Dịch vụ backend chưa sẵn sàng hoặc tạm thời gián đoạn. Không có dữ liệu giả thay thế.",
     "The backend is not ready or temporarily unavailable. No mock results are substituted.",
@@ -109,6 +111,16 @@ export function ErrorNotice({
     detail = t(
       "Dịch vụ đã đạt giới hạn. Vui lòng thử lại sau.",
       "The service has reached its limit. Please retry later.",
+    );
+  else if (context === "verification" && (status === 400 || code === "BAD_REQUEST"))
+    detail = t(
+      "Tham chiếu vé không hợp lệ. Hãy đối chiếu thông tin với đơn vị tổ chức.",
+      "Invalid ticket reference. Check the details with the organizer.",
+    );
+  else if (context === "verification" && (status === 503 || code === "SERVICE_UNAVAILABLE"))
+    detail = t(
+      "Dịch vụ xác minh vé đang gián đoạn. Hãy kiểm tra với đơn vị tổ chức trước khi mua.",
+      "Ticket verification is temporarily unavailable. Check with the organizer before buying.",
     );
   else if (context === "search" && (status === 503 || code === "SERVICE_UNAVAILABLE"))
     detail = t("Dịch vụ tìm kiếm đang gián đoạn. Chưa thể xác minh sự kiện; vui lòng thử lại sau.",
@@ -153,10 +165,7 @@ export function ErrorNotice({
       "Phiên này không có quyền truy cập dữ liệu.",
       "This session cannot access the data.",
     );
-  else if (
-    context === "assistant" &&
-    (status === 503 || code === "SERVICE_UNAVAILABLE" || code === "AI_DISABLED")
-  )
+  else if (assistantUnavailable)
     detail = t(
       "AI chưa được bật hoặc dịch vụ suy luận tạm thời không khả dụng. Không tạo câu trả lời giả.",
       "AI is disabled or the inference service is temporarily unavailable. No fabricated answer is shown.",
@@ -169,6 +178,12 @@ export function ErrorNotice({
           {t("Chưa thể hoàn tất", "Could not complete the request")}
         </strong>
         <p>{detail}</p>
+        {assistantUnavailable && (
+          <Link href="/" className="button small secondary">
+            <ArrowUpRight aria-hidden="true" size={16} />
+            {t("Tìm sự kiện trực tiếp", "Search events directly")}
+          </Link>
+        )}
         {onRetry && (
           <button
             type="button"

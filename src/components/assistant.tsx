@@ -71,6 +71,7 @@ export function Assistant() {
     if (!question || pending) return;
     setPending(true);
     setPendingQuestion(question);
+    const draft = message;
     setMessage("");
     setError(null);
     try {
@@ -84,7 +85,8 @@ export function Assistant() {
       setPendingQuestion("");
     } catch (e) {
       setError(e);
-      setMessage(question);
+      // Preserve edits made while the request was in flight.
+      setMessage(current => current || draft || question);
     } finally {
       setPending(false);
     }
