@@ -135,6 +135,7 @@ const storageUnavailable = () =>
     "Persistent event storage is temporarily unavailable.",
     503,
   );
+const safeAdapters = new WeakMap<WorkspaceDb, WorkspaceDb>();
 /** C adapters may throw raw connection/SQL errors. Normalize at the DB boundary
  * (never surface connection details). Gateway still owns partial-write semantics.
  */
@@ -145,7 +146,9 @@ function requestDb(getDb: () => WorkspaceDb): WorkspaceDb {
   } catch (error) {
     throw error instanceof WorkspaceError ? error : storageUnavailable();
   }
-  return {
+  const existing = safeAdapters.get(db);
+  if (existing) return existing;
+  const adapter: WorkspaceDb = {
     dialect: db.dialect,
     async query<T>(statement: Statement) {
       try {
@@ -162,6 +165,8 @@ function requestDb(getDb: () => WorkspaceDb): WorkspaceDb {
       }
     },
   };
+  safeAdapters.set(db, adapter);
+  return adapter;
 }
 export function createEventControllers(options: EventControllerOptions = {}) {
   const getDb = options.db ?? getWorkspaceDb;
@@ -175,7 +180,7 @@ export function createEventControllers(options: EventControllerOptions = {}) {
     async search(req: Request): Promise<Response> {
       try {
         const input = parseSearch(await requestJson(req));
-        const data = await gateway().searchEvents(input);
+        const data = await gateway().searchEvents(input, req.signal);
         if (
           !data.events.length &&
           (data.warnings.includes("SEARCH_UNAVAILABLE") ||

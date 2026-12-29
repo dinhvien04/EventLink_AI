@@ -54,7 +54,7 @@ export function Discover() {
   const [result, setResult] = useState<SearchEventsResponse | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [validation, setValidation] = useState("");
+  const [validation, setValidation] = useState<"dates" | "budget" | null>(null);
   const [localFilters, setLocalFilters] = useState<DiscoveryFilters>(defaultDiscoveryFilters);
   const [searchPage, setSearchPage] = useState(1);
   const now = useConcertClock();
@@ -97,22 +97,15 @@ export function Discover() {
   }) {
     if (pending) return;
     if (dateFrom && dateTo && dateFrom > dateTo) {
-      setValidation(
-        t(
-          "Ngày kết thúc phải sau ngày bắt đầu.",
-          "End date must be on or after the start date.",
-        ),
-      );
+      setValidation("dates");
       return;
     }
     const amount = parseAmount(budget);
     if (budget.trim() && amount === null) {
-      setValidation(
-        t("Giá vé tối đa không hợp lệ.", "Enter a valid maximum ticket price."),
-      );
+      setValidation("budget");
       return;
     }
-    setValidation("");
+    setValidation(null);
     const chosen = override?.category ?? category;
     const query: SearchEventsRequest = {
       locale,
@@ -276,7 +269,7 @@ export function Discover() {
                 <input
                   type="date"
                   value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
+                  onChange={(e) => { setValidation(null); setDateFrom(e.target.value); }}
                 />
               </label>
               <label className="field">
@@ -284,7 +277,7 @@ export function Discover() {
                 <input
                   type="date"
                   value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
+                  onChange={(e) => { setValidation(null); setDateTo(e.target.value); }}
                 />
               </label>
               <label className="field">
@@ -294,7 +287,7 @@ export function Discover() {
                   min="0"
                   max="1000000000"
                   value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
+                  onChange={(e) => { setValidation(null); setBudget(e.target.value); }}
                   placeholder="100000"
                 />
               </label>
@@ -322,7 +315,9 @@ export function Discover() {
           )}
           {validation && (
             <p className="form-error" role="alert">
-              {validation}
+              {validation === "dates"
+              ? t("Ngày kết thúc phải từ ngày bắt đầu trở đi.", "End date must be on or after the start date.")
+              : t("Giá vé tối đa không hợp lệ.", "Enter a valid maximum ticket price.")}
             </p>
           )}
         </form>
@@ -408,7 +403,7 @@ export function Discover() {
             )}
           </div>}
           {isSearching && !pending && <button type="button" className="text-button discovery-back" onClick={() => { setResult(null); setError(null); setLocalFilters(defaultDiscoveryFilters); setSearchPage(1); }}>
-            {t("Quay lại danh mục concert", "Back to concert catalog")}
+            {t("Quay lại danh mục sự kiện", "Back to event catalog")}
           </button>}
           {pending ? (
             <Busy label={t("Đang tìm sự kiện…", "Finding events…")} />

@@ -55,7 +55,7 @@ export function DiscoveryCatalog() {
           {data.items.map(({ event, artistNames, lastSyncedAt }) => {
             const offer = discoveryOffers(event, now, false, observationClock(now))[0];
             return <article className="discovery-catalog-row" key={event.id}>
-              <div className="discovery-catalog-date"><CalendarDays size={20} aria-hidden="true" /><span>{dateTime(event.startsAt, locale, event.timezone ?? "Asia/Ho_Chi_Minh")}</span></div>
+              <div className="discovery-catalog-date"><CalendarDays size={20} aria-hidden="true" /><span>{dateTime(event.startsAt, locale)}</span></div>
               <div className="discovery-catalog-main">
                 <h3><Link href={"/events/" + encodeURIComponent(event.id)}>{event.title}</Link></h3>
                 {!!artistNames?.length && <p className="muted">{artistNames.join(" · ")}</p>}
