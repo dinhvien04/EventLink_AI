@@ -16,6 +16,7 @@ import {
   persistCatalogEvent,
 } from "../../src/server/db/catalog.ts";
 import { reserveQuota } from "../../src/server/db/session.ts";
+import { queryCatalog } from "../../src/server/db/catalog-search.ts";
 import { GET } from "../../src/app/api/events/[id]/route.ts";
 import { SqliteWorkspace } from "../workspace/sqlite-adapter.ts";
 import {
@@ -467,4 +468,37 @@ test("actual dynamic route reads persisted event and returns canonical v1 errors
   await error(await get(validId), 404, "NOT_FOUND");
   await error(await get("bad-id"), 400, "BAD_REQUEST");
   assert.deepEqual(count, { searches: 1, reads: 1 });
+});
+
+
+/** Known audit finding QA-01: the catalog listing uses current trust, but the
+ * detail projection still accepts persisted source types after revocation.
+ * Enable deliberately to reproduce until the backend owner repairs it. */
+test("QA-01: revoked organizer cannot remain an official ticket source on detail", {
+  skip: process.env.EVENTLINK_TEST_STRICT_TRUST_REVOCATION !== "1",
+}, async (t) => {
+  const db = new SqliteWorkspace();
+  t.after(() => db.close());
+  const count = counters();
+  const found = await search(controller(db, count));
+  assert.equal(found.events.length, 1);
+  const event = found.events[0];
+  assert.equal(event.officialUrl, official);
+  const revoked = configuredTrust({});
+  assert.equal(revoked.sourceType(official), "unknown");
+  const listing = await queryCatalog(db, { locale: "vi" }, FIXTURE_TIME, { trust: revoked });
+  assert.equal(listing.events.length, 0);
+  const api = createEventControllers({
+    db: () => db,
+    clock: () => FIXTURE_TIME,
+    catalogTrust: revoked,
+    service: new EventService({ providers: [], trust: revoked }),
+  });
+  const response = await api.detail(event.id);
+  if (response.status === 404) return;
+  assert.equal(response.status, 200);
+  const detail = (await response.json()).data.event;
+  assert.equal(detail.officialUrl, null, "Revoked source must not still be presented as official");
+  assert.ok(detail.offers.every((offer: { status: string; bookingUrl: string | null }) =>
+    offer.status === "UNKNOWN" && offer.bookingUrl === null));
 });
