@@ -63,7 +63,22 @@ export function validateProductionCatalogImport(payload:Buffer,approval:unknown,
   if(!raw||typeof raw!=="object"||Array.isArray(raw))return deny();
   const item=raw as Record<string,unknown>,source=text(item.sourceId,128);
   if(!item.event||typeof item.event!=="object"||Array.isArray(item.event))return deny();
-  if(grants.get(source)!==checkedUrl((item.event as Record<string,unknown>).officialUrl))return deny();
+  const event=item.event as Record<string,unknown>;
+  const approvedUrl=grants.get(source);
+  if(approvedUrl!==checkedUrl(event.officialUrl))return deny();
+  // This operator format grants exactly one URL per registry source. A trusted
+  // host is not a licence for other pages or ticket links. Fail closed before
+  // connecting; multi-URL evidence requires a separately reviewed grant format.
+  if(!Array.isArray(event.evidence)||!event.evidence.length||!Array.isArray(event.offers))return deny();
+  for(const rawEvidence of event.evidence){
+   if(!rawEvidence||typeof rawEvidence!=="object"||Array.isArray(rawEvidence)||
+      checkedUrl((rawEvidence as Record<string,unknown>).url)!==approvedUrl)return deny();
+  }
+  for(const rawOffer of event.offers){
+   if(!rawOffer||typeof rawOffer!=="object"||Array.isArray(rawOffer))return deny();
+   const booking=(rawOffer as Record<string,unknown>).bookingUrl;
+   if(booking!=null&&checkedUrl(booking)!==approvedUrl)return deny();
+  }
   used.add(source);
  }
  if(used.size!==grants.size)return deny();
