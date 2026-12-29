@@ -3,17 +3,33 @@ import { createIntegratedToolRuntime } from "../db/integration.ts";
 import { failure, guardOrigin, readJson, reserveAssistantInference, sessionFor, success, type Session } from "../db/session.ts";
 import { parseAssistant, runAssistant } from "./assistant.ts";
 import { withinDeadline } from "./deadline.ts";
-import { createWorkersAi, modelConfig, type Model } from "./workers-ai.ts";
+import { ConfigError, ProviderError, createWorkersAi, modelConfig, type Model } from "./workers-ai.ts";
+
+// Only fixed labels, field names and numeric statuses may reach the log.
+function diagnose(stage: string, error: unknown) {
+  const status = error instanceof WorkspaceError ? error.status : 503;
+  if (status < 500 && status !== 429) return;
+  console.warn("assistant_failure", {
+    stage, status,
+    ...(status === 504 ? { reason: "TIMEOUT" } : {}),
+    ...(error instanceof ConfigError ? error.issues : {}),
+    ...(error instanceof ProviderError ? { upstreamStatus: error.upstreamStatus } : {}),
+  });
+}
 
 export function createAssistantController(getDb: () => WorkspaceDb = getWorkspaceDb, getModel: () => Model = () => createWorkersAi(modelConfig())) {
   return async function POST(req: Request): Promise<Response> {
     let session: Session | undefined;
+    let stage = "request";
     try {
       const signal = AbortSignal.any([req.signal, AbortSignal.timeout(24000)]);
       guardOrigin(req);
       const input = parseAssistant(await withinDeadline(signal, () => readJson(req)));
+      stage = "config";
       const model = getModel();
+      stage = "database";
       const db = getDb();
+      stage = "session";
       session = await withinDeadline(signal, () => sessionFor(req, db));
       const runtime = createIntegratedToolRuntime({ db, ownerId: session.ownerId });
       const reserve = async () => {
@@ -23,8 +39,12 @@ export function createAssistantController(getDb: () => WorkspaceDb = getWorkspac
         if (!await reserveAssistantInference(db, session!.ownerId, now))
           throw new WorkspaceError("QUOTA_EXCEEDED", "Assistant inference budget exhausted.", 429);
       };
-      return success(await runAssistant(input, runtime, model, reserve, signal), session);
+      stage = "assistant";
+      return success(await runAssistant(input, runtime, model, reserve, signal, diagnose), session);
     } catch (error) {
+      if (stage !== "assistant") diagnose(stage, error);
+      if (error instanceof WorkspaceError && error.code === "WORKSPACE_UNAVAILABLE")
+        return failure(new WorkspaceError("WORKSPACE_UNAVAILABLE", "Assistant storage is unavailable.", 503), session);
       return failure(error, session);
     }
   };

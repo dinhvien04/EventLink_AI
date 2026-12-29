@@ -1,8 +1,9 @@
-import type { AssistantRequest, AssistantResponse, ChatMessage, Evidence, Event, Locale } from "../../contracts/eventlink.ts";
+import type { AssistantRequest, AssistantResponse, ChatMessage, Evidence, Event, Locale, SearchEventsRequest } from "../../contracts/eventlink.ts";
 import { WorkspaceError } from "../db/client.ts";
 import { parseSearch } from "../events/validation.ts";
 import { canonicalUrl } from "../search/url.ts";
 import type { Model, ModelMessage } from "./workers-ai.ts";
+import { definedFields, matchingEvent, searchArgs, shortcut } from "./constraints.ts";
 import { withinDeadline } from "./deadline.ts";
 
 type ToolRuntime = { definitions: readonly { function: { name: string } }[]; execute(name: string, args: unknown): Promise<unknown> };
@@ -73,12 +74,20 @@ function addEvidence(out: AssistantResponse, list: unknown) {
 function addWarnings(out: AssistantResponse, list: unknown) {
   if (Array.isArray(list)) for (const w of list) if (typeof w === "string" && !out.warnings.includes(w) && out.warnings.length < 40) out.warnings.push(w);
 }
-function report(name: string, value: unknown, out: AssistantResponse, vi: boolean): string {
+function report(name: string, value: unknown, out: AssistantResponse, vi: boolean, query?: SearchEventsRequest): string {
   if (!record(value)) return vi ? "Không có dữ liệu hợp lệ." : "No valid data returned.";
-  addEvidence(out, value.evidence); addWarnings(out, value.warnings);
+  addWarnings(out, value.warnings);
   const unknown = vi ? "chưa rõ" : "unknown";
   if (name === "search_events" || name === "find_official_source" || name === "search_concert_catalog") {
-    const events = Array.isArray(value.events) ? value.events as Event[] : [];
+    // Aggregate tool evidence may also describe discarded events. Only pass
+    // evidence from accepted cards on to the UI and the next model turn.
+    const rows = Array.isArray(value.events) ? value.events as Event[] : [];
+    const events: Event[] = [];
+    for (const row of rows) {
+      const event = query ? matchingEvent(row, query) : row;
+      if (event && !events.some(e => e.id === event.id) &&
+          (out.events.some(e => e.id === event.id) || out.events.length + events.length < 12)) events.push(event);
+    }
     for (const event of events.slice(0, 12)) {
       if (!out.events.some(e => e.id === event.id) && out.events.length < 12) out.events.push(event);
       addEvidence(out, event.evidence);
@@ -90,10 +99,21 @@ function report(name: string, value: unknown, out: AssistantResponse, vi: boolea
         ...value.persistedEventIds.filter((id): id is string => typeof id === "string" && returnedIds.has(id))
       ])].filter(id => out.events.some(e => e.id === id));
     }
-    if(name==="search_concert_catalog"&&!events.length)return vi?"Danh mục concert đã lưu chưa có kết quả phù hợp; điều này không có nghĩa là không có concert ngoài thực tế.":"No matching saved concerts; this does not prove that none exist.";
-    if (!events.length && Array.isArray(value.warnings) && value.warnings.some(w => w === "SEARCH_UNAVAILABLE" || w === "NO_SEARCH_PROVIDER_CONFIGURED")) return vi ? "Dịch vụ tìm kiếm chưa khả dụng; không thể kết luận có hay không có sự kiện phù hợp." : "Search is unavailable; no conclusion can be drawn about matching events.";
-    return events.length ? (vi ? `Tìm thấy ${events.length} kết quả; xem thẻ sự kiện và nguồn bên dưới. Chưa thể đảm bảo còn chỗ.` : `Found ${events.length} results; see the event cards and sources below. Availability is not guaranteed.`) : (vi ? "Chưa tìm thấy sự kiện phù hợp từ nguồn truy cập được." : "No matching event was found from accessible sources.");
+    const unavailable = Array.isArray(value.warnings) && value.warnings.some(w =>
+      ["SEARCH_UNAVAILABLE", "NO_SEARCH_PROVIDER_CONFIGURED", "CATALOG_PROVIDER_UNAVAILABLE"].includes(w));
+    const notice = vi ? "Nguồn tìm kiếm đang gián đoạn. Chưa thể kết luận có bao nhiêu sự kiện phù hợp."
+      : "External search is unavailable. Matching events may be missing.";
+    if (events.length) {
+      const count = vi ? `Tìm thấy ${events.length} kết quả. Xem thẻ sự kiện và nguồn bên dưới. Chưa thể đảm bảo còn chỗ.`
+        : `Found ${events.length} results. See the event cards and sources below. Availability is not guaranteed.`;
+      return unavailable ? count + " " + notice : count;
+    }
+    if (unavailable) return notice;
+    if (name === "search_concert_catalog") return vi ? "Danh mục concert đã lưu chưa có kết quả phù hợp. Có thể còn concert ngoài danh mục."
+      : "No matching saved concerts. Other concerts may exist.";
+    return vi ? "Chưa tìm thấy sự kiện phù hợp từ nguồn truy cập được." : "No matching event was found from accessible sources.";
   }
+  addEvidence(out, value.evidence);
   if (name === "check_ticket_availability" || name === "compare_tickets") {
     const rows = name === "compare_tickets" && Array.isArray(value.tickets) ? value.tickets.map(t => ({ title: boundedText(t?.eventTitle), verification: t?.verification, offer: t?.offer })) : [{ title: "", verification: value, offer: null }];
     return rows.map(({title, verification: v, offer}) => {
@@ -131,21 +151,49 @@ function report(name: string, value: unknown, out: AssistantResponse, vi: boolea
   return vi ? "Không có kết quả có thể xác minh." : "No verifiable result.";
 }
 
-export async function runAssistant(input: AssistantRequest, tools: ToolRuntime, model: Model, reserveModel: () => Promise<void>, signal: AbortSignal): Promise<AssistantResponse> {
+export async function runAssistant(input: AssistantRequest, tools: ToolRuntime, model: Model, reserveModel: () => Promise<void>, signal: AbortSignal,
+  onFailure?: (stage: "quota" | "provider" | "tool", error: unknown) => void): Promise<AssistantResponse> {
   const locale = input.locale ?? "vi", vi = locale === "vi";
   const out: AssistantResponse = { answer: "", events: [], evidence: [], toolTrace: [], suggestedActions: [], warnings: [] };
-  // Private watchlist records must not be sent to the third-party inference provider.
-  const definitions = tools.definitions.filter(d => d.function.name !== "get_watchlist");
+  const preset = shortcut(input);
+  if (preset) {
+    const constraints = parseSearch({ ...preset, ...definedFields(input.constraints ?? {}) });
+    if (preset.freeOnly) constraints.freeOnly = true;
+    if (preset.maxBudget !== undefined) constraints.maxBudget = Math.min(preset.maxBudget, constraints.maxBudget ?? Infinity);
+    input = { ...input, constraints };
+  }
+  const constrained = input.constraints && Object.entries(input.constraints).some(([k,v]) => k !== "locale" && v !== undefined);
+  const categories = input.constraints?.categories;
+  const definitions = tools.definitions.filter(({ function: { name } }) => {
+    if (preset) return name === "search_events";
+    if (name === "search_concert_catalog" && categories?.length && !categories.includes("concert")) return false;
+    // A different lookup or watch action cannot bypass an explicit search filter.
+    if (constrained && ["find_official_source", "monitor_ticket_release", "compare_tickets", "check_ticket_availability", "read_webpage"].includes(name)) return false;
+    // Never transmit private watchlist records to the inference provider.
+    return name !== "get_watchlist";
+  });
   const allowed = new Set(definitions.map(d => d.function.name));
   const messages: ModelMessage[] = [{ role: "system", content: system(locale) }, ...input.history, { role: "user", content: input.message + (input.constraints ? "\nUser constraints: " + JSON.stringify(input.constraints) : "") }];
   const reports: string[] = [];
   let used = 0;
   for (let round = 0; round < 2 && used < 4 && !signal.aborted; round++) {
     let turn;
-    try { await withinDeadline(signal, reserveModel); turn = await withinDeadline(signal, () => model(messages, definitions, signal)); }
+    let stage: "quota" | "provider" = "quota";
+    try {
+      await withinDeadline(signal, reserveModel);
+      stage = "provider";
+      turn = await withinDeadline(signal, () => model(messages, definitions, signal));
+    }
     catch (error) {
+      onFailure?.(stage, error);
       if (!reports.length) throw error;
       addWarnings(out, ["AI_FOLLOWUP_UNAVAILABLE"]); break;
+    }
+    // Both shortcut searches have a deterministic, validated query. Do not
+    // let a prose-only turn skip the search or spend credits on duplicate calls.
+    if (preset && allowed.has("search_events")) {
+      const requested = turn.calls.find(call => call.function.name === "search_events");
+      turn = { calls: [requested ?? { id: "shortcut", type: "function" as const, function: { name: "search_events", arguments: "{}" } }] };
     }
     if (!turn.calls.length) break;
     messages.push({ role: "assistant", content: null, tool_calls: turn.calls });
@@ -157,13 +205,25 @@ export async function runAssistant(input: AssistantRequest, tools: ToolRuntime, 
       } else {
         used++;
         try {
-          const value = await withinDeadline(signal, () => tools.execute(name, guardedArgs(name, call.function.arguments, input)));
-          const line = report(name, value, out, vi);
+          const search = name === "search_events" || name === "search_concert_catalog"
+            ? searchArgs(name, call.function.arguments, input) : undefined;
+          const args = search?.args ?? guardedArgs(name, call.function.arguments, input);
+          const value = await withinDeadline(signal, () => tools.execute(name, args));
+          const line = report(name, value, out, vi, search?.query);
           reports.push(line);
           out.toolTrace.push({ name, status: "completed", detail: null });
           // Compact only normalized public facts for subsequent planning, not arbitrary raw page excerpts.
-          summary = { ok: true, result: line, events: out.events.slice(0, 6).map(e => ({ id: e.id, title: e.title.slice(0,160), offers: e.offers.slice(0, 5).map(o => ({ id: o.id, status: o.status })) })), warnings: out.warnings.slice(0, 5).map(w => w.slice(0, 160)) };
-        } catch {
+          summary = {
+            ok: true, result: line,
+            events: out.events.slice(0, 6).map(e => ({
+              id: e.id, title: e.title.slice(0, 160), city: e.city, startsAt: e.startsAt,
+              offers: e.offers.slice(0, 5).map(({ id, status, priceMin, priceMax, currency }) =>
+                ({ id, status, priceMin, priceMax, currency })),
+            })),
+            warnings: out.warnings.slice(0, 5).map(w => w.slice(0, 160)),
+          };
+        } catch (error) {
+          onFailure?.("tool", error);
           out.toolTrace.push({ name, status: "failed", detail: "TOOL_UNAVAILABLE_OR_INVALID" });
           addWarnings(out, ["TOOL_UNAVAILABLE_OR_INVALID"]);
           summary = { ok: false, reason: "TOOL_UNAVAILABLE_OR_INVALID" };
@@ -171,6 +231,11 @@ export async function runAssistant(input: AssistantRequest, tools: ToolRuntime, 
       }
       messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(summary) });
     }
+    if (preset) break;
+  }
+  if (preset?.maxBudget !== undefined && out.events.length) {
+    reports.push(vi ? "Bộ lọc chỉ xét giá vé. Cần biết thêm chi phí đi lại để xác nhận tổng ngân sách."
+      : "Only ticket prices were filtered. Transport costs are needed to confirm the total budget.");
   }
   if (signal.aborted) addWarnings(out, ["ASSISTANT_DEADLINE_REACHED"]);
   if (!reports.length && out.toolTrace.length) out.answer = vi ? "Không thể hoàn thành yêu cầu bằng các công cụ hiện có. Hãy thử lại sau hoặc cung cấp thêm thông tin." : "The available tools could not complete this request. Try again later or provide more details.";
