@@ -1,3 +1,4 @@
+import { activeCatalogWindow } from "../catalog-lifecycle.ts";
 import type { ConcertCatalogResponse, ConcertHistoryResponse, ConcertItem, Evidence, TicketStatus } from "../../../contracts/eventlink.ts";
 import { getCatalogEvents } from "../catalog.ts";
 import { getWorkspaceDb, one, rows, WorkspaceError, type SqlValue, type WorkspaceDb } from "../client.ts";
@@ -64,7 +65,7 @@ export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Prom
  if(city){where.push("lower(e.city)=lower(?)");args.push(city);}
  if(start){where.push("e.starts_at>=?");args.push(start);}
  if(end){where.push("e.starts_at<?");args.push(end);}
- if(!start&&!end){where.push("(e.starts_at IS NULL OR e.starts_at>=?)");args.push(dateBoundary(new Date(Date.parse(now)+7*3600000).toISOString().slice(0,10)));}
+ const active=activeCatalogWindow(now);where.push(active.sql);args.push(...(active.params??[]));
  if(cursor){
   if(cursor.start===null){where.push("(e.starts_at IS NULL AND e.id>?)");args.push(cursor.id);}
   else{where.push("(e.starts_at IS NULL OR e.starts_at>? OR (e.starts_at=? AND e.id>?))");args.push(cursor.start,cursor.start,cursor.id);}

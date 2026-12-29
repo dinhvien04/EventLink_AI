@@ -1,3 +1,4 @@
+import { activeCatalogWindow } from "./catalog-lifecycle.ts";
 import type { CatalogSearchResponse, SearchEventsRequest } from "../../contracts/eventlink.ts";
 import { configuredTrust, vietnamCity, type TrustPolicy } from "../events/extraction.ts";
 import { publicCatalogEvent } from "../events/catalog-view.ts";
@@ -56,7 +57,7 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  if(search.categories?.length)add("e.category IN ("+search.categories.map(()=>"?").join(",")+")",...search.categories);
  if(search.dateFrom)add("e.starts_at>=?",localMidnight(search.dateFrom));
  if(search.dateTo)add("e.starts_at<?",new Date(Date.parse(localMidnight(search.dateTo))+86400000).toISOString());
- if(!search.dateFrom&&!search.dateTo)add("(e.starts_at IS NULL OR e.starts_at>=? OR e.ends_at>=?)",now,now);
+ const active=activeCatalogWindow(now);add(active.sql,...(active.params??[]));
  const normalizedKeyword=foldCatalog(search.keyword??"");
  // "concert" is a category intent, not a literal requirement in Vietnamese titles.
  const genericConcert=/^(?:concerts?|hoa nhac|dem nhac|buoi hoa nhac|chuong trinh ca nhac)$/.test(normalizedKeyword);
