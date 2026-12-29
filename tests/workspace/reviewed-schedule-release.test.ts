@@ -7,9 +7,9 @@ import {queryCatalog} from "../../src/server/db/catalog-search.ts";
 import {listConcerts} from "../../src/server/db/concerts/catalog.ts";
 import {configuredTrust} from "../../src/server/events/extraction.ts";
 import {manualCatalogTrust} from "../../src/server/events/manual-catalog-trust.ts";
-import {reviewedScheduleUrls} from "../../src/server/events/reviewed-schedule-urls.ts";
+import {reviewedScheduleUrls,reviewedSecondaryScheduleUrls} from "../../src/server/events/reviewed-schedule-urls.ts";
 import type {ReviewedCatalogItem} from "../../src/server/db/catalog-import.ts";
-import {getCatalogEvent} from "../../src/server/db/catalog.ts";
+import {getCatalogEvent,requireWatchableCatalogEvent} from "../../src/server/db/catalog.ts";
 const dir=new URL("../../docs/nationwide-research-2026-12-29/release/",import.meta.url);
 test("reviewed public schedules import without duplication, are searchable and expire; no live source trust",async t=>{
  const db=new SqliteWorkspace();t.after(()=>db.close());
@@ -27,7 +27,7 @@ test("reviewed public schedules import without duplication, are searchable and e
  assert.deepEqual([...reviewedScheduleUrls].sort(),Object.values(sources).sort());
  for(const [id,url] of Object.entries(sources)){
    assert.equal(configuredTrust().sourceType(url),"unknown");
-   assert.equal(manualCatalogTrust().sourceType(url),"official_organizer");
+   assert.equal(manualCatalogTrust().sourceType(url),reviewedSecondaryScheduleUrls.some(u=>u===url)?"unknown":"official_organizer");
    assert.equal(manualCatalogTrust().sourceType(new URL("/unreviewed-event",url).href),"unknown");
    await db.query({sql:"INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,'event',0,?)",params:[id,url,now]});
  }
@@ -46,7 +46,27 @@ test("reviewed public schedules import without duplication, are searchable and e
  assert.equal(all.events.length+rest.events.length,items.length);
  const concerts=await listConcerts(db,new Request("https://example.org/api/concerts?limit=40"),now);
  assert.equal(concerts.items.length,items.filter(i=>i.event.category==="concert").length);
- assert.ok(concerts.items.every(i=>i.event.officialUrl&&i.event.offers.length===0&&i.artistNames.length===0));
+ assert.ok(concerts.items.every(i=>i.event.offers.length===0&&i.artistNames.length===0));
+ const secondary=items.filter(i=>i.event.evidence.some(e=>e.sourceType==="secondary"));
+ assert.equal(secondary.length,6);
+ for(const candidate of secondary){
+   const found=[...all.events,...rest.events].find(e=>e.id===candidate.event.id);
+   assert.ok(found);assert.equal(found.officialUrl,null);
+   assert.equal(found.evidence[0].sourceType,"secondary");
+   assert.equal(found.evidence[0].url,candidate.event.officialUrl);
+   assert.equal(found.offers.length,0);
+   assert.equal((await queryCatalog(db,{locale:"vi",city:candidate.event.city!},now)).events.some(e=>e.id===found.id),true);
+ }
+ assert.equal((await queryCatalog(db,{locale:"vi",city:"Đồng Nai",keyword:"concerts"},now)).events.length,1);
+ assert.equal((await queryCatalog(db,{locale:"vi",city:"Cần Thơ",keyword:"concerts"},now)).events.length,1);
+ assert.equal((await queryCatalog(db,{locale:"vi",city:"Đồng Nai"}, "2026-12-31T17:14:59.000Z")).events.length,1);
+ assert.equal((await queryCatalog(db,{locale:"vi",city:"Đồng Nai"}, "2026-12-31T17:15:00.000Z")).events.length,0);
+ await assert.rejects(requireWatchableCatalogEvent(db,secondary[0].event.id,now),/No reviewed official event source/);
+ assert.equal(manualCatalogTrust(process.env,{sourceType:()=>"official_organizer"}).sourceType(secondary[0].event.officialUrl!),"unknown");
+ const falseAuthority=structuredClone(secondary[0]);falseAuthority.event.evidence[0].sourceType="official_organizer";
+ await assert.rejects(importReviewedCatalog(db,{version:1,reviewRef:ref,items:[falseAuthority]},ref,now),/Reviewed source/);
+ const falseClaim=structuredClone(secondary[0]);falseClaim.event.evidence[0].claim="ticket_status";
+ await assert.rejects(importReviewedCatalog(db,{version:1,reviewRef:ref,items:[falseClaim]},ref,now),/Reviewed source/);
  const expired="2027-01-04T00:00:00.000Z";
  assert.equal((await queryCatalog(db,{locale:"vi"},expired)).events.length,0);
  assert.equal((await listConcerts(db,new Request("https://example.org/api/concerts"),expired)).items.length,0);

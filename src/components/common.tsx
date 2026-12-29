@@ -392,7 +392,7 @@ export function EventCard({
           <TicketBadge status="UNKNOWN" />
         )}
       </div>
-      {!discovery && !event.officialUrl && <small className="source-kind">{event.evidence.some(e=>e.claim==="discovery_listing") ? t("Lịch đăng công khai · chưa xác minh", "Published listing · unverified") : t("Nguồn sự kiện chưa xác minh", "Event source unverified")}</small>}
+      {!discovery && !event.officialUrl && <small className="source-kind">{event.evidence.some(e=>e.sourceType==="secondary"&&e.claim==="event_identity") ? t("Lịch từ báo chí · chưa xác nhận vé", "Reported schedule · tickets unconfirmed") : event.evidence.some(e=>e.claim==="discovery_listing") ? t("Lịch đăng công khai · chưa xác minh", "Published listing · unverified") : t("Nguồn sự kiện chưa xác minh", "Event source unverified")}</small>}
       <h3>
         <Link href={"/events/" + encodeURIComponent(event.id)}>
           {event.title}

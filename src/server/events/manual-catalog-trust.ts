@@ -1,4 +1,4 @@
-import { reviewedScheduleUrls } from "./reviewed-schedule-urls.ts";
+import { reviewedScheduleUrls, reviewedSecondaryScheduleUrls } from "./reviewed-schedule-urls.ts";
 import { canonicalUrl } from "../search/url.ts";
 import { configuredTrust, type TrustPolicy } from "./extraction.ts";
 
@@ -16,6 +16,12 @@ export function isManualScheduleUrl(url: string|null, env:Record<string,string|u
   const normalized = canonicalUrl(url);
   return !!normalized && manualUrls(env).has(normalized);
 }
+/** Secondary articles may support schedule display ONLY. Even an environment
+ * override cannot upgrade a checked-in secondary URL to organizer authority. */
+export function isReviewedSecondaryScheduleUrl(url:string|null,env:Record<string,string|undefined>=process.env):boolean {
+  const normalized=canonicalUrl(url);
+  return !!normalized&&reviewedSecondaryScheduleUrls.some(u=>u===normalized)&&manualUrls(env).has(normalized);
+}
 /** Exact reviewed public schedule URLs, scoped to catalog display and the guarded
  * importer. No provider, crawler, ticket, notification or planner trust. Override
  * the checked-in set with EVENTLINK_MANUAL_CATALOG_URLS=[] to revoke it. */
@@ -24,6 +30,6 @@ export function manualCatalogTrust(env:Record<string,string|undefined>=process.e
   const urls = manualUrls(env);
   return {sourceType(url) {
     const normalized = canonicalUrl(url);
-    return normalized && urls.has(normalized) ? "official_organizer" : base.sourceType(url);
+    return normalized && reviewedSecondaryScheduleUrls.some(u=>u===normalized) ? "unknown" : normalized && urls.has(normalized) ? "official_organizer" : base.sourceType(url);
   }};
 }

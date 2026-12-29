@@ -4,7 +4,8 @@ import { publicCatalogEvent } from "../events/catalog-view.ts";
 import { InputError, parseSearch } from "../events/validation.ts";
 import { authoritative, getCatalogEvents } from "./catalog.ts";
 import { rows, type SqlValue, type WorkspaceDb } from "./client.ts";
-import { manualCatalogTrust } from "../events/manual-catalog-trust.ts";
+import { isReviewedSecondaryScheduleUrl,manualCatalogTrust } from "../events/manual-catalog-trust.ts";
+import { reviewedSecondaryScheduleUrls } from "../events/reviewed-schedule-urls.ts";
 import { activeCatalogWindow } from "./catalog-lifecycle.ts";
 
 export const catalogEnabled = () => process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED === "1";
@@ -47,8 +48,10 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  if(!Number.isInteger(limit)||limit<1||limit>20)throw new InputError("Invalid catalog limit.");
  const cursor=decodeCursor(opts.cursor), trust=opts.trust??manualCatalogTrust();
  const pg=db.dialect==="postgres";
- const conditions=["e.official_url IS NOT NULL","EXISTS (SELECT 1 FROM workspace_evidence p WHERE p.event_id=e.id AND p.url=e.official_url AND p.claim='event_identity' AND p.source_type IN ('official_organizer','authorized_seller') AND p.retrieved_at<=?)"];
- const params:SqlValue[]=[now];
+ const secondaryUrls=reviewedSecondaryScheduleUrls.filter(url=>isReviewedSecondaryScheduleUrl(url));
+ const secondaryPredicate=secondaryUrls.length?" OR (p.source_type='secondary' AND p.url IN ("+secondaryUrls.map(()=>"?").join(",")+"))":"";
+ const conditions=["e.official_url IS NOT NULL","EXISTS (SELECT 1 FROM workspace_evidence p WHERE p.event_id=e.id AND p.url=e.official_url AND p.claim='event_identity' AND (p.source_type IN ('official_organizer','authorized_seller')"+secondaryPredicate+") AND p.retrieved_at<=?)"];
+ const params:SqlValue[]=[...secondaryUrls,now];
  const add=(predicate:string,...values:SqlValue[])=>{conditions.push(predicate);params.push(...values);};
  if(search.city){
   const alias=cities(search.city);
@@ -86,9 +89,10 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  const events=(await getCatalogEvents(db,selected.map(r=>r.id),now)).flatMap(entry=>{
   // Re-evaluate current reviewed hosts rather than treating old authority as perpetual.
   const evidence=entry.evidence.filter(e=>authoritative(e.sourceType)&&trust.sourceType(e.url)===e.sourceType);
-  if(!evidence.some(e=>e.url===entry.officialUrl&&e.claim==="event_identity"))return [];
+  const secondary=isReviewedSecondaryScheduleUrl(entry.officialUrl);
+  if(!secondary&&!evidence.some(e=>e.url===entry.officialUrl&&e.claim==="event_identity"))return [];
   const event=publicCatalogEvent(entry,now,trust);
-  if(!event.officialUrl)return [];
+  if(!event.officialUrl&&!(secondary&&event.evidence.some(e=>e.sourceType==="secondary"&&e.claim==="event_identity"&&e.url===entry.officialUrl)))return [];
   event.offers=event.offers.map(o=>({...o,status:"UNKNOWN",bookingUrl:o.bookingUrl&&authoritative(trust.sourceType(o.bookingUrl))&&evidence.some(e=>e.url===o.bookingUrl&&o.evidenceIds.includes(e.id))?o.bookingUrl:null,explanation:"Catalog snapshot; current availability is not verified."}));
   if(search.accessibilityPreferences?.length&&(event.accessibility.status!=="verified"||!search.accessibilityPreferences.every(p=>foldCatalog(event.accessibility.details??"").includes(foldCatalog(p)))))return [];
   if(search.freeOnly&&!event.offers.some(o=>o.priceMin===0&&o.priceMax===0))return [];
