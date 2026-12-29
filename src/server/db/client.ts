@@ -81,6 +81,18 @@ export class WorkspaceError extends Error {
 let configured: WorkspaceDb | undefined;
 /** Integration hook for a Worker binding. Do not expose an untrusted client SQL endpoint. */
 export function configureWorkspaceDb(db: WorkspaceDb): void { configured = db; }
+/** Optional restricted runtime credential; retain the legacy secret for rollback.
+ * An explicitly present but invalid runtime credential must never fall back to the old role.
+ */
+export function selectNeonUrl(env: Record<string,string|undefined>): string | undefined {
+  const runtimeUrl = env.WORKSPACE_RUNTIME_DATABASE_URL;
+  if (runtimeUrl !== undefined) {
+    if (!runtimeUrl.trim() || env.WORKSPACE_DB_PROVIDER === "d1")
+      throw new WorkspaceError("WORKSPACE_UNAVAILABLE","Invalid runtime database configuration.",503);
+    return runtimeUrl;
+  }
+  return env.WORKSPACE_DB_PROVIDER === "d1" ? undefined : env.DATABASE_URL;
+}
 export function getWorkspaceDb(): WorkspaceDb {
   if (configured) return configured;
   const env: Record<string,string|undefined> = typeof process !== "undefined" ? process.env : {};
@@ -89,8 +101,9 @@ export function getWorkspaceDb(): WorkspaceDb {
     throw new WorkspaceError("WORKSPACE_UNAVAILABLE","Invalid workspace database provider.",503);
   // Prefer Neon on the owner's new deployment. Do not silently fail over
   // after a configured Neon error (that would split private user data).
-  if(provider!=="d1"&&env.DATABASE_URL){
-    configured=fromNeon(env.DATABASE_URL);
+  const neonUrl = selectNeonUrl(env);
+  if(neonUrl){
+    configured=fromNeon(neonUrl);
     return configured;
   }
   if(provider==="neon")throw new WorkspaceError("WORKSPACE_UNAVAILABLE","Neon DATABASE_URL is not configured.",503);
