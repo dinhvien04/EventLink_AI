@@ -100,7 +100,7 @@ function report(name: string, value: unknown, out: AssistantResponse, vi: boolea
       ])].filter(id => out.events.some(e => e.id === id));
     }
     const unavailable = Array.isArray(value.warnings) && value.warnings.some(w =>
-      ["SEARCH_UNAVAILABLE", "NO_SEARCH_PROVIDER_CONFIGURED", "CATALOG_PROVIDER_UNAVAILABLE"].includes(w));
+      ["SEARCH_UNAVAILABLE", "NO_SEARCH_PROVIDER_CONFIGURED", "CATALOG_PROVIDER_UNAVAILABLE", "SOURCE_UNAVAILABLE", "SOURCE_BLOCKED_SOURCE"].includes(w));
     const notice = vi ? "Nguồn tìm kiếm đang gián đoạn. Chưa thể kết luận có bao nhiêu sự kiện phù hợp."
       : "External search is unavailable. Matching events may be missing.";
     if (events.length) {
@@ -189,11 +189,9 @@ export async function runAssistant(input: AssistantRequest, tools: ToolRuntime, 
       if (!reports.length) throw error;
       addWarnings(out, ["AI_FOLLOWUP_UNAVAILABLE"]); break;
     }
-    // Both shortcut searches have a deterministic, validated query. Do not
-    // let a prose-only turn skip the search or spend credits on duplicate calls.
+    // A shortcut already has a complete validated query. Never mix model guesses into it.
     if (preset && allowed.has("search_events")) {
-      const requested = turn.calls.find(call => call.function.name === "search_events");
-      turn = { calls: [requested ?? { id: "shortcut", type: "function" as const, function: { name: "search_events", arguments: "{}" } }] };
+      turn = { calls: [{ id: "shortcut", type: "function" as const, function: { name: "search_events", arguments: "{}" } }] };
     }
     if (!turn.calls.length) break;
     messages.push({ role: "assistant", content: null, tool_calls: turn.calls });

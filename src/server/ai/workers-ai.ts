@@ -105,7 +105,10 @@ export function createWorkersAi(config: Config, fetcher: typeof fetch = fetch, t
       response = await withinDeadline(deadline, () =>
         fetcher(`https://api.cloudflare.com/client/v4/accounts/${config.account}/ai/v1/chat/completions`, {
           method: "POST", headers: { authorization: `Bearer ${config.token}`, "content-type": "application/json" },
-          body: JSON.stringify({ model: config.model, messages, tools, max_tokens: 512, temperature: 0, stream: false }),
+          // The Workers AI chat endpoint rejects null content on tool-call turns.
+          body: JSON.stringify({ model: config.model, tools, max_tokens: 512, temperature: 0, stream: false,
+            messages: messages.map(m => m.content === null ? { ...m, content: "" } : m),
+          }),
           redirect: "error", cache: "no-store", signal: deadline,
         }));
       if (!response.ok) {
