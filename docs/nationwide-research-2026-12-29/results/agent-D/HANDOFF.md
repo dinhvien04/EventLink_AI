@@ -3,7 +3,7 @@
 Đợt rà ngày 29/12/2026 có **64 bản ghi, 14 thuộc nhóm concert, 5 READY_REVIEW và 59 HOLD**. Có 48 URL bằng chứng, 258 dữ kiện và 16 URL loại riêng. Số bản ghi tính theo suất, điểm tổ chức hoặc chuỗi chưa có giờ chi tiết. Các phần trong cùng một lễ hội có thể dùng chung khán giả.
 
 - [Manifest nghiên cứu](events.json) được chốt lúc `2026-12-29T09:08:41.516Z` theo UTC. Cửa sổ 90 ngày dùng giờ Việt Nam. Mỗi nguồn có thời điểm đối chiếu riêng.
-- [Commit dữ liệu](https://github.com/dinhvien04/EventLink_AI/commit/474198a503016b18d75d165adaf4c77492a744bf) xuất phát từ `f4bf72290ac6b2e65162cc583af8c8d5c3d1cafb`. [Đối chiếu nhánh PR](https://github.com/dinhvien04/EventLink_AI/compare/research/nationwide-20261229-dispatch...research/agent-d-south).
+- [Commit dữ liệu](https://github.com/dinhvien04/EventLink_AI/commit/474198a503016b18d75d165adaf4c77492a744bf) xuất phát từ `f4bf72290ac6b2e65162cc583af8c8d5c3d1cafb`. [PR #45](https://github.com/dinhvien04/EventLink_AI/pull/45).
 - Nhánh `research/agent-d-south` gửi vào `research/nationwide-20261229-dispatch`. Chỉ dành cho Principal duyệt thủ công. Chưa nhập catalog, chạy cron, bật crawler hay thay đổi Neon.
 
 ## Độ phủ
