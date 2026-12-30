@@ -59,3 +59,10 @@ test("remove money filter explicitly", () =>
     parseTurn("bỏ giới hạn giá", now, parseTurn("200k", now)).maxBudget,
     undefined,
   ));
+
+test("the active locale survives follow-ups and can be switched", () => {
+  const english = parseTurn("concerts in Hanoi", now, undefined, "en");
+  assert.equal(english.locale, "en");
+  assert.equal(parseTurn("the first one", now, english).locale, "en");
+  assert.equal(parseTurn("cái thứ hai", now, english, "vi").locale, "vi");
+});

@@ -106,6 +106,7 @@ export function parseTurn(
   message: string,
   now: number,
   prior?: Conversation,
+  locale: SearchEventsRequest["locale"] = prior?.locale ?? "vi",
 ): Conversation {
   const q = normalizeWords(message);
   const prev = /bat dau lai|tim moi|start over/.test(q) ? undefined : prior;
@@ -159,6 +160,7 @@ export function parseTurn(
   const resetPrice = /bo gioi han|bo ngan sach|any budget/.test(q);
   const clearCity = /toan quoc|nationwide/.test(q);
   const query: Conversation = {
+    locale,
     intent: "model",
     people,
     city: clearCity ? undefined : (found[0] ?? prev?.city),
