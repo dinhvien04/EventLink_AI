@@ -551,3 +551,62 @@
     font-size: clamp(1.55rem, 7vw, 2.1rem);
   }
 }
+
+/* Match the space occupied by upcoming dates without showing invented data. */
+.event-loading {
+  display: grid;
+  gap: 12px;
+  color: var(--muted);
+  margin-block: 16px;
+}
+.event-loading > div {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  background: var(--surface);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.event-loading i {
+  height: 12px;
+  width: min(70%, 32rem);
+  background: var(--line);
+  border-radius: 6px;
+}
+.event-loading i:first-child {
+  width: min(34%, 12rem);
+}
+.event-loading i:last-child {
+  width: min(52%, 24rem);
+}
+.event-loading.detail > div {
+  min-height: clamp(300px, 40vw, 540px);
+  align-content: end;
+  padding: clamp(18px, 4vw, 56px);
+  gap: 24px;
+}
+.event-loading.detail i:nth-child(2) {
+  height: clamp(48px, 7vw, 96px);
+}
+.brand-mark svg {
+  max-width: 100%;
+  height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .event-loading i {
+    animation: event-pulse 1.4s ease-in-out infinite alternate;
+  }
+  .discovery-catalog-row h3 a, .catalog-tabs button {
+    transition: color 160ms, border-color 160ms, background-color 160ms;
+  }
+}
+@keyframes event-pulse {
+  from { opacity: 0.42; }
+  to { opacity: 1; }
+}
+@media (hover: hover) {
+  .discovery-catalog-row:is(:hover, :focus-within) h3 a {
+    color: var(--lime);
+  }
+}

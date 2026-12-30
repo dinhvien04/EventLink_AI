@@ -2,10 +2,20 @@ import { reviewedScheduleUrls, reviewedSecondaryScheduleUrls } from "./reviewed-
 import { canonicalUrl } from "../search/url.ts";
 import { configuredTrust, type TrustPolicy } from "./extraction.ts";
 
-function manualUrls(env: Record<string,string|undefined>): Set<string> {
+// Cache only the validated policy, never schedules, prices or authority results.
+// The raw override is part of the key so revocation takes effect on the next read.
+let cached: {override: string | undefined; urls: ReadonlySet<string>} | undefined;
+function manualUrls(env: Record<string,string|undefined>): ReadonlySet<string> {
+  const override = env.EVENTLINK_MANUAL_CATALOG_URLS;
+  if (!cached || cached.override !== override) {
+    cached = {override, urls: parseManualUrls(override)};
+  }
+  return cached.urls;
+}
+function parseManualUrls(override: string | undefined): ReadonlySet<string> {
   try {
-    const raw: unknown = env.EVENTLINK_MANUAL_CATALOG_URLS === undefined
-      ? reviewedScheduleUrls : JSON.parse(env.EVENTLINK_MANUAL_CATALOG_URLS);
+    const raw: unknown = override === undefined
+      ? reviewedScheduleUrls : JSON.parse(override);
     if (Array.isArray(raw) && raw.length <= 200 &&
         raw.every(u => typeof u === "string" && u.startsWith("https://") && canonicalUrl(u) === u))
       return new Set(raw as string[]);

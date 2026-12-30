@@ -36,6 +36,13 @@ function sqlState(error:unknown):string|null{
  if(typeof error==="object"&&error!==null&&"code" in error&&typeof error.code==="string"&&/^[0-9A-Z]{5}$/.test(error.code))return error.code;
  return null;
 }
+export class PostgresOperationError extends Error {
+ readonly sqlState: string|null;
+ constructor(code:string|null) {
+   super(code?`Workspace Postgres operation failed (${code})`:"Workspace Postgres operation unavailable");
+   this.sqlState=code;
+ }
+}
 /** Only retry serialization/deadlock failures: PostgreSQL has rolled those back.
  * Do NOT retry timeout/network errors, since a write might have committed.
  */
@@ -44,7 +51,7 @@ async function retryTransaction<T>(run:()=>Promise<T>):Promise<T>{
   try{return await run();}
   catch(error){
    const code=sqlState(error);
-   if((code!=="40001"&&code!=="40P01")||attempt>=2)throw new Error(code?`Workspace Postgres operation failed (${code})`:"Workspace Postgres operation unavailable");
+   if((code!=="40001"&&code!=="40P01")||attempt>=2)throw new PostgresOperationError(code);
    await new Promise(resolve=>setTimeout(resolve,25*(attempt+1)+Math.floor(Math.random()*25)));
   }
  }

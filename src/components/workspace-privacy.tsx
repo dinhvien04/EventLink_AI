@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { ShieldCheck, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/locale";
 import { eraseWorkspace } from "@/lib/api";
+import { storePreferences } from "@/lib/preferences";
 import { clearEventCache } from "@/lib/event-cache";
 import { ErrorNotice } from "./common";
 
@@ -44,7 +45,7 @@ export function WorkspacePrivacy({ onErased }: { onErased: () => void }) {
     try {
       await eraseWorkspace();
       const cleared = clearEventCache();
-      setCacheCleared(cleared);
+      setCacheCleared(storePreferences(null) && cleared);
       onErased();
       setConfirmed(true);
       // Focus the only next action when the dialog switches to confirmation.
@@ -130,8 +131,8 @@ export function WorkspacePrivacy({ onErased }: { onErased: () => void }) {
               </li>
               <li>
                 {t(
-                  "Sau khi máy chủ xác nhận: hội thoại, dữ liệu tìm kiếm đã lưu trong bộ nhớ đệm của tab này và biểu mẫu/kết quả hiện tại.",
-                  "After server confirmation: chat, retrieved-event cache in this tab, and current forms/results.",
+                  "Sau khi máy chủ xác nhận: hội thoại, dữ liệu tìm kiếm đã lưu trong bộ nhớ đệm của tab này cùng sở thích gợi ý trên thiết bị và biểu mẫu/kết quả hiện tại.",
+                  "After server confirmation: chat, retrieved-event cache in this tab, saved event preferences on this device and current forms/results.",
                 )}
               </li>
             </ul>

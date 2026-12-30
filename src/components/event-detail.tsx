@@ -1,5 +1,6 @@
 "use client";
-import { useSearchParams } from "next/navigation";
+import { eventOrigin } from "@/lib/list-return";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { eventArtwork } from "@/lib/event-artwork";
@@ -44,7 +45,7 @@ import { ConcertCalendarAction } from "./concert-calendar-action";
 import { ConcertHistoryView } from "./concert-history";
 import {
   Busy,
-  DiscoverLink,
+  EventSkeleton,
   ErrorNotice,
   OfferPrice,
   PageHeading,
@@ -57,6 +58,8 @@ export function EventDetail({ id }: { id: string }) {
   const { locale, t, lowData } = useI18n();
   const now = useConcertClock();
   const fromDiscover = useSearchParams().get("from") === "discover";
+  const router = useRouter();
+  const [origin] = useState(() => eventOrigin(id));
   const cached = useCachedEvent(id);
   const [attempt, setAttempt] = useState(0);
   const [detail, setDetail] = useState<
@@ -113,6 +116,25 @@ export function EventDetail({ id }: { id: string }) {
   const [watching, setWatching] = useState(false);
   const [watchError, setWatchError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
+  const destination = origin ?? (event?.category === "concert" && !fromDiscover ? "/concerts" : "/");
+  const backLink = (
+    <Link
+      className="back-link"
+      href={destination}
+      onNavigate={(navigation) => {
+        if (!origin) return;
+        navigation.preventDefault();
+        router.back();
+      }}
+    >
+      <ArrowLeft size={16} aria-hidden="true" />
+      {destination === "/concerts/calendar"
+        ? t("Quay lại lịch concert", "Back to concert calendar")
+        : destination === "/concerts"
+          ? t("Quay lại Concert Hub", "Back to Concert Hub")
+          : t("Quay lại khám phá", "Back to Discover")}
+    </Link>
+  );
   if (!event)
     return (
       <>
@@ -125,12 +147,14 @@ export function EventDetail({ id }: { id: string }) {
                 error={detail.error}
                 onRetry={retry}
               />
-              <DiscoverLink />
+              {backLink}
             </>
           ) : (
-            <Busy
-              label={t("Đang tải chi tiết sự kiện…", "Loading event details…")}
-            />
+            <>
+              {backLink}
+              <EventSkeleton variant="detail"
+                label={t("Đang tải chi tiết sự kiện…", "Loading event details…")} />
+            </>
           )}
         </div>
       </>
@@ -231,9 +255,9 @@ export function EventDetail({ id }: { id: string }) {
         <ErrorNotice context="event" error={detail.error} onRetry={retry} />
       )}
       {detail.status === "loading" && (
-        <Busy
-          label={t("Đang tải chi tiết sự kiện…", "Loading event details…")}
-        />
+        <p role="status" className="muted">
+          {t("Đang tải chi tiết sự kiện…", "Loading event details…")}
+        </p>
       )}
       <section className={`detail-hero ${styles.hero}`} aria-labelledby="event-name">
         {!lowData && (
@@ -242,12 +266,7 @@ export function EventDetail({ id }: { id: string }) {
           </div>
         )}
         <div className={styles.tools}>
-          <Link href={concert && !fromDiscover ? "/concerts" : "/"} className="back-link">
-            <ArrowLeft size={16} aria-hidden="true" />
-            {concert && !fromDiscover
-              ? t("Quay lại Concert Hub", "Back to Concert Hub")
-              : t("Quay lại khám phá", "Back to Discover")}
-          </Link>
+          {backLink}
           {confirmed && <PassActions event={e} offer={passOffer} />}
         </div>
         <div className={styles.caption}>
@@ -315,7 +334,7 @@ export function EventDetail({ id }: { id: string }) {
               )}
         </p>
       </div>
-      <div className="detail-grid">
+      <div className={`detail-grid ${styles.details}`}>
         <div className="aside-stack">
           {(e.description || e.organizer || calendar) && (
             <section className={`panel ${styles.about}`}>

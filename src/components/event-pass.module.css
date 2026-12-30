@@ -70,7 +70,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-.actions small,
+.actions > small,
 .credit {
   background: #0b0b0ecd;
   border-radius: 6px;
@@ -191,8 +191,81 @@
   right: var(--pad, 5vw);
   bottom: 83px;
 }
+.details {
+  margin-top: 24px;
+  gap: clamp(18px, 3vw, 44px);
+}
+.details :global(.panel) {
+  box-shadow: none;
+}
+.details section:global(.panel) {
+  padding: 0 0 clamp(24px, 3vw, 44px);
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.details :global(.panel) > h2 {
+  font-size: clamp(1.45rem, 2.45vw, 2.5rem);
+  line-height: 1.18;
+  letter-spacing: -0.045em;
+  margin-block: 10px 20px;
+}
+.details :global(.panel) > h2 svg,
+.details :global(.verify-box) svg {
+  color: var(--lime);
+  flex-shrink: 0;
+}
 .about p {
-  margin-top: 10px;
+  max-width: 70ch;
+  font-size: clamp(1rem, 1.2vw, 1.16rem);
+  line-height: 1.65;
+  color: var(--muted-light);
+}
+.details aside :global(.text-button) {
+  display: flex;
+  width: fit-content;
+  margin-top: 14px;
+}
+.details :global(.offer-row) > div,
+.details :global(.verify-box) > * {
+  min-width: 0;
+}
+.details :global(.offer-row) > div:first-child > strong:first-child {
+  font-size: 1.15rem;
+  letter-spacing: -0.025em;
+}
+.details :global(.offer-row) button[aria-pressed="true"] {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.details :global(.verify-box) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.noOffers {
+  border-left: 2px solid var(--lime);
+  color: var(--muted-light);
+  padding: 8px 16px;
+  max-width: 55ch;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tools a, .actions button, .hero :global(.action-row) a, .details :global(.button) {
+    transition: background-color 160ms, border-color 160ms, color 160ms, scale 160ms;
+  }
+  .tools a:active, .actions button:active, .hero :global(.action-row) a:active {
+    scale: 0.97;
+  }
+}
+@media (hover: hover) {
+  .actions > button:first-child:hover,
+  .turns button:nth-child(2):hover {
+    background: var(--lime);
+    color: var(--ink);
+  }
+  .actions > button:first-child:hover svg {
+    color: inherit;
+  }
 }
 
 /* A compact, non-purchasable schedule and pricing summary. */
@@ -344,7 +417,7 @@ body:has(.dialog[open]) {
   aspect-ratio: 0.674;
   container-type: inline-size;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   background: transparent;
   border: none;
@@ -353,13 +426,25 @@ body:has(.dialog[open]) {
   border-radius: 20px;
   box-shadow: 0 20px 50px #0006;
 }
+.lean,
 .inner {
   display: block;
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 0.68s cubic-bezier(0.22, 0.69, 0.16, 1);
 }
+.lean {
+  /* The hit target stays stationary while either face rotates. */
+  pointer-events: none;
+  transform: rotateX(var(--pitch, 0deg)) rotateY(var(--tilt, 0deg));
+  transition: transform 155ms ease-out;
+}
+.inner {
+  transition: transform 540ms cubic-bezier(0.22, 0.69, 0.16, 1);
+}
+.ticket[data-still="true"] .lean,
+.ticket[data-still="true"] .inner,
+.ticket[data-still="true"] :is(.front, .back)::after,
 .ticket[data-dragging] .inner {
   transition: none;
 }
@@ -394,9 +479,9 @@ body:has(.dialog[open]) {
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px #ffffff42;
   background: linear-gradient(116deg, transparent 25%, #fff3 42%, #fff0 54%)
-    var(--shine, 42%) center/250% 100%;
+    var(--shine, 48%) center/250% 100%;
   opacity: 0.7;
-  transition: background-position 0.23s;
+  transition: background-position 160ms ease-out;
 }
 .art {
   position: relative;
@@ -681,6 +766,37 @@ body:has(.dialog[open]) {
   .turns button:nth-child(2) {
     font-size: 13px;
     padding-inline: 9px;
+  }
+}
+@media (max-height: 640px) {
+  .dialog {
+    padding-block: 4px;
+    max-height: 100dvh;
+  }
+  .dialog > .row {
+    margin-bottom: 0;
+  }
+  .space {
+    padding: 8px 0 12px;
+  }
+  .turns {
+    margin: 8px 0;
+  }
+  .dialog > p {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+}
+@media (max-width: 480px) {
+  .hero :global(.action-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero :global(.action-row) a {
+    justify-content: center;
+  }
+  .details :global(.verify-box) {
+    padding: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

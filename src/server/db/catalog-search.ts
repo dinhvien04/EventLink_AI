@@ -1,5 +1,6 @@
+import { catalogLocation, cities, foldCatalog } from "../../lib/catalog-location.ts";
 import type { CatalogSearchResponse, SearchEventsRequest } from "../../contracts/eventlink.ts";
-import { vietnamCity, type TrustPolicy } from "../events/extraction.ts";
+import type { TrustPolicy } from "../events/extraction.ts";
 import { publicCatalogEvent } from "../events/catalog-view.ts";
 import { InputError, parseSearch } from "../events/validation.ts";
 import { authoritative, getCatalogEvents } from "./catalog.ts";
@@ -9,15 +10,14 @@ import { reviewedSecondaryScheduleUrls } from "../events/reviewed-schedule-urls.
 import { activeCatalogWindow } from "./catalog-lifecycle.ts";
 
 export const catalogEnabled = () => process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED === "1";
-export const foldCatalog = (value: string) => value.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
-const cityAliases = [
- ["ha noi","hanoi"],["ho chi minh","hcm","hcmc","sai gon","saigon"],["da nang","danang"],
- ["hai phong","haiphong"],["da lat","dalat"],["quy nhon"],["quang ngai"],["can tho"],["hue"],["nha trang"],
- ["vung tau"],["bien hoa"],["buon ma thuot"],["ha long"],
-];
-function cities(value:string) {
- const key=vietnamCity(value), aliases=cityAliases.find(a=>a[0]===key);
- return [...new Set([foldCatalog(value),...(aliases??[]).flatMap(a=>[a,"tp "+a,"thanh pho "+a,a+" city"])])];
+export { foldCatalog };
+export function catalogCityFilter(city:string) {
+ const {aliases, vietnamOnly: vn}=catalogLocation(city);
+ return {
+   predicate:"workspace_catalog_fold(e.city) IN ("+aliases.map(()=>"?").join(",")+")"+
+     (vn?" AND (e.country IS NULL OR workspace_catalog_fold(e.country) IN ('vn','viet nam','vietnam'))":""),
+   aliases,
+ };
 }
 // Only parse an anchored category phrase. Never remove arbitrary city or
 // stop words from a title. Quoted keywords keep their literal meaning.
@@ -84,9 +84,8 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  const params:SqlValue[]=[...secondaryUrls,now];
  const add=(predicate:string,...values:SqlValue[])=>{conditions.push(predicate);params.push(...values);};
  if(search.city){
-  const alias=cities(search.city);
-  add("workspace_catalog_fold(e.city) IN ("+alias.map(()=>"?").join(",")+")",...alias);
-  if(vietnamCity(search.city))add("(e.country IS NULL OR workspace_catalog_fold(e.country) IN ('vn','viet nam','vietnam'))");
+  const {predicate,aliases}=catalogCityFilter(search.city);
+  add(predicate,...aliases);
  }
  if(search.categories?.length)add("e.category IN ("+search.categories.map(()=>"?").join(",")+")",...search.categories);
  if(search.dateFrom)add("e.starts_at>=?",localMidnight(search.dateFrom));
