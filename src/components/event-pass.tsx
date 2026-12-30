@@ -159,7 +159,7 @@ function PassCard({ event, offer }: PassProps) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const ticket = useRef<HTMLButtonElement>(null);
   const frame = useRef<number | null>(null);
-  const dragged = useRef(false);
+  const suppressClick = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const place =
     [event.venue, event.city].filter(Boolean).join(", ") ||
@@ -201,8 +201,8 @@ function PassCard({ event, offer }: PassProps) {
     if (origin) {
       if (e.pointerId !== origin.id) return;
       if (Math.hypot(clientX - origin.x, clientY - origin.y) > 6)
-        dragged.current = true;
-      if (!dragged.current) return;
+        suppressClick.current = true;
+      if (!suppressClick.current) return;
     } else if (pointerType !== "mouse") return;
     if (still) return;
 
@@ -230,10 +230,16 @@ function PassCard({ event, offer }: PassProps) {
     if (!origin || e.pointerId !== origin.id) return;
     const dx = e.clientX - origin.x;
     const dy = e.clientY - origin.y;
-    if (Math.hypot(dx, dy) > 6) dragged.current = true;
-    if (e.type === "pointerup" && Math.abs(dx) > Math.abs(dy) &&
-        Math.abs(dx) > e.currentTarget.offsetWidth * 0.19) {
-      setTurn((n) => n + Math.sign(dx));
+    if (Math.hypot(dx, dy) > 6) suppressClick.current = true;
+    if (e.type === "pointerup") {
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > e.currentTarget.offsetWidth * 0.19) {
+        setTurn((n) => n + Math.sign(dx));
+      } else if (e.pointerType === "touch" && !suppressClick.current) {
+        // A tap during a swipe transition may not generate a compatibility click.
+        // Handle the completed touch once, keeping native keyboard activation.
+        suppressClick.current = true;
+        setTurn((n) => n + 1);
+      }
     }
     resetPose();
   }
@@ -280,7 +286,7 @@ function PassCard({ event, offer }: PassProps) {
               if (!e.isPrimary || e.button !== 0) return;
               resetPose();
               start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-              dragged.current = false;
+              suppressClick.current = false;
               e.currentTarget.setPointerCapture(e.pointerId);
             }}
             onPointerMove={move}
@@ -291,8 +297,8 @@ function PassCard({ event, offer }: PassProps) {
               if (start.current === null) resetPose();
             }}
             onClick={(e) => {
-              if (!e.detail || !dragged.current) setTurn((n) => n + 1);
-              dragged.current = false;
+              if (!e.detail || !suppressClick.current) setTurn((n) => n + 1);
+              suppressClick.current = false;
             }}
           >
             <span className={styles.lean}>

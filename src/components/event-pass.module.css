@@ -434,6 +434,8 @@ body:has(.dialog[open]) {
   transform-style: preserve-3d;
 }
 .lean {
+  /* The hit target stays stationary while either face rotates. */
+  pointer-events: none;
   transform: rotateX(var(--pitch, 0deg)) rotateY(var(--tilt, 0deg));
   transition: transform 155ms ease-out;
 }

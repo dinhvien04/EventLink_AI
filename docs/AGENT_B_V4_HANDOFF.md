@@ -42,3 +42,7 @@ Node 24.24.0, Playwright 1.66.1. Dùng `PLAYWRIGHT_CHROMIUM_EXECUTABLE` trỏ t�
 Để chạy riêng các luồng vừa sửa, dùng `npm run test:e2e -- discovery.spec.ts` sau khi build. Lệnh kiểm thử unit và integration đầy đủ nằm trong `.github/workflows/eventlink-ci.yml`.
 
 Bàn giao qua PR vào `main`. Không tự merge hoặc triển khai production.
+
+## Kiểm tra bổ sung sau lượt CI đầu
+
+CI phát hiện thỉnh thoảng lần chạm ngay sau khi vuốt chưa lật vé trở lại. Cùng kịch bản lỗi 1/5 lần khi chạy lặp cục bộ. Đã cố định vùng nhận chạm ở nút bao ngoài, xử lý chạm tại `pointerup` và bỏ qua sự kiện click tổng hợp trùng lặp. Giữ nguyên các bước và điều kiện của bài kiểm thử. Sau sửa, 6/6 lần chạy lặp đạt.
