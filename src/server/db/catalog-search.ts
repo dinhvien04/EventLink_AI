@@ -1,3 +1,4 @@
+import { mapPage, mapCursor, publicPoint, type MapFilter } from "./catalog-map.ts";
 import type { CatalogSearchResponse, SearchEventsRequest } from "../../contracts/eventlink.ts";
 import { vietnamCity, type TrustPolicy } from "../events/extraction.ts";
 import { publicCatalogEvent } from "../events/catalog-view.ts";
@@ -92,7 +93,7 @@ export function catalogQueryParams(url:URL){
  decodeCursor(cursor); // Reject malformed input before the route resolves its database.
  return {search:parseSearch(raw),limit,cursor};
 }
-export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy}={}):Promise<CatalogSearchResponse>{
+export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy;map?:MapFilter}={}):Promise<CatalogSearchResponse>{
  const limit=opts.limit??12;
  if(!Number.isInteger(limit)||limit<1||limit>20)throw new InputError("Invalid catalog limit.");
  const cursor=decodeCursor(opts.cursor), trust=opts.trust??manualCatalogTrust();
@@ -128,7 +129,9 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
   else add("(e.starts_at IS NULL OR e.starts_at>? OR (e.starts_at=? AND e.id>?))",cursor.starts_at,cursor.starts_at,cursor.id);
  }
  // Bounded candidate hydration; a page may be sparse after current trust/price checks.
- const candidates=await rows<Candidate>(db,"SELECT e.id,e.starts_at FROM workspace_events e WHERE "+conditions.join(" AND ")+" ORDER BY e.starts_at ASC NULLS LAST,e.id LIMIT ?",...params,limit+1);
+ const markers=opts.map?await mapPage(db,opts.map,conditions.join(" AND "),params,now,limit):null;
+ const points=new Map(markers?.map(row=>[row.id,row]));
+ const candidates=markers??await rows<Candidate>(db,"SELECT e.id,e.starts_at FROM workspace_events e WHERE "+conditions.join(" AND ")+" ORDER BY e.starts_at ASC NULLS LAST,e.id LIMIT ?",...params,limit+1);
  const selected=candidates.slice(0,limit);
  const events=(await getCatalogEvents(db,selected.map(r=>r.id),now)).flatMap(entry=>{
   // Re-evaluate current reviewed hosts rather than treating old authority as perpetual.
@@ -141,11 +144,18 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
   if(search.accessibilityPreferences?.length&&(event.accessibility.status!=="verified"||!search.accessibilityPreferences.every(p=>foldCatalog(event.accessibility.details??"").includes(foldCatalog(p)))))return [];
   if(search.freeOnly&&!event.offers.some(o=>o.priceMin===0&&o.priceMax===0))return [];
   if(search.maxBudget!==undefined&&!event.offers.some(o=>o.priceMax!==null&&o.priceMax<=search.maxBudget!&&(o.currency==="VND"||o.priceMax===0)))return [];
+  if(opts.map){
+    const point=points.get(entry.id);
+    if(!point||point.city!==event.city||point.venue!==event.venue)return [];
+    const location=publicPoint(point,!!opts.map.near);
+    if(!location)return [];
+    return [Object.assign(event,{location})];
+  }
   return [event];
  });
  const evidence=[...new Map(events.flatMap(e=>e.evidence).map(e=>[e.id,e])).values()];
  const checkedAt=evidence.map(e=>e.retrievedAt).sort().at(-1)??null;
- return {events,evidence,persistedEventIds:events.map(e=>e.id),freshness:{checkedAt,stale:true},searchSource:"catalog",warnings:[events.length?"CATALOG_SNAPSHOT":"CATALOG_EMPTY",...(search.accessibilityPreferences?.length?["CATALOG_ACCESSIBILITY_UNCONFIRMED"]:[])],nextCursor:candidates.length>limit?encodeCursor(selected.at(-1)!):null};
+ return {events,evidence,persistedEventIds:events.map(e=>e.id),freshness:{checkedAt,stale:true},searchSource:"catalog",warnings:[events.length?"CATALOG_SNAPSHOT":"CATALOG_EMPTY",...(search.accessibilityPreferences?.length?["CATALOG_ACCESSIBILITY_UNCONFIRMED"]:[])],nextCursor:candidates.length>limit?(markers?mapCursor(markers[limit-1]):encodeCursor(selected.at(-1)!)):null};
 }
 
 /** Interactive search only. GET pagination still returns exactly one keyset page.
