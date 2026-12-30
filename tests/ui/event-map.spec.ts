@@ -19,7 +19,7 @@ function fixture(id: string, patch: Partial<MapEvent> = {}): MapEvent {
     country: "VN",
     venue: "TEST Mỹ Đình",
     officialUrl: sourceUrl,
-    coordinates: { latitude: 21, longitude: 105, sourceUrl },
+    location: { latitude: 21, longitude: 105, sourceUrl, verifiedAt: at },
     offers: [
       {
         id: "offer",
@@ -53,15 +53,15 @@ function fixture(id: string, patch: Partial<MapEvent> = {}): MapEvent {
 const items = [
   fixture("first"),
   fixture("near", {
-    coordinates: { latitude: 21.012, longitude: 105, sourceUrl },
+    location: { latitude: 21.012, longitude: 105, sourceUrl, verifiedAt: at },
   }),
   fixture("far", {
     category: "sports",
     city: "Đà Nẵng",
     venue: "TEST stadium",
-    coordinates: { latitude: 16, longitude: 108, sourceUrl },
+    location: { latitude: 16, longitude: 108, sourceUrl, verifiedAt: at },
   }),
-  fixture("missing", { coordinates: null, offers: [] }),
+  fixture("missing", { location: null, offers: [] }),
   fixture("expired", { startsAt: "2026-12-29T03:00:00Z" }),
 ];
 async function setup(page: Page, events = items) {
@@ -76,8 +76,28 @@ async function setup(page: Page, events = items) {
       json: {
         ok: true,
         data: {
-          events,
+          events: events.map((e) => ({ ...e, location: undefined })),
           persistedEventIds: events.map((e) => e.id),
+          evidence: [],
+          warnings: [],
+          freshness: { checkedAt: at, stale: true },
+          nextCursor: null,
+        },
+      },
+    });
+  });
+  await page.route("**/api/catalog/map", (route) => {
+    expect(route.request().postDataJSON()).toEqual(
+      expect.objectContaining({ bbox: [101, 6, 118, 24], limit: 20 }),
+    );
+    expect(route.request().postDataJSON().near).toBeUndefined();
+    const mapped = events.filter((e) => e.location);
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          events: mapped,
+          persistedEventIds: mapped.map((e) => e.id),
           evidence: [],
           warnings: [],
           freshness: { checkedAt: at, stale: true },
@@ -93,7 +113,9 @@ async function setup(page: Page, events = items) {
         .url()
         .endsWith("/" + e.id),
     );
-    return route.fulfill({ json: { ok: true, data: { event } } });
+    return route.fulfill({
+      json: { ok: true, data: { event: { ...event, location: undefined } } },
+    });
   });
   return () => requests;
 }
@@ -240,4 +262,22 @@ test("near me uses only a granted fix and no personal coordinates in storage or 
   ).not.toContain("21.01123");
   await page.getByText("Tắt vị trí").click();
   await expect(list.getByRole("article")).toHaveCount(4);
+});
+
+test("optional map disabled leaves catalog available without approximating venue coordinates", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.route("**/api/catalog/map", (r) =>
+    r.fulfill({
+      status: 503,
+      json: { ok: false, error: { code: "SERVICE_UNAVAILABLE" } },
+    }),
+  );
+  await page.goto("/map");
+  await expect(page.locator("#map-list article")).toHaveCount(4);
+  await expect(page.locator("#map-list article").first()).toContainText(
+    "Chưa có tọa độ",
+  );
+  await expect(page.locator(".leaflet-marker-icon[title]")).toHaveCount(0);
 });

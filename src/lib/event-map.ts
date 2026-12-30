@@ -1,28 +1,27 @@
 import type { CatalogSearchResponse, Event } from "../contracts/eventlink.ts";
-import { isRecord, apiRequest } from "./api.ts";
+import { isRecord, apiRequest, jsonBody } from "./api.ts";
 import { isSearch } from "./validate.ts";
 import { safeUrl } from "./format.ts";
+import { DETAIL_AGE } from "./concerts.ts";
 import { discoveryOffers } from "./discovery.ts";
 import { isDiscoveryVisible } from "./event-lifecycle.ts";
 
 export type Position = { latitude: number; longitude: number };
-export type VenuePoint = Position & { sourceUrl: string };
-// Optional projections, pending Agent C. Missing data remains list-only.
+export type VenuePoint = Position & { sourceUrl: string; verifiedAt: string };
+// Agent C's additive /api/catalog/map projection. An ordinary listing needs no point.
 export type MapEvent = Event & {
-  coordinates?: VenuePoint | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  coordinateSourceUrl?: string | null;
+  location?: (VenuePoint & { distanceKm?: number | null }) | null;
   area?: string | null;
 };
 
-export function venuePoint(event: MapEvent): VenuePoint | null {
-  const raw: unknown = event.coordinates ?? {
-    latitude: event.latitude,
-    longitude: event.longitude,
-    sourceUrl: event.coordinateSourceUrl,
-  };
-  if (!isRecord(raw)) return null;
+export function venuePoint(event: MapEvent, now: number): VenuePoint | null {
+  const raw: unknown = event.location;
+  if (
+    !isRecord(raw) ||
+    typeof raw.verifiedAt !== "string" ||
+    !(Date.parse(raw.verifiedAt) <= now)
+  )
+    return null;
   const { latitude, longitude } = raw;
   const sourceUrl = safeUrl(raw.sourceUrl);
   // Coarse regional sanity bounds only, not a geocoder or proof of jurisdiction.
@@ -33,7 +32,7 @@ export function venuePoint(event: MapEvent): VenuePoint | null {
     !(latitude >= 6 && latitude <= 24 && longitude >= 101 && longitude <= 118)
   )
     return null;
-  return { latitude, longitude, sourceUrl };
+  return { latitude, longitude, sourceUrl, verifiedAt: raw.verifiedAt };
 }
 
 export function directions(point: Position) {
@@ -123,7 +122,7 @@ export function mapRows(
       const end = Date.parse(event.endsAt ?? "");
       if (!(at < start + 86400000 && (at >= start || end > start))) return [];
     }
-    const point = venuePoint(event);
+    const point = venuePoint(event, now);
     const distance = point && origin ? distanceKm(origin, point) : null;
     if (origin && (distance === null || distance > radius)) return [];
     const offer = discoveryOffers(event, now).find(
@@ -143,7 +142,7 @@ export function mapRows(
             (e.claim === "ticket_offer" ||
               (e.claim === "free_admission" && o.priceMax === 0)) &&
             Date.parse(e.retrievedAt) <= now &&
-            now - Date.parse(e.retrievedAt) <= 21600000,
+            now - Date.parse(e.retrievedAt) <= DETAIL_AGE,
         ),
     );
     if (filters.budget !== "" && !offer) return [];
@@ -164,30 +163,64 @@ export function groupPoints<T extends { x: number; y: number }>(points: T[]) {
   return groups;
 }
 
-export async function catalogPage(
-  params: URLSearchParams,
-  signal: AbortSignal,
-) {
+function validPage(v: unknown): v is CatalogSearchResponse {
+  return (
+    isSearch(v) &&
+    v.events.length <= 20 &&
+    "nextCursor" in v &&
+    (v.nextCursor === null ||
+      (typeof v.nextCursor === "string" && /^[\w-]{1,400}$/.test(v.nextCursor)))
+  );
+}
+export function catalogPage(params: URLSearchParams, signal: AbortSignal) {
   const q = new URLSearchParams(params);
   q.set("limit", "20");
+  return apiRequest("/api/catalog/events?" + q, validPage, { signal }, 8000);
+}
+
+// The same fixed public bounding box is used even in Near Me mode.
+// Distances and radius never leave the component.
+export function mappedPage(
+  signal: AbortSignal,
+  cursor?: string,
+  city?: string,
+) {
   return apiRequest(
-    "/api/catalog/events?" + q,
-    (v): v is CatalogSearchResponse =>
-      isSearch(v) &&
-      v.events.length <= 20 &&
-      "nextCursor" in v &&
-      (v.nextCursor === null ||
-        (typeof v.nextCursor === "string" &&
-          /^[\w-]{1,400}$/.test(v.nextCursor))),
-    { signal },
-    8000,
+    "/api/catalog/map",
+    validPage,
+    {
+      ...jsonBody({
+        bbox: [101, 6, 118, 24],
+        limit: 20,
+        cursor,
+        ...(city && { filters: { city } }),
+      }),
+      signal,
+    },
+    6000,
   );
+}
+export function mergeSchedules(events: Event[], mapped: MapEvent[]) {
+  const rows = new Map(events.map((e) => [e.id, e]));
+  for (const e of mapped) {
+    const base = rows.get(e.id);
+    if (!base) rows.set(e.id, e);
+    else if (
+      base.city === e.city &&
+      base.venue === e.venue &&
+      base.startsAt === e.startsAt
+    )
+      rows.set(e.id, { ...base, location: e.location } as MapEvent);
+  }
+  return [...rows.values()];
 }
 
 // Only public catalog data and manual filters belong in the list return point.
 export type MapSnapshot = {
   filters: Filters;
   events: Event[];
+  mapped: MapEvent[];
+  mapCursor: string | null;
   cursor: string | null;
   persisted: string[];
   selected?: string;

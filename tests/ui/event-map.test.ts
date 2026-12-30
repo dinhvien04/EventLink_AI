@@ -13,7 +13,12 @@ import {
 
 const now = Date.parse("2026-12-31T12:00:00Z");
 const sourceUrl = "https://test.example.org/fixture";
-const point = { latitude: 21, longitude: 105, sourceUrl };
+const point = {
+  latitude: 21,
+  longitude: 105,
+  verifiedAt: new Date(now - 1000).toISOString(),
+  sourceUrl,
+};
 // Synthetic event and positions. These coordinates are NOT real venue data.
 const event: MapEvent = {
   id: "fixture",
@@ -27,37 +32,38 @@ const event: MapEvent = {
   timezone: null,
   organizer: null,
   officialUrl: sourceUrl,
-  coordinates: point,
+  location: point,
   offers: [],
   accessibility: { status: "unknown", details: null, evidenceIds: [] },
   evidence: [],
 };
 test("no estimated coordinates, no untrusted links or private origin in directions", () => {
-  assert.deepEqual(venuePoint(event), point);
+  assert.deepEqual(venuePoint(event, now), point);
   for (const coordinates of [
     null,
+    { ...point, verifiedAt: new Date(now + 1000).toISOString() },
     { ...point, latitude: NaN },
     { ...point, longitude: 0 },
     { ...point, sourceUrl: "javascript:alert(1)" },
   ])
-    assert.equal(venuePoint({ ...event, coordinates }), null);
+    assert.equal(venuePoint({ ...event, location: coordinates }, now), null);
   const params = new URL(directions(point)).searchParams;
   assert.equal(params.get("destination"), "21,105");
   assert.equal(params.has("origin"), false);
 });
 test("spherical distance, exact radius, nearest first, unknown locations only in general list", () => {
-  const missing = { ...event, id: "unknown", coordinates: null };
+  const missing = { ...event, id: "unknown", location: null };
   const near = {
     ...event,
     id: "near",
-    coordinates: { ...point, latitude: 21.01 },
+    location: { ...point, latitude: 21.01 },
   };
   const far = {
     ...event,
     id: "far",
-    coordinates: { ...point, latitude: 21.1 },
+    location: { ...point, latitude: 21.1 },
   };
-  assert.ok(Math.abs(distanceKm(point, far.coordinates) - 11.1195) < 0.001);
+  assert.ok(Math.abs(distanceKm(point, far.location) - 11.1195) < 0.001);
   const list = [far, missing, near, event, event];
   assert.deepEqual(
     mapRows(list, defaults, now).map((x) => x.event.id),

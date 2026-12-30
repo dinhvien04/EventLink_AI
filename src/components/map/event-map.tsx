@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { useI18n } from "@/i18n/locale";
-import { API_PATHS } from "@/contracts/eventlink";
+import { API_PATHS, type CatalogSearchResponse } from "@/contracts/eventlink";
 import { apiRequest, ApiRequestError, jsonBody } from "@/lib/api";
 import { isWatchResponse } from "@/lib/validate";
 import { useListReturn, useRememberList } from "@/lib/list-return";
@@ -30,6 +30,8 @@ import { dateTime } from "@/lib/format";
 import { categoryLabel } from "@/lib/event-labels";
 import {
   catalogPage,
+  mappedPage,
+  mergeSchedules,
   defaults,
   directions,
   mapRows,
@@ -54,6 +56,8 @@ const categories = [
 ];
 const empty: MapSnapshot = {
   events: [],
+  mapped: [],
+  mapCursor: null,
   filters: defaults,
   cursor: null,
   persisted: [],
@@ -170,8 +174,10 @@ export function EventMap() {
   );
   const locationSeq = useRef(0);
   const [usedLocation, setUsedLocation] = useState(false);
-  const [revision, setRevision] = useState(0);
-  const [next, setNext] = useState<string>();
+  const [batch, setBatch] = useState<{
+    catalog: string | null;
+    map: string | null;
+  }>();
   const list = useRef<HTMLDivElement>(null);
   const clock = observationClock(useConcertClock());
   useLayoutEffect(() => {
@@ -184,33 +190,35 @@ export function EventMap() {
     [],
   );
   useEffect(() => {
-    if (restored && revision === 0 && !next) return;
+    if (restored && !batch) return;
     const controller = new AbortController();
     const { signal } = controller;
-    async function load() {
-      setLoading(true);
-      setError(undefined);
-      let after = next;
+    async function load(mapped: boolean, after: string | null | undefined) {
+      if (after === null) return;
       const visited = new Set<string>();
-      try {
-        // Follow sparse pages, but bound each batch. Never send browser location.
-        for (let i = 0; i < 4; i++) {
-          const q = new URLSearchParams();
-          if (after) {
-            visited.add(after);
-            q.set("cursor", after);
-          }
-          const page = await catalogPage(q, signal);
-          if (signal.aborted) return;
-          if (page.nextCursor && visited.has(page.nextCursor))
-            throw new ApiRequestError("INVALID_RESPONSE", 200);
-          setState((prev) => ({
+      for (let i = 0; i < 4; i++) {
+        if (after) visited.add(after);
+        const page: CatalogSearchResponse = mapped
+          ? await mappedPage(signal, after ?? undefined)
+          : await catalogPage(
+              new URLSearchParams(after ? { cursor: after } : {}),
+              signal,
+            );
+        if (signal.aborted) return;
+        if (page.nextCursor && visited.has(page.nextCursor))
+          throw new ApiRequestError("INVALID_RESPONSE", 200);
+        setState((prev) => {
+          const data = mapped ? prev.mapped : prev.events;
+          const merged = [
+            ...new Map(
+              [...data, ...page.events].map((e) => [e.id, e]),
+            ).values(),
+          ];
+          return {
             ...prev,
-            events: [
-              ...new Map(
-                [...prev.events, ...page.events].map((e) => [e.id, e]),
-              ).values(),
-            ],
+            ...(mapped
+              ? { mapped: merged, mapCursor: page.nextCursor }
+              : { events: merged, cursor: page.nextCursor }),
             persisted: [
               ...new Set([
                 ...prev.persisted,
@@ -219,23 +227,39 @@ export function EventMap() {
                 ),
               ]),
             ],
-            cursor: page.nextCursor,
-          }));
-          if (!page.nextCursor) break;
-          after = page.nextCursor;
-        }
-      } catch (e) {
-        if (!signal.aborted) setError(e);
-      } finally {
-        if (!signal.aborted) setLoading(false);
+          };
+        });
+        if (!page.nextCursor) return;
+        after = page.nextCursor;
       }
     }
-    void load();
+    async function run() {
+      setLoading(true);
+      setError(undefined);
+      const [general, points] = await Promise.allSettled([
+        load(false, batch?.catalog),
+        load(true, batch?.map),
+      ]);
+      if (signal.aborted) return;
+      if (general.status === "rejected") setError(general.reason);
+      // The optional map endpoint may not be enabled. Keep list-only operation.
+      if (points.status === "rejected")
+        setState((prev) => ({ ...prev, mapCursor: null }));
+      setLoading(false);
+    }
+    void run();
     return () => controller.abort();
-  }, [restored, next, revision]);
+  }, [restored, batch]);
   const rows = useMemo(
-    () => mapRows(events, filters, clock, origin, radius),
-    [events, filters, clock, origin, radius],
+    () =>
+      mapRows(
+        mergeSchedules(events, state.mapped),
+        filters,
+        clock,
+        origin,
+        radius,
+      ),
+    [events, state.mapped, filters, clock, origin, radius],
   );
   const pins = useMemo(
     () =>
@@ -314,8 +338,7 @@ export function EventMap() {
     }
   }
   function more() {
-    setNext(cursor ?? undefined);
-    setRevision((n) => n + 1);
+    setBatch({ catalog: cursor ?? (error ? "" : null), map: state.mapCursor });
   }
   const count =
     t("Sự kiện", "Events") +
@@ -488,7 +511,7 @@ export function EventMap() {
                 )}
               </p>
             )}
-            {cursor && !loading && !error && (
+            {(cursor || state.mapCursor) && !loading && !error && (
               <button className="button secondary" onClick={more}>
                 {t("Tải thêm lịch", "Load more schedules")}
               </button>
