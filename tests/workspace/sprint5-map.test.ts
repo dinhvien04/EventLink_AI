@@ -1,3 +1,4 @@
+import {venuePoint, type MapEvent} from "../../src/lib/event-map.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -42,13 +43,14 @@ test("reviewed points only, distance before paging, ties, venue changes and expi
    assert.equal(res.status,200);
    assert.equal(res.headers.get("cache-control"),"no-store");
    assert.equal(res.headers.get("set-cookie"),null);
-   return (await res.json()).data as {events:{id:string;location:{distanceKm:number|null;sourceUrl:string}}[];nextCursor:string|null};
+   return (await res.json()).data as {events:(MapEvent & {location:NonNullable<MapEvent["location"]>})[];nextCursor:string|null};
  }
  const first=await page({near,bbox,limit:2,filters:{city:"Hanoi",categories:["education"]}});
  const stmt=query.mock.calls[0].arguments[0];
  encodePostgresStatement(stmt);encodeRestStatement(stmt);
  assert.deepEqual(first.events.map(e=>e.id),["c","a"]);
  assert.equal(first.events[0].location.distanceKm,0);
+ assert.deepEqual(venuePoint(first.events[0]),{latitude:21,longitude:105,sourceUrl:first.events[0].location.sourceUrl});
  assert.ok(Math.abs(first.events[1].location.distanceKm!-1.112)<0.001);
  assert.ok(first.nextCursor);
  const second=await page({near,bbox,limit:2,cursor:first.nextCursor});

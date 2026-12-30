@@ -34,6 +34,11 @@ const event: MapEvent = {
 };
 test("no estimated coordinates, no untrusted links or private origin in directions", () => {
   assert.deepEqual(venuePoint(event), point);
+  // A removed location must not resurrect a coordinate from another projection.
+  assert.equal(venuePoint({ ...event, location: null }), null);
+  assert.equal(venuePoint({
+    ...event, location: { ...point, sourceUrl: "http://test.example.org", verifiedAt: "2026-12-31T12:00:00Z", distanceKm: null },
+  }), null);
   for (const coordinates of [
     null,
     { ...point, latitude: NaN },

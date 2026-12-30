@@ -7,8 +7,9 @@ import { isDiscoveryVisible } from "./event-lifecycle.ts";
 
 export type Position = { latitude: number; longitude: number };
 export type VenuePoint = Position & { sourceUrl: string };
-// Optional projections, pending Agent C. Missing data remains list-only.
+// The map API uses location. Only try older shapes when that field is absent.
 export type MapEvent = Event & {
+  location?: VenuePoint & { verifiedAt: string; distanceKm: number | null } | null;
   coordinates?: VenuePoint | null;
   latitude?: number | null;
   longitude?: number | null;
@@ -17,7 +18,7 @@ export type MapEvent = Event & {
 };
 
 export function venuePoint(event: MapEvent): VenuePoint | null {
-  const raw: unknown = event.coordinates ?? {
+  const raw: unknown = "location" in event ? event.location : event.coordinates ?? {
     latitude: event.latitude,
     longitude: event.longitude,
     sourceUrl: event.coordinateSourceUrl,
