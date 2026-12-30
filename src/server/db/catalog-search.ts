@@ -1,6 +1,6 @@
-import { catalogLocation, cities, foldCatalog } from "../../lib/catalog-location.ts";
 import type { CatalogSearchResponse, SearchEventsRequest } from "../../contracts/eventlink.ts";
 import type { TrustPolicy } from "../events/extraction.ts";
+import { catalogLocation, cities, foldCatalog } from "../../lib/catalog-location.ts";
 import { publicCatalogEvent } from "../events/catalog-view.ts";
 import { InputError, parseSearch } from "../events/validation.ts";
 import { authoritative, getCatalogEvents } from "./catalog.ts";
