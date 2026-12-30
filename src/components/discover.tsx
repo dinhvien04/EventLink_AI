@@ -1,5 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { Stage } from "./stage";
+import { AssistantSpot } from "./spotlight";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -9,10 +11,7 @@ import {
   BriefcaseBusiness,
   UsersRound,
   Palette,
-  Accessibility,
   Sparkles,
-  Wallet,
-  ShieldCheck,
   SlidersHorizontal,
   Compass,
   Clock3,
@@ -43,7 +42,7 @@ import {
 export function Discover() {
   const { locale, t } = useI18n();
   const [keyword, setKeyword] = useState("");
-  const [city, setCity] = useState("Hà Nội");
+  const [city, setCity] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [budget, setBudget] = useState("");
@@ -121,6 +120,11 @@ export function Discover() {
     setLocalFilters(defaultDiscoveryFilters);
     setSearchPage(1);
     setPending(true);
+    requestAnimationFrame(() => {
+      const catalog = document.getElementById("catalog");
+      catalog?.focus({ preventScroll: true });
+      catalog?.scrollIntoView({ block: "start" });
+    });
     setError(null);
     setResult(null);
     try {
@@ -149,64 +153,21 @@ export function Discover() {
   }
   return (
     <>
-      <section className="discover-hero">
-        <div className="hero-copy">
-          <div className="hero-pill">
-            <ShieldCheck size={16} aria-hidden="true" />
-            {t("Khám phá dựa trên nguồn xác minh", "Source-backed discovery")}
-          </div>
-          <h1>
-            {t("Cơ hội tốt.", "Good opportunities.")}
-            <br />
-            <span>{t("Trong tầm tay bạn.", "Within your reach.")}</span>
-          </h1>
-          <p>
-            {t(
-              "Tìm workshop, hội chợ việc làm và hoạt động cộng đồng phù hợp với ngân sách. Kiểm tra thông tin trước khi lên đường.",
-              "Find workshops, career fairs and community events within your budget. Check the facts before you travel.",
-            )}
-          </p>
-          <div className="hero-benefits">
-            <span>
-              <Wallet size={17} aria-hidden="true" />
-              {t("Ưu tiên chi phí thấp", "Affordable first")}
-            </span>
-            <span>
-              <Accessibility size={17} aria-hidden="true" />
-              {t("Thông tin tiếp cận", "Accessibility evidence")}
-            </span>
-          </div>
-        </div>
-        <div className="hero-graphic" aria-hidden="true">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="hero-pin pin-one">
-            <GraduationCap size={26} />
-          </div>
-          <div className="hero-pin pin-two">
-            <BriefcaseBusiness size={23} />
-          </div>
-          <div className="hero-pin pin-three">
-            <UsersRound size={24} />
-          </div>
-          <div className="hero-center">
-            <MapPin size={38} />
-          </div>
-        </div>
+      <Stage>
         <form className="search-panel" onSubmit={submit}>
           <div className="search-top">
             <label className="search-field main-search">
               <Search size={20} aria-hidden="true" />
               <span className="field-inner">
-                <span>
+                <span className="sr-only">
                   {t("Bạn muốn tìm gì?", "What are you looking for?")}
                 </span>
                 <input
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder={t(
-                    "Workshop, hội chợ, triển lãm…",
-                    "Workshops, career fairs, exhibitions…",
+                    "Tên sự kiện, nghệ sĩ…",
+                    "Event, artist…",
                   )}
                   maxLength={160}
                 />
@@ -215,11 +176,11 @@ export function Discover() {
             <label className="search-field city-search">
               <MapPin size={20} aria-hidden="true" />
               <span className="field-inner">
-                <span>{t("Thành phố", "City")}</span>
+                <span className="sr-only">{t("Thành phố", "City")}</span>
                 <input
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder={t("Nhập thành phố", "Enter a city")}
+                  placeholder={t("Toàn quốc", "All cities")}
                   maxLength={100}
                 />
               </span>
@@ -229,7 +190,7 @@ export function Discover() {
               disabled={pending}
               type="submit"
             >
-              <Search size={18} aria-hidden="true" />
+              <ArrowRight size={18} aria-hidden="true" />
               {pending
                 ? t("Đang tìm…", "Searching…")
                 : t("Tìm sự kiện", "Find events")}
@@ -321,64 +282,10 @@ export function Discover() {
             </p>
           )}
         </form>
-      </section>
-      <section className="quick-section">
-        <div className="section-heading">
-          <div>
-            <h2>{t("Khám phá cơ hội", "Explore opportunities")}</h2>
-            <p>
-              {t(
-                "Chọn lĩnh vực phù hợp với bạn.",
-                "Choose an area that interests you.",
-              )}
-            </p>
-          </div>
-          <Link className="text-button" href="/assistant">
-            <Sparkles size={17} aria-hidden="true" />
-            {t("Hỏi trợ lý AI", "Ask AI Assistant")}{" "}
-            <ArrowRight size={17} aria-hidden="true" />
-          </Link>
-        </div>
-        <div className="category-grid">
-          {categories.slice(0, 4).map(({ id, icon: Icon, label }) => (
-            <button
-              key={id}
-              type="button"
-              className={"category-tile " + (category === id ? "selected" : "")}
-              aria-pressed={category === id}
-              disabled={pending}
-              onClick={() =>
-                quickSearch(
-                  id,
-                  id === "education"
-                    ? t("workshop học tập", "learning workshop")
-                    : id === "career"
-                      ? t("hội chợ việc làm", "career fair")
-                      : id === "community"
-                        ? t("hoạt động cộng đồng", "community activities")
-                        : t("sự kiện văn hóa", "cultural events"),
-                )
-              }
-            >
-              <span className={"category-icon " + id}>
-                <Icon size={23} aria-hidden="true" />
-              </span>
-              <span>
-                <strong>{label}</strong>
-                <small>{t("Tìm sự kiện miễn phí", "Find free events")}</small>
-              </span>
-              <ArrowRight
-                size={17}
-                aria-hidden="true"
-                className="category-arrow"
-              />
-            </button>
-          ))}
-        </div>
-      </section>
-      <div className="discover-content">
+      </Stage>
+      <div id={isSearching ? "catalog" : undefined} tabIndex={-1}>
         <section
-          className="panel results-panel"
+          className={isSearching ? "panel results-panel search-results" : "browse-results"}
           aria-label={t("Kết quả sự kiện", "Event results")}
         >
           {isSearching && <div className="section-heading">
@@ -467,48 +374,62 @@ export function Discover() {
             <DiscoveryCatalog />
           )}
         </section>
-        <aside className="aside-stack">
-          <div className="helper-card">
-            <div className="helper-icon">
-              <Sparkles size={24} aria-hidden="true" />
-            </div>
-            <h3>{t("Tìm đúng thứ bạn cần", "Find what fits you")}</h3>
-            <p>
-              {t(
-                "Hỏi AI về chi phí, nguồn đăng ký và nhu cầu tiếp cận.",
-                "Ask AI about costs, registration sources and accessibility needs.",
-              )}
-            </p>
-            <Link href="/assistant" className="button primary">
-              {t("Mở trợ lý AI", "Open AI assistant")}
-              <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="panel compact">
-            <Wallet className="accent-icon" size={26} aria-hidden="true" />
-            <h3>{t("Mỗi chuyến đi đáng giá", "Make every trip count")}</h3>
-            <p className="muted">
-              {t(
-                "Ước tính tổng chi phí và so sánh với ngân sách của bạn.",
-                "Estimate your total cost and compare against your budget.",
-              )}
-            </p>
-            <Link href="/planner" className="text-button">
-              {t("Lập ngân sách", "Plan a budget")}{" "}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="trust-note">
-            <ShieldCheck size={20} aria-hidden="true" />
-            <p>
-              {t(
-                "Trạng thái vé có thể thay đổi. Kiểm tra nguồn chính thức trước khi đăng ký hoặc di chuyển.",
-                "Ticket status can change. Check the official source before registering or traveling.",
-              )}
-            </p>
-          </div>
-        </aside>
       </div>
+      <section className="quick-section">
+        <div className="section-heading">
+          <div>
+            <h2>{t("Trải nghiệm miễn phí", "Free experiences")}</h2>
+            <p>
+              {t(
+                "Chọn chủ đề để tìm theo bộ lọc phía trên.",
+                "Choose a topic to search with your filters above.",
+              )}
+            </p>
+          </div>
+          <Link className="text-button" href="/assistant">
+            <Sparkles size={17} aria-hidden="true" />
+            {t("Hỏi trợ lý AI", "Ask AI Assistant")}{" "}
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="category-grid">
+          {categories.slice(0, 4).map(({ id, icon: Icon, label }) => (
+            <button
+              key={id}
+              type="button"
+              className={"category-tile " + (category === id ? "selected" : "")}
+              aria-pressed={category === id}
+              disabled={pending}
+              onClick={() =>
+                quickSearch(
+                  id,
+                  id === "education"
+                    ? t("workshop học tập", "learning workshop")
+                    : id === "career"
+                      ? t("hội chợ việc làm", "career fair")
+                      : id === "community"
+                        ? t("hoạt động cộng đồng", "community activities")
+                        : t("sự kiện văn hóa", "cultural events"),
+                )
+              }
+            >
+              <span className={"category-icon " + id}>
+                <Icon size={23} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>{label}</strong>
+                <small>{t("Tìm sự kiện miễn phí", "Find free events")}</small>
+              </span>
+              <ArrowRight
+                size={17}
+                aria-hidden="true"
+                className="category-arrow"
+              />
+            </button>
+          ))}
+        </div>
+      </section>
+      <AssistantSpot />
     </>
   );
 }

@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import Image from "next/image";
+import { eventArtwork } from "@/lib/event-artwork";
 import { categoryLabel, claimLabel, sourceExcerpt } from "@/lib/event-labels";
 import { useI18n } from "@/i18n/locale";
 import {
@@ -389,10 +391,11 @@ export function EventCard({
   stale?: boolean;
   discovery?: { now: number; offer?: TicketOffer };
 }) {
-  const { locale, t } = useI18n();
+  const { locale, t, lowData } = useI18n();
   const offer = discovery ? discovery.offer : event.offers[0];
   return (
     <article className="event-card">
+      {!lowData && <div className="event-cover"><Image unoptimized src={eventArtwork(event)} alt="" width={520} height={230} /><small>{t("Ảnh minh họa","Illustration")}</small></div>}
       <div className="event-top">
         <span className="event-category">{categoryLabel(event.category, locale)}</span>
         {offer && !stale ? (
@@ -410,7 +413,7 @@ export function EventCard({
       </div>
       {!discovery && !event.officialUrl && <small className="source-kind">{event.evidence.some(e=>e.sourceType==="secondary"&&e.claim==="event_identity") ? t("Lịch từ báo chí · chưa xác nhận vé", "Reported schedule · tickets unconfirmed") : event.evidence.some(e=>e.claim==="discovery_listing") ? t("Lịch đăng công khai · chưa xác minh", "Published listing · unverified") : t("Nguồn sự kiện chưa xác minh", "Event source unverified")}</small>}
       <h3>
-        <Link href={"/events/" + encodeURIComponent(event.id)}>
+        <Link href={"/events/" + encodeURIComponent(event.id) + (discovery ? "?from=discover" : "")}>
           {event.title}
         </Link>
       </h3>
@@ -453,7 +456,7 @@ export function EventCard({
         </div>
         <Link
           className="button secondary small"
-          href={"/events/" + encodeURIComponent(event.id)}
+          href={"/events/" + encodeURIComponent(event.id) + (discovery ? "?from=discover" : "")}
         >
           {t("Chi tiết", "Details")}{" "}
           <ChevronRight size={16} aria-hidden="true" />

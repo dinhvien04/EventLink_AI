@@ -8,7 +8,6 @@ import {
   Bookmark,
   Wallet,
   ChartNoAxesCombined,
-  Leaf,
   Globe2,
   Menu,
   X,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/locale";
+import { transitionArtwork } from "./transition-artwork";
 import { WorkspacePrivacy } from "./workspace-privacy";
 import { NotificationCenter } from "./notification-center";
 
@@ -60,7 +60,9 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="topbar-inner">
           <Link href="/" className="brand" aria-label="EventLink AI">
             <span className="brand-mark">
-              <Leaf size={22} strokeWidth={2.5} aria-hidden="true" />
+              <svg viewBox="0 0 40 42" width="36" height="38" fill="none" stroke="currentColor" strokeWidth="4.4" strokeLinecap="round" aria-hidden="true">
+                <g transform="skewX(-12) translate(4 0)"><path d="M3 18v7m8-14v20m8-27v34m8-25v18m8-15v8"/></g>
+              </svg>
             </span>
             <span>
               EventLink<span className="brand-ai"> AI</span>
@@ -159,7 +161,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
         )}
       </header>
-      <main id="main-content" className="main-container" tabIndex={-1}>
+      <main onClickCapture={lowData ? undefined : transitionArtwork} id="main-content" className={pathname === "/" && !workspaceErased ? "main-container home-main" : "main-container"} tabIndex={-1}>
         {workspaceErased ? (
           <div className="panel" role="status">
             {t("Không gian làm việc đã được đặt lại.", "Workspace reset.")}
@@ -175,8 +177,8 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
           <span>
             {t(
-              "Cơ hội dễ tiếp cận hơn, mỗi chuyến đi đáng giá hơn.",
-              "More accessible opportunities, every trip counts.",
+              "Khám phá sự kiện trên khắp Việt Nam.",
+              "Explore events across Vietnam.",
             )}
           </span>
         </div>

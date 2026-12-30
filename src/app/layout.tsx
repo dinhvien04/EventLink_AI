@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "EventLink AI", template: "%s · EventLink AI" },
-  description: "Find opportunities. Verify access. Make every trip count.",
+  description: "Khám phá concert, lễ hội và sự kiện trên khắp Việt Nam. Theo dõi lịch diễn, kiểm tra nguồn vé và lập kế hoạch cùng EventLink AI.",
 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
