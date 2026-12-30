@@ -120,6 +120,7 @@ test("catalog before AI, follow-up selects correct ID, reset and consent", async
 test("compare, plan for two, explicit estimates and Planner handoff", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   const count = await mock(page);
   await send(page, "concert Hà Nội");
   await send(page, "So sánh 2 sự kiện");
@@ -128,6 +129,11 @@ test("compare, plan for two, explicit estimates and Planner handoff", async ({
   await page.getByLabel("Đi lại (VND)").fill("10000");
   await page.getByLabel("Ăn uống (VND)").fill("30000");
   await expect(page.locator(".chat-turn").last()).toContainText("440.000");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
   const scan = await new AxeBuilder({ page })
     .include(".chat-turn")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

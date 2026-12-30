@@ -44,6 +44,8 @@ export function shortlist(events: Event[], turn: Conversation, now: number) {
     events
       .filter(
         (e) =>
+          (turn.intent !== "plan" ||
+            (e.startsAt && Date.parse(e.startsAt) > now)) &&
           e.officialUrl?.startsWith("https://") &&
           e.evidence.some(
             (proof) =>

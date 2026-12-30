@@ -117,3 +117,41 @@ test("verified coordinates yield a straight line, no personal location", () => {
   const km = distanceKm(withPoint(0), withPoint(1), Date.parse(now));
   assert.ok(km !== null && km > 111 && km < 112);
 });
+
+test("technology request excludes unrelated fallback even if the model returns it", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse(now));
+  t.mock.method(globalThis, "fetch", async (path: string) =>
+    path.startsWith("/api/catalog")
+      ? catalog([])
+      : Response.json({
+          ok: true,
+          data: {
+            answer: "irrelevant",
+            events: [fixture(), { ...fixture("tech"), title: "Tech Fair" }],
+            evidence: [],
+            warnings: [],
+            suggestedActions: [],
+            toolTrace: [],
+          },
+        }),
+  );
+  assert.deepEqual(
+    (await run("sự kiện công nghệ")).response.events.map((e) => e.id),
+    ["tech"],
+  );
+});
+
+test("a plan excludes past starts without an end time and postponed titles", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse(now));
+  t.mock.method(globalThis, "fetch", async () =>
+    catalog([
+      { ...fixture(), startsAt: "2027-01-01T16:00:00Z" },
+      { ...fixture("paused"), title: "Live show · Tạm hoãn" },
+      fixture("future"),
+    ]),
+  );
+  assert.deepEqual(
+    (await run("lập kế hoạch")).response.events.map((e) => e.id),
+    ["future"],
+  );
+});

@@ -48,7 +48,7 @@ function match(
   if (
     !/^[\w-]{1,128}$/.test(event.id) ||
     !event.title.trim() ||
-    /^(cancelled|canceled|da huy|huy show|tam hoan|postponed)\b/.test(
+    /\b(cancelled|canceled|da huy|huy show|tam hoan|postponed)\b/.test(
       normalizeWords(event.title),
     ) ||
     event.evidence.some(
@@ -71,6 +71,10 @@ function match(
     return;
   const date = vietnamDate(start);
   if (
+    (query.keyword === "công nghệ" &&
+      !/\b(cong nghe|tech|technology)\b/.test(
+        normalizeWords([event.title, event.category].join(" ")),
+      )) ||
     (query.dateFrom && date < query.dateFrom) ||
     (query.dateTo && date > query.dateTo) ||
     (p.time === "evening" &&

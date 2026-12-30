@@ -292,12 +292,8 @@ export async function concierge(
     names.push("compare_events");
   }
   const result = picks.map((p) => p.event);
-  if (planning && result.length)
-    names.push(
-      "build_itinerary",
-      "check_schedule_conflicts",
-      "estimate_budget",
-    );
+  // Planning operations run in the panel as the user adjusts estimates.
+  // Do not claim tool calls here before the panel has run.
   const intro = !result.length
     ? miss
     : comparing
