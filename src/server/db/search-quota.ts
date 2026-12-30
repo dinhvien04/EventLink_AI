@@ -21,7 +21,8 @@ const denied=()=>new WorkspaceError('QUOTA_EXCEEDED','Shared retrieval budget ex
 
 /** DB-owned, UTC monthly state. No process-local or user/key-scoped reset.
  * A 402/432 provider refusal is a separate marker, not fabricated usage. */
-export function createSequentialSearchQuota(db:WorkspaceDb,limits:Limits,clock:()=>string,purpose:SearchPurpose="interactive"):SequentialSearchQuota {
+export function createSequentialSearchQuota(db:WorkspaceDb,limits:Limits,clock:()=>string,purpose:SearchPurpose="interactive",
+ verifiedCap?:(provider:PreferredSearchProvider,at:string)=>number):SequentialSearchQuota {
  async function exhaustedAt(name:PreferredSearchProvider,at:string){
   const {rows}=await db.query<{bucket:string;used:number}>(sql(
    'SELECT bucket,used FROM workspace_quota WHERE period=? AND bucket IN (?,?)',month(at),bucket(name),refused(name)));
@@ -32,7 +33,8 @@ export function createSequentialSearchQuota(db:WorkspaceDb,limits:Limits,clock:(
   async markExhausted(name,period){await reserveQuota(db,refused(name),1,period);},
   async reserve(name){
    const now=clock(),period=month(now),daily=Math.min(SEARCH_DAILY_CAP,limits.callsPerDay),monthly=Math.min(SEARCH_MONTHLY_CAP,limits.callsPerMonth);
-   if(daily<1||monthly<1)throw denied();
+   const providerLimit=Math.min(cap(name),verifiedCap?.(name,now)??cap(name));
+   if(!Number.isSafeInteger(providerLimit)||providerLimit<1||daily<1||monthly<1)throw denied();
    // Never authorize Exa merely because a primary key is missing, a day is
    // capped, or a transient rate/transport/source error occurs.
    const date=db.dialect==='postgres'?'CAST(? AS DATE)':'?';
@@ -55,7 +57,7 @@ export function createSequentialSearchQuota(db:WorkspaceDb,limits:Limits,clock:(
       ON CONFLICT(bucket,period) DO UPDATE SET used=workspace_quota.used+1
       WHERE workspace_quota.used<(SELECT c.cap FROM caps c WHERE c.bucket=workspace_quota.bucket AND c.period=workspace_quota.period)
       RETURNING bucket`,
-    'retrieval:provider-day',now.slice(0,10),daily,'retrieval:provider-month',period,monthly,bucket(name),period,cap(name),lane(purpose),period,purpose==="automatic"?SEARCH_AUTOMATIC_CAP:SEARCH_INTERACTIVE_CAP,purpose,period,period,SEARCH_INTERACTIVE_CAP,refused(name),period,name,period,bucket('tavily'),TAVILY_MONTHLY_CAP,refused('tavily'))]);
+    'retrieval:provider-day',now.slice(0,10),daily,'retrieval:provider-month',period,monthly,bucket(name),period,providerLimit,lane(purpose),period,purpose==="automatic"?SEARCH_AUTOMATIC_CAP:SEARCH_INTERACTIVE_CAP,purpose,period,period,SEARCH_INTERACTIVE_CAP,refused(name),period,name,period,bucket('tavily'),TAVILY_MONTHLY_CAP,refused('tavily'))]);
    if(result.rows.length===4)return {status:"reserved",period};
    if(result.rows.length!==0)throw new Error('Incomplete search quota reservation'); // fail closed; no network
    if(purpose==="automatic"){

@@ -1,4 +1,6 @@
 "use client";
+import styles from "./program.module.css";
+import {periodLabel,periodStart,type Period} from "@/lib/program";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -85,7 +87,7 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
   const evidenceNow = observationClock(now);
   const saleAt = calendarTime(item, "sale", evidenceNow);
   return (
-    <article className="concert-card">
+    <article id={"show-"+encodeURIComponent(e.id)} tabIndex={-1} className="concert-card">
       <div className="concert-card-date">
         <CalendarDays size={19} aria-hidden="true" />
         <span>{date}</span>
@@ -170,6 +172,7 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
 function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
   const { t, locale } = useI18n();
   const evidenceNow = observationClock(now);
+  const [period,setPeriod]=useState<Period>("day");
   const groups = new Map<string, AgendaEntry[]>();
   for (const entry of concertAgenda(
     items.map((item) => ({
@@ -177,7 +180,7 @@ function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
       onSaleAt: calendarTime(item, "sale", evidenceNow),
     })),
   )) {
-    const key = entry.at ? vietnamDay(entry.at) : "unknown";
+    const key = entry.at ? periodStart(vietnamDay(entry.at),period) : "unknown";
     const group = groups.get(key) ?? [];
     group.push(entry);
     groups.set(key, group);
@@ -190,15 +193,13 @@ function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
           "Vietnam time · Dates from the current result page.",
         )}
       </p>
+      <div role="group" className={styles.period} aria-label={t("Nhóm lịch theo","Group schedule by")}>
+        {(["day","week","month"] as const).map(mode=><button key={mode} type="button" aria-pressed={period===mode} onClick={()=>setPeriod(mode)}>{mode==="day"?t("Ngày","Day"):mode==="week"?t("Tuần","Week"):t("Tháng","Month")}</button>)}
+      </div>
       {[...groups].map(([day, entries]) => (
         <section key={day} className="concert-agenda-day">
           <h2>
-            {day === "unknown"
-              ? t("Chưa rõ ngày", "Unknown dates")
-              : new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", {
-                  dateStyle: "full",
-                  timeZone: "Asia/Ho_Chi_Minh",
-                }).format(new Date(day + "T00:00:00+07:00"))}
+            {periodLabel(day,period,locale)}
           </h2>
           <div className="concert-agenda-rows">
             {entries.map(({ item, kind, at }) => (
@@ -280,7 +281,7 @@ function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
 }
 
 export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
-  const { t, locale } = useI18n(),
+  const { t, locale, lowData } = useI18n(),
     now = useConcertClock();
   const initial = useListReturn()?.concerts;
   const [draft, setDraft] = useState<ConcertFilters>(initial?.draft ?? emptyFilters);
@@ -341,9 +342,16 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
     data.lastSuccessfulSyncAt === null;
   const filtered = data ? filterDiscovery(data.items, item => item.event, localFilters, now, false, observationClock(now)) : [];
   const localActive = hasLocalFilters(localFilters);
+  const featured = mode === "hub" && now ? filtered.filter(({event}) =>
+    event.startsAt && Date.parse(event.startsAt)>now && event.evidence.some(proof=>
+      proof.claim==="event_identity" && proof.url===event.officialUrl &&
+      ["official_organizer","authorized_seller"].includes(proof.sourceType) &&
+      Date.parse(proof.retrievedAt)<=observationClock(now)
+    )).sort((a,b)=>Date.parse(a.event.startsAt!)-Date.parse(b.event.startsAt!))[0] : null;
   return (
     <>
-      <section className="concert-hero">
+      <section className={"concert-hero "+styles.hub}>
+        {!lowData && <div aria-hidden="true" className={styles.backdrop}/>}
         <div className="concert-hero-copy">
           <p className="concert-kicker">
             <Music2 size={17} aria-hidden="true" /> EVENTLINK ·{" "}
@@ -386,7 +394,12 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
           </nav>
         </div>
         <div className="concert-hero-status">
-          <Clock3 size={23} aria-hidden="true" />
+          {featured ? <>
+            <span>{t("Sắp diễn ra trên trang này","Next on this page")}</span>
+            <a href={"#show-"+encodeURIComponent(encodeURIComponent(featured.event.id))}>{featured.event.title} ↘</a>
+            <span>{[dateTime(featured.event.startsAt,locale),featured.event.city].filter(Boolean).join(" · ")}</span>
+            <Countdown at={featured.event.startsAt} now={now}/>
+          </> : <Clock3 size={23} aria-hidden="true" />}
           <span>
             {t(
               "Lần đồng bộ thành công gần nhất",
@@ -471,7 +484,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
             <h2>
               {mode === "hub"
                 ? t("Concert sắp tới", "Upcoming concerts")
-                : t("Lịch theo ngày", "Schedule by date")}
+                : t("Lịch biểu diễn và mở bán", "Performances and ticket releases")}
             </h2>
             <p role="status">
               {data

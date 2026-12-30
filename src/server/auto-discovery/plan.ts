@@ -5,10 +5,13 @@ export const AUTO_DISCOVERY_CRON_UTC = "0 23 * * *";
 export interface DiscoveryTask { day: string; key: string; query: SearchQuery; expiresAt: string }
 const DAY = 86_400_000;
 const cityPairs = [
-  ["Hà Nội Hanoi","Hải Phòng Quảng Ninh"],["Đà Nẵng Huế","Quảng Ngãi Quy Nhơn"],
-  ["TP Hồ Chí Minh Ho Chi Minh City","Cần Thơ Đồng Tháp"],["Lào Cai Điện Biên","Thái Nguyên Tuyên Quang"],
-  ["Nghệ An Thanh Hóa","Hà Tĩnh Quảng Trị"],["Đắk Lắk Gia Lai","Khánh Hòa Lâm Đồng"],
-  ["Đồng Nai Tây Ninh","An Giang Cà Mau Vĩnh Long"],
+  ["Hà Nội Bắc Ninh Hưng Yên","Hải Phòng Quảng Ninh Ninh Bình"],
+  ["Đà Nẵng Huế Quảng Trị","Quảng Ngãi Gia Lai Quy Nhơn"],
+  ["TP. Hồ Chí Minh Vũng Tàu","Cần Thơ Đồng Tháp Vĩnh Long"],
+  ["Lào Cai Điện Biên Lai Châu","Thái Nguyên Tuyên Quang Phú Thọ"],
+  ["Nghệ An Thanh Hóa Hà Tĩnh","Lạng Sơn Cao Bằng Sơn La"],
+  ["Đắk Lắk Buôn Ma Thuột","Khánh Hòa Lâm Đồng Đà Lạt"],
+  ["Đồng Nai Tây Ninh Biên Hòa","An Giang Cà Mau Phú Quốc"],
 ] as const;
 
 export function vietnamSchedule(now: string): {day:string; due:boolean; startsAt:string; expiresAt:string} {
@@ -27,8 +30,11 @@ export function discoveryPlan(day:string): DiscoveryTask[] {
   if(!Number.isFinite(at)||new Date(at).toISOString().slice(0,10)!==day)throw new Error("INVALID_SCHEDULE_DAY");
   const cities=cityPairs[(Math.floor(at/DAY)%cityPairs.length+cityPairs.length)%cityPairs.length];
   const expiresAt=new Date(Date.parse(day+"T06:00:00+07:00")+2*DAY).toISOString();
-  const concert="concert hòa nhạc đêm nhạc liveshow music festival lịch biểu diễn sắp tới upcoming";
-  const events="sự kiện workshop hội thảo hội chợ việc làm triển lãm thể thao hoạt động cộng đồng upcoming events";
+  const local=new Date(at);
+  const months=[0,1].map(i=>new Date(Date.UTC(local.getUTCFullYear(),local.getUTCMonth()+i,1)).toISOString().slice(0,7).split("-").reverse().join("/")).join(" ");
+  const concert="concert âm nhạc liveshow music festival lịch diễn upcoming";
+  const seasonal=[0,1,11].includes(local.getUTCMonth())?"countdown Tết":"lễ hội";
+  const events="workshop hội thảo AI công nghệ triển lãm nghệ thuật thể thao marathon esports";
   const shards=[
     ["vn-concert", "Việt Nam Vietnam "+concert],
     ["vn-events","Việt Nam Vietnam "+events],
@@ -37,7 +43,7 @@ export function discoveryPlan(day:string): DiscoveryTask[] {
     ["south","miền Nam TP Hồ Chí Minh đồng bằng sông Cửu Long "+concert+" "+events],
     ["city-concert",cities[0]+" "+concert],
     ["city-events",cities[1]+" "+events],
-    ["vn-community","Việt Nam Vietnam lễ hội văn hóa giáo dục hội chợ việc làm hội thảo sự kiện miễn phí upcoming events"],
+    ["vn-community","Việt Nam lễ hội giáo dục hội chợ việc làm cộng đồng miễn phí "+seasonal],
   ];
-  return shards.map(([key,query])=>({day,key,expiresAt,query:{query,locale:"vi",country:"VN",limit:10}}));
+  return shards.map(([key,query])=>({day,key,expiresAt,query:{query:query+" "+months,locale:"vi",country:"VN",limit:10}}));
 }
