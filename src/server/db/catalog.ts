@@ -198,9 +198,9 @@ export async function getCatalogEvents(db:WorkspaceDb,ids:readonly string[],now=
   sql("SELECT * FROM (SELECT e.*,row_number() OVER(PARTITION BY event_id ORDER BY retrieved_at DESC,id) AS n FROM workspace_evidence e WHERE event_id IN ("+placeholders+")) ranked WHERE n<=100 ORDER BY event_id,retrieved_at DESC,id",...ids),
  ]);
  const byId=new Map((events.rows as unknown as EventRow[]).map(e=>[e.id,e]));
- const offerRows=offers.rows as unknown as (OfferRow & {event_id:string})[];
- const evidenceRows=evidence.rows as unknown as (EvidenceRow & {event_id:string})[];
- return ids.flatMap(id=>{const e=byId.get(id);return e?[decodeCatalog(e,offerRows.filter(o=>o.event_id===id),evidenceRows.filter(o=>o.event_id===id),now)]:[];});
+ const offerRows=Map.groupBy(offers.rows as unknown as (OfferRow & {event_id:string})[],o=>o.event_id);
+ const evidenceRows=Map.groupBy(evidence.rows as unknown as (EvidenceRow & {event_id:string})[],e=>e.event_id);
+ return ids.flatMap(id=>{const e=byId.get(id);return e?[decodeCatalog(e,offerRows.get(id)??[],evidenceRows.get(id)??[],now)]:[];});
 }
 export async function requireCatalogEvent(db:WorkspaceDb,eventId:string,now=nowIso()){
  const event=await getCatalogEvent(db,eventId,now);
