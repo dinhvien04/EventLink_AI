@@ -47,7 +47,7 @@
   object-fit: cover;
   object-position: 64% 50%;
   opacity: 0;
-  transition: opacity 450ms ease;
+  transition: opacity 680ms cubic-bezier(.22,.61,.36,1);
 }
 
 .video[data-ready="true"] { opacity: 1; }

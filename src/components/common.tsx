@@ -9,10 +9,10 @@ import {
   Accessibility,
   CircleDollarSign,
   SearchX,
-  LoaderCircle,
   Bookmark,
   ChevronRight,
 } from "lucide-react";
+import {Skeleton} from "./feedback";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -62,7 +62,7 @@ export function Busy({ label }: { label?: string }) {
   const { t } = useI18n();
   return (
     <div className="state-box" role="status" aria-live="polite">
-      <LoaderCircle className="spinner" size={26} aria-hidden="true" />
+      <Skeleton />
       <h3>{label ?? t("Đang tải…", "Loading…")}</h3>
       <p>
         {t(

@@ -272,14 +272,9 @@
     transform: none;
   }
 }
-@keyframes arrive {
-  from {
-    clip-path: circle(0 at 76% 51%);
-  }
-  to {
-    clip-path: circle(125% at 76% 51%);
-  }
-}
+[data-scene].film,[data-scene].run,[data-scene].festival { opacity:0 }
+.camera [data-scene="active"] {opacity:1;z-index:1}
+@keyframes fadeScene {from{opacity:0}to{opacity:1}}
 @keyframes focus {
   from {
     transform: scale(1.08);
@@ -299,10 +294,8 @@
   .stage:not(.still) .lens {
     animation: focus 1.5s cubic-bezier(0.2, 0.69, 0.23, 1);
   }
-  .stage:not(.still) .festival,
-  .stage:not(.still) .run {
-    animation: arrive 0.73s cubic-bezier(0.19, 0.65, 0.18, 1);
-  }
+  .stage:not(.still) [data-scene] {transition:opacity .75s ease}
+  .stage:not(.still) [data-scene="active"] {opacity:1;animation:fadeScene .65s ease}
 }
 
 @media (max-width: 1070px) {

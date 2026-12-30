@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Compass,
+  CalendarDays,
   Music2,
   Sparkles,
   Bookmark,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/locale";
+import { Hint } from "./feedback";
 import { transitionArtwork } from "./transition-artwork";
 import { WorkspacePrivacy } from "./workspace-privacy";
 import { NotificationCenter } from "./notification-center";
@@ -97,11 +99,11 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
           <div className="top-actions">
             {!workspaceErased && <NotificationCenter />}
+            <Hint label={t("Tiết kiệm dữ liệu","Data saver")}>
             <button
               type="button"
               className="icon-action"
               aria-pressed={lowData}
-              title={t("Chế độ tiết kiệm dữ liệu", "Data saver")}
               onClick={toggleLowData}
             >
               <Zap size={17} aria-hidden="true" />
@@ -109,6 +111,8 @@ export function Shell({ children }: { children: ReactNode }) {
                 {t("Tiết kiệm dữ liệu", "Data saver")}
               </span>
             </button>
+            </Hint>
+            <Hint label={t("Chuyển sang tiếng Anh","Switch to Vietnamese")}>
             <button
               type="button"
               className="language-button"
@@ -121,6 +125,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <Globe2 size={17} aria-hidden="true" />{" "}
               {locale === "vi" ? "VI" : "EN"}
             </button>
+            </Hint>
             <button
               type="button"
               ref={menuButton}
@@ -186,6 +191,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link href="/assistant">
           {t("Hỏi AI", "Ask AI")} <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
+        <Link href="/concerts/calendar">{t("Lịch biểu diễn","Show calendar")}<CalendarDays size={16} aria-hidden="true"/></Link>
       </footer>
     </div>
   );
