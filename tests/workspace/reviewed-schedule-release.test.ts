@@ -24,7 +24,8 @@ test("reviewed public schedules import without duplication, are searchable and e
  const ref="https://github.com/dinhvien04/EventLink_AI/commit/"+"a".repeat(40);
  assert.equal(new Set(items.map(i=>i.event.id)).size,items.length);
  assert.equal(new Set(items.map(i=>i.sourceId+"|"+i.occurrenceKey)).size,items.length);
- assert.deepEqual([...reviewedScheduleUrls].sort(),Object.values(sources).sort());
+ const more = JSON.parse(readFileSync(new URL("../../nationwide-research-round2/release/sources.json",dir),"utf8")) as Record<string,string>;
+ assert.deepEqual([...reviewedScheduleUrls].sort(),Object.values({...sources,...more}).sort());
  for(const [id,url] of Object.entries(sources)){
    assert.equal(configuredTrust().sourceType(url),"unknown");
    assert.equal(manualCatalogTrust().sourceType(url),reviewedSecondaryScheduleUrls.some(u=>u===url)?"unknown":"official_organizer");
@@ -74,4 +75,52 @@ test("reviewed public schedules import without duplication, are searchable and e
  process.env.EVENTLINK_MANUAL_CATALOG_URLS="[]";
  assert.equal((await queryCatalog(db,{locale:"vi"},now)).events.length,0);
  assert.equal((await listConcerts(db,new Request("https://example.org/api/concerts"),now)).items.length,0);
+});
+
+test("round 2 adds unique schedules across all pages, replay is safe and expired shows disappear", async t => {
+  const db = new SqliteWorkspace();
+  t.after(() => db.close());
+  const released = new URL("../../nationwide-research-round2/release/", dir);
+  const sources: Record<string, string> = {};
+  const batches = [dir, released].flatMap(folder => {
+    Object.assign(sources, JSON.parse(readFileSync(new URL("sources.json", folder), "utf8")));
+    return readdirSync(folder).filter(f => f.startsWith("catalog-batch-")).sort().map(f =>
+      JSON.parse(readFileSync(new URL(f, folder), "utf8")) as {version: 1; items: ReviewedCatalogItem[]});
+  });
+  const items = batches.flatMap(b => b.items);
+  const ref = "https://github.com/dinhvien04/EventLink_AI/commit/" + "c".repeat(40);
+  const now = "2026-12-30T12:00:00.000Z";
+  assert.equal(items.length, 69);
+  assert.equal(new Set(items.map(i => i.sourceId + "|" + i.occurrenceKey)).size, items.length);
+  const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/đ/g, "d").replace(/[^a-z0-9]/g, "");
+  assert.equal(new Set(items.map(({event: e}) =>
+    [e.startsAt, fold(e.title), fold(e.venue ?? ""), fold(e.city ?? "")].join("|"))).size, items.length);
+  for (const [id, url] of Object.entries(sources)) {
+    assert.equal(configuredTrust().sourceType(url), "unknown");
+    await db.query({sql:"INSERT INTO workspace_concert_sources(id,url,kind,enabled,next_sync_at) VALUES(?,?,'event',0,?)",params:[id,url,now]});
+  }
+  for (const batch of batches) {
+    for (const status of ["imported", "replayed"]) {
+      const results = await importReviewedCatalog(db, {...batch,reviewRef:ref}, ref, now);
+      assert.ok(results.every(r => r.status === status));
+    }
+  }
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await queryCatalog(db, {locale:"vi"}, now, {limit:20, cursor});
+    for (const e of page.events) {
+      assert.ok(!seen.has(e.id));
+      seen.add(e.id);
+      assert.deepEqual(e.offers, []);
+      assert.equal(e.accessibility.status, "unknown");
+      if (e.evidence[0].sourceType === "secondary") assert.equal(e.officialUrl, null);
+    }
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  assert.deepEqual(seen, new Set(items.map(i => i.event.id)));
+  const concerts = await listConcerts(db, new Request("https://example.org/api/concerts?limit=40"), now);
+  assert.equal(concerts.items.length, 18);
+  assert.equal((await queryCatalog(db, {locale:"vi",keyword:"concerts",city:"Hà Nội"}, now)).events.length, 6);
+  assert.equal((await queryCatalog(db, {locale:"vi"}, "2027-03-27T17:00:00.000Z")).events.length, 0);
 });

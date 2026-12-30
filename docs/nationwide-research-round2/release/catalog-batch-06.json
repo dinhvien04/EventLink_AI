@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "sourceId": "a-20-501",
+      "occurrenceKey": "schedule-a-20-504",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_0087ef74e586d3a5a6133648",
+        "title": "Xuân Xứ Lạng – Giao lưu nghệ thuật với đoàn Bằng Tường",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-02-26T13:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Sân khấu Không gian văn hóa đường Hùng Vương",
+        "city": "Lạng Sơn",
+        "country": "VN",
+        "officialUrl": "https://sovhtt.langson.gov.vn/tin-tuc-su-kien/tin-hoat-dong/tinh-lang-son-soi-noi-cac-hoat-dong-mung-dang-mung-xuan-dinh-mui-va-le-hoi-den-ky-cung-den-ta-phu-nam-2027.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_3170c5c2807420b716af8984",
+            "url": "https://sovhtt.langson.gov.vn/tin-tuc-su-kien/tin-hoat-dong/tinh-lang-son-soi-noi-cac-hoat-dong-mung-dang-mung-xuan-dinh-mui-va-le-hoi-den-ky-cung-den-ta-phu-nam-2027.html",
+            "title": "Nguồn: Cổng thông tin điện tử tỉnh Lạng Sơn · Sở Văn hóa, Thể thao và Du lịch · Nguyễn Thị Vân Anh, Phòng Văn hóa và Gia đình",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Xuân Xứ Lạng – Giao lưu nghệ thuật với đoàn Bằng Tường; startsAt=2027-02-26T13:00:00.000Z; venue=Sân khấu Không gian văn hóa đường Hùng Vương",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-20-501",
+      "occurrenceKey": "schedule-a-20-505",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_b1d5d5fdb375782a518bb1ae",
+        "title": "Hội thi các câu lạc bộ Lân Sư Rồng Lạng Sơn mở rộng",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-03-02T13:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Sân khấu Không gian văn hóa đường Hùng Vương",
+        "city": "Lạng Sơn",
+        "country": "VN",
+        "officialUrl": "https://sovhtt.langson.gov.vn/tin-tuc-su-kien/tin-hoat-dong/tinh-lang-son-soi-noi-cac-hoat-dong-mung-dang-mung-xuan-dinh-mui-va-le-hoi-den-ky-cung-den-ta-phu-nam-2027.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_94789ab0738641bfb34c4380",
+            "url": "https://sovhtt.langson.gov.vn/tin-tuc-su-kien/tin-hoat-dong/tinh-lang-son-soi-noi-cac-hoat-dong-mung-dang-mung-xuan-dinh-mui-va-le-hoi-den-ky-cung-den-ta-phu-nam-2027.html",
+            "title": "Nguồn: Cổng thông tin điện tử tỉnh Lạng Sơn · Sở Văn hóa, Thể thao và Du lịch · Nguyễn Thị Vân Anh, Phòng Văn hóa và Gia đình",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Hội thi các câu lạc bộ Lân Sư Rồng Lạng Sơn mở rộng; startsAt=2027-03-02T13:00:00.000Z; venue=Sân khấu Không gian văn hóa đường Hùng Vương",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-20-504",
+      "occurrenceKey": "schedule-a-20-509",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_38742c6895ce137b89e89841",
+        "title": "Văn nghệ quần chúng Chào Xuân Đinh Mùi (dự kiến)",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2027-01-30T13:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường Trung tâm văn hóa, thể thao xã, thôn Đại An",
+        "city": "Đình Lập",
+        "country": "VN",
+        "officialUrl": "https://dinhlap.langson.gov.vn/upload/105425/20261209/492__Ke_hoach_to_chuc_cac_hoat_dong_mung_dang_mung_xuan_Dinh_Mui_2027__1__eeb16.pdf",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_e8b315605d698d69f8e3b138",
+            "url": "https://dinhlap.langson.gov.vn/upload/105425/20261209/492__Ke_hoach_to_chuc_cac_hoat_dong_mung_dang_mung_xuan_Dinh_Mui_2027__1__eeb16.pdf",
+            "title": "Nguồn: Cổng thông tin điện tử tỉnh Lạng Sơn · UBND xã Đình Lập · Kế hoạch 416/KH-UBND",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Văn nghệ quần chúng Chào Xuân Đinh Mùi (dự kiến); startsAt=2027-01-30T13:00:00.000Z; venue=Quảng trường Trung tâm văn hóa, thể thao xã, thôn Đại An",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-20-504",
+      "occurrenceKey": "schedule-a-20-510",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_88a12a7a85362f4bb4188292",
+        "title": "Pháo hoa giao thừa Đình Lập (dự kiến)",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-02-05T17:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Sân doanh trại Ban Chỉ huy quân sự huyện cũ, thôn Tân Tiến",
+        "city": "Đình Lập",
+        "country": "VN",
+        "officialUrl": "https://dinhlap.langson.gov.vn/upload/105425/20261209/492__Ke_hoach_to_chuc_cac_hoat_dong_mung_dang_mung_xuan_Dinh_Mui_2027__1__eeb16.pdf",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_8925c46f26c4eab51f9bf7f7",
+            "url": "https://dinhlap.langson.gov.vn/upload/105425/20261209/492__Ke_hoach_to_chuc_cac_hoat_dong_mung_dang_mung_xuan_Dinh_Mui_2027__1__eeb16.pdf",
+            "title": "Nguồn: Cổng thông tin điện tử tỉnh Lạng Sơn · UBND xã Đình Lập · Kế hoạch 416/KH-UBND",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Pháo hoa giao thừa Đình Lập (dự kiến); startsAt=2027-02-05T17:00:00.000Z; venue=Sân doanh trại Ban Chỉ huy quân sự huyện cũ, thôn Tân Tiến",
+            "limitations": "Đây là điểm bắn theo kế hoạch. Không phải hướng dẫn vào khu vực tổ chức."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-20-504",
+      "occurrenceKey": "schedule-a-20-511",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_27008a49c8353844604133b8",
+        "title": "Lễ hội đình Háng Slấp (dự kiến)",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-02-15T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Đình Háng Slấp",
+        "city": "Đình Lập",
+        "country": "VN",
+        "officialUrl": "https://dinhlap.langson.gov.vn/upload/105425/20261209/492__Ke_hoach_to_chuc_cac_hoat_dong_mung_dang_mung_xuan_Dinh_Mui_2027__1__eeb16.pdf",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_c3d35766fa214443d2a26305",
+            "url": "https://dinhlap.langson.gov.vn/upload/105425/20261209/492__Ke_hoach_to_chuc_cac_hoat_dong_mung_dang_mung_xuan_Dinh_Mui_2027__1__eeb16.pdf",
+            "title": "Nguồn: Cổng thông tin điện tử tỉnh Lạng Sơn · UBND xã Đình Lập · Kế hoạch 416/KH-UBND",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Lễ hội đình Háng Slấp (dự kiến); startsAt=2027-02-15T01:00:00.000Z; venue=Đình Háng Slấp",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-20-504",
+      "occurrenceKey": "schedule-a-20-512",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_1d9d56a2e57b9bb22d14da61",
+        "title": "Lễ hội đình Tà Hón (dự kiến)",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-02-17T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Đình Tà Hón",
+        "city": "Đình Lập",
+        "country": "VN",
+        "officialUrl": "https://dinhlap.langson.gov.vn/upload/105425/20261209/492__Ke_hoach_to_chuc_cac_hoat_dong_mung_dang_mung_xuan_Dinh_Mui_2027__1__eeb16.pdf",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_f896852d2e16a8f4a235f0fd",
+            "url": "https://dinhlap.langson.gov.vn/upload/105425/20261209/492__Ke_hoach_to_chuc_cac_hoat_dong_mung_dang_mung_xuan_Dinh_Mui_2027__1__eeb16.pdf",
+            "title": "Nguồn: Cổng thông tin điện tử tỉnh Lạng Sơn · UBND xã Đình Lập · Kế hoạch 416/KH-UBND",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Lễ hội đình Tà Hón (dự kiến); startsAt=2027-02-17T01:00:00.000Z; venue=Đình Tà Hón",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "hcm-2027-new-year-press",
+      "occurrenceKey": "schedule-c-79-549",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_6f324c489eb0c887ed80380e",
+        "title": "Pháo hoa năm mới tại đầu hầm sông Sài Gòn",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2026-12-31T17:00:00.000Z",
+        "endsAt": "2026-12-31T17:15:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Đầu hầm sông Sài Gòn",
+        "city": "TP. Hồ Chí Minh",
+        "country": "VN",
+        "officialUrl": "https://tphcm.baochinhphu.vn/to-chuc-chuoi-hoat-dong-don-chao-tet-duong-lich-nam-2027-101261204151550234.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_c3ca692fce1df0ea9128a307",
+            "url": "https://tphcm.baochinhphu.vn/to-chuc-chuoi-hoat-dong-don-chao-tet-duong-lich-nam-2027-101261204151550234.htm",
+            "title": "Báo Điện tử Chính phủ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Pháo hoa năm mới tại đầu hầm sông Sài Gòn; startsAt=2026-12-31T17:00:00.000Z; venue=Đầu hầm sông Sài Gòn; endsAt=2026-12-31T17:15:00.000Z",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "hcm-2027-new-year-press",
+      "occurrenceKey": "schedule-c-79-550",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_5c95fd0edb0f7b5e78fc89c5",
+        "title": "Pháo hoa năm mới tại Bình Dương",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2026-12-31T17:00:00.000Z",
+        "endsAt": "2026-12-31T17:15:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Trung tâm Thành phố mới Bình Dương",
+        "city": "TP. Hồ Chí Minh",
+        "country": "VN",
+        "officialUrl": "https://tphcm.baochinhphu.vn/to-chuc-chuoi-hoat-dong-don-chao-tet-duong-lich-nam-2027-101261204151550234.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_cb2f0c10b9167b2d34b151f7",
+            "url": "https://tphcm.baochinhphu.vn/to-chuc-chuoi-hoat-dong-don-chao-tet-duong-lich-nam-2027-101261204151550234.htm",
+            "title": "Báo Điện tử Chính phủ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Pháo hoa năm mới tại Bình Dương; startsAt=2026-12-31T17:00:00.000Z; venue=Trung tâm Thành phố mới Bình Dương; endsAt=2026-12-31T17:15:00.000Z",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "hcm-2027-new-year-press",
+      "occurrenceKey": "schedule-c-79-551",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_b1dd935856d0dd758cd48cb2",
+        "title": "Pháo hoa năm mới tại Vũng Tàu",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2026-12-31T17:00:00.000Z",
+        "endsAt": "2026-12-31T17:15:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường tháp Tam Thắng",
+        "city": "TP. Hồ Chí Minh",
+        "country": "VN",
+        "officialUrl": "https://tphcm.baochinhphu.vn/to-chuc-chuoi-hoat-dong-don-chao-tet-duong-lich-nam-2027-101261204151550234.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_db006b98a5e778a7ccc9c905",
+            "url": "https://tphcm.baochinhphu.vn/to-chuc-chuoi-hoat-dong-don-chao-tet-duong-lich-nam-2027-101261204151550234.htm",
+            "title": "Báo Điện tử Chính phủ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Pháo hoa năm mới tại Vũng Tàu; startsAt=2026-12-31T17:00:00.000Z; venue=Quảng trường tháp Tam Thắng; endsAt=2026-12-31T17:15:00.000Z",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "cantho-2027-schedule-press",
+      "occurrenceKey": "schedule-c-92-502",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_c9639bcb8fc1263e58a78d02",
+        "title": "Pháo hoa năm mới tại Công viên Sông Hậu",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2026-12-31T17:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Công viên Sông Hậu",
+        "city": "Cần Thơ",
+        "country": "VN",
+        "officialUrl": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_d0b8243f7e976bca72e81c7d",
+            "url": "https://baocantho.com.vn/chuoi-hoat-dong-le-hoi-van-hoa-song-nuoc-va-chao-nam-moi-2027-gop-phan-quang-ba-tp-can-tho-nang-dong-a225294.html",
+            "title": "Báo và Phát thanh, Truyền hình Cần Thơ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Pháo hoa năm mới tại Công viên Sông Hậu; startsAt=2026-12-31T17:00:00.000Z; venue=Công viên Sông Hậu",
+            "limitations": "Sau chương trình đếm ngược lúc 20h. Chưa có giờ kết thúc được xác minh."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "sourceId": "a-11-501",
+      "occurrenceKey": "schedule-a-11-502",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_e428d164e2d19c193691d033",
+        "title": "Tiền Phong Marathon – Điện Biên Discovery 2026 – 21 km",
+        "category": "sports",
+        "organizer": null,
+        "startsAt": "2027-01-01T22:30:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường 7/5",
+        "city": "Điện Biên Phủ",
+        "country": "VN",
+        "officialUrl": "https://dienbien.gov.vn/vi/bai-viet/vpub---lan-toa-hinh-anh-dien-bien-qua-giai-tien-phong-marathon",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_b87d522371574000c0bc4680",
+            "url": "https://dienbien.gov.vn/vi/bai-viet/vpub---lan-toa-hinh-anh-dien-bien-qua-giai-tien-phong-marathon",
+            "title": "Cổng Thông tin điện tử tỉnh Điện Biên",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Tiền Phong Marathon – Điện Biên Discovery 2026 – 21 km; startsAt=2027-01-01T22:30:00.000Z; venue=Quảng trường 7/5",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-11-501",
+      "occurrenceKey": "schedule-a-11-503",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_2279d2533afa719d128b59c9",
+        "title": "Tiền Phong Marathon – Điện Biên Discovery 2026 – 10 km",
+        "category": "sports",
+        "organizer": null,
+        "startsAt": "2027-01-01T23:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường 7/5",
+        "city": "Điện Biên Phủ",
+        "country": "VN",
+        "officialUrl": "https://dienbien.gov.vn/vi/bai-viet/vpub---lan-toa-hinh-anh-dien-bien-qua-giai-tien-phong-marathon",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_06bd3344eb9b79166239b490",
+            "url": "https://dienbien.gov.vn/vi/bai-viet/vpub---lan-toa-hinh-anh-dien-bien-qua-giai-tien-phong-marathon",
+            "title": "Cổng Thông tin điện tử tỉnh Điện Biên",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Tiền Phong Marathon – Điện Biên Discovery 2026 – 10 km; startsAt=2027-01-01T23:00:00.000Z; venue=Quảng trường 7/5",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-11-501",
+      "occurrenceKey": "schedule-a-11-504",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_4b78a9c7090102787f8d7152",
+        "title": "Tiền Phong Marathon – Điện Biên Discovery 2026 – 5 km",
+        "category": "sports",
+        "organizer": null,
+        "startsAt": "2027-01-01T23:30:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường 7/5",
+        "city": "Điện Biên Phủ",
+        "country": "VN",
+        "officialUrl": "https://dienbien.gov.vn/vi/bai-viet/vpub---lan-toa-hinh-anh-dien-bien-qua-giai-tien-phong-marathon",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_2581c99e0e9edb4d03bc3c9d",
+            "url": "https://dienbien.gov.vn/vi/bai-viet/vpub---lan-toa-hinh-anh-dien-bien-qua-giai-tien-phong-marathon",
+            "title": "Cổng Thông tin điện tử tỉnh Điện Biên",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Tiền Phong Marathon – Điện Biên Discovery 2026 – 5 km; startsAt=2027-01-01T23:30:00.000Z; venue=Quảng trường 7/5",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-11-502",
+      "occurrenceKey": "schedule-a-11-505",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_0a7ad28dd5d1a35f9fe77b11",
+        "title": "Khai mạc Lễ hội Hoa Anh Đào Điện Biên 2027",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-03T13:10:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Đảo Đào Hoa, hồ Pá Khoang",
+        "city": "Mường Phăng",
+        "country": "VN",
+        "officialUrl": "https://dienbien.gov.vn/vi/bai-viet/thong-cao-bao-chi-le-hoi-hoa-anh-dao-tinh-dien-bien-nam-2027-054531530",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_7436bd508acc44e44abdf833",
+            "url": "https://dienbien.gov.vn/vi/bai-viet/thong-cao-bao-chi-le-hoi-hoa-anh-dao-tinh-dien-bien-nam-2027-054531530",
+            "title": "Cổng Thông tin điện tử tỉnh Điện Biên",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Khai mạc Lễ hội Hoa Anh Đào Điện Biên 2027; startsAt=2027-01-03T13:10:00.000Z; venue=Đảo Đào Hoa, hồ Pá Khoang",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-11-502",
+      "occurrenceKey": "schedule-a-11-506",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_04defd1ca56796804c8210d7",
+        "title": "Lễ dâng hương trước khai mạc Lễ hội Hoa Anh Đào (dự kiến)",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-03T09:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Khu tưởng niệm Đại tướng Võ Nguyên Giáp",
+        "city": "Mường Phăng",
+        "country": "VN",
+        "officialUrl": "https://dienbien.gov.vn/vi/bai-viet/thong-cao-bao-chi-le-hoi-hoa-anh-dao-tinh-dien-bien-nam-2027-054531530",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_f3211ab206a001f6a06c23cd",
+            "url": "https://dienbien.gov.vn/vi/bai-viet/thong-cao-bao-chi-le-hoi-hoa-anh-dao-tinh-dien-bien-nam-2027-054531530",
+            "title": "Cổng Thông tin điện tử tỉnh Điện Biên",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Lễ dâng hương trước khai mạc Lễ hội Hoa Anh Đào (dự kiến); startsAt=2027-01-03T09:00:00.000Z; venue=Khu tưởng niệm Đại tướng Võ Nguyên Giáp",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-22-801",
+      "occurrenceKey": "schedule-a-22-501",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_4bea0cbcc7d244af834ac964",
+        "title": "Đón khách du lịch xông đất Quảng Ninh – Hạ Long",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-02-06T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Cảng tàu khách quốc tế Hạ Long",
+        "city": "Hạ Long",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_0d9b9996731a8b37b488e466",
+            "url": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Văn Hóa",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đón khách du lịch xông đất Quảng Ninh – Hạ Long; startsAt=2027-02-06T01:00:00.000Z; venue=Cảng tàu khách quốc tế Hạ Long",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-22-801",
+      "occurrenceKey": "schedule-a-22-502",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_fde6dd11bc0a906291eba10e",
+        "title": "Đón khách du lịch xông đất Quảng Ninh – Tuần Châu",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-02-06T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Cảng tàu khách Tuần Châu",
+        "city": "Tuần Châu",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_44249139134bc4c1e2d79298",
+            "url": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Văn Hóa",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đón khách du lịch xông đất Quảng Ninh – Tuần Châu; startsAt=2027-02-06T01:00:00.000Z; venue=Cảng tàu khách Tuần Châu",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-22-801",
+      "occurrenceKey": "schedule-a-22-503",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_18508d9e1c34b648ea6ace3c",
+        "title": "Đón khách du lịch xông đất Quảng Ninh – Ao Tiên",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-02-06T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Cảng tàu khách quốc tế Ao Tiên",
+        "city": "Ao Tiên",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_d3de26273595f2887257af2f",
+            "url": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Văn Hóa",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đón khách du lịch xông đất Quảng Ninh – Ao Tiên; startsAt=2027-02-06T01:00:00.000Z; venue=Cảng tàu khách quốc tế Ao Tiên",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-22-801",
+      "occurrenceKey": "schedule-a-22-504",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_65d43dc7b0317891ce24c285",
+        "title": "Đón khách du lịch xông đất Quảng Ninh – Vân Đồn",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-02-06T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Cảng hàng không quốc tế Vân Đồn",
+        "city": "Vân Đồn",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_bd7944c93469c96ac03d9490",
+            "url": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Văn Hóa",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đón khách du lịch xông đất Quảng Ninh – Vân Đồn; startsAt=2027-02-06T01:00:00.000Z; venue=Cảng hàng không quốc tế Vân Đồn",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-22-801",
+      "occurrenceKey": "schedule-a-22-505",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_e6c86bc29cd8bdb844326c86",
+        "title": "Đón khách du lịch xông đất Quảng Ninh – Móng Cái",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-02-06T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Cửa khẩu quốc tế Móng Cái",
+        "city": "Móng Cái",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_879f088724e117f11abc2c15",
+            "url": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Văn Hóa",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đón khách du lịch xông đất Quảng Ninh – Móng Cái; startsAt=2027-02-06T01:00:00.000Z; venue=Cửa khẩu quốc tế Móng Cái",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    }
+  ]
+}
