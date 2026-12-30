@@ -1,7 +1,7 @@
 {
   "schema": "eventlink.nationwide-research.v1",
   "agent": "C",
-  "reviewedAt": "2026-12-30T02:08:30.723Z",
+  "reviewedAt": "2026-12-30T02:10:29.340Z",
   "windowDays": 90,
   "timezone": "Asia/Ho_Chi_Minh",
   "provinceCoverage": [
@@ -31,9 +31,9 @@
         "site:kichhongvan.vn/vodien/ \"02-2027\" suất diễn Tết Hồng Vân 2027",
         "\"New Year\" \"2027\" \"Vung Tau\" December 31 2026 party ticket price Vietnam official hotel 2027 gala"
       ],
-      "sourcesChecked": 73,
+      "sourcesChecked": 70,
       "readyCount": 3,
-      "holdCount": 95,
+      "holdCount": 92,
       "notes": "Gồm Bình Dương và Bà Rịa – Vũng Tàu. So lịch sân khấu với từng suất."
     },
     {
@@ -126,9 +126,9 @@
         "site:angiang.gov.vn \"2027\" Đinh Mùi lịch hội xuân Kiên Giang Hà Tiên An Giang",
         "Phú Quốc concert \"2027\" tháng 1/2027 giải chạy Sun World Phu Quoc January festival 2027 Vietnam tickets January 2027"
       ],
-      "sourcesChecked": 4,
+      "sourcesChecked": 3,
       "readyCount": 0,
-      "holdCount": 5,
+      "holdCount": 4,
       "notes": "Tìm theo Kiên Giang, Hà Tiên, Phú Quốc và Châu Đốc."
     },
     {
@@ -925,11 +925,11 @@
       "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
       "checkedAt": "2026-12-30T02:00:51.007Z",
       "permissionStatus": "HOLD_PERMISSION",
-      "policyUrl": null,
+      "policyUrl": "https://www.hawaexpo.com/terms-privacy-policy/",
       "permissionBasis": null,
       "attribution": "HawaExpo",
       "automationAllowed": false,
-      "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
+      "limitations": "Điều khoản về tài sản truyền thông và thiết kế triển lãm không xác lập quyền tái sử dụng lịch. Không lấy sơ đồ, hình ảnh, danh sách nhà trưng bày."
     },
     {
       "sourceId": "c-79-557",
@@ -939,11 +939,11 @@
       "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
       "checkedAt": "2026-12-30T01:59:51.759Z",
       "permissionStatus": "HOLD_PERMISSION",
-      "policyUrl": null,
+      "policyUrl": "https://www.hawaexpo.com/terms-privacy-policy/",
       "permissionBasis": null,
       "attribution": "HawaExpo",
       "automationAllowed": false,
-      "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
+      "limitations": "Điều khoản về tài sản truyền thông và thiết kế triển lãm không xác lập quyền tái sử dụng lịch. Không lấy sơ đồ, hình ảnh, danh sách nhà trưng bày."
     },
     {
       "sourceId": "c-79-558",
@@ -953,11 +953,11 @@
       "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
       "checkedAt": "2026-12-30T02:00:50.912Z",
       "permissionStatus": "HOLD_PERMISSION",
-      "policyUrl": null,
+      "policyUrl": "https://www.hawaexpo.com/terms-privacy-policy/",
       "permissionBasis": null,
       "attribution": "HawaExpo",
       "automationAllowed": false,
-      "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
+      "limitations": "Điều khoản về tài sản truyền thông và thiết kế triển lãm không xác lập quyền tái sử dụng lịch. Không lấy sơ đồ, hình ảnh, danh sách nhà trưng bày."
     },
     {
       "sourceId": "c-79-559",
@@ -1016,48 +1016,6 @@
       "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
     },
     {
-      "sourceId": "c-79-563",
-      "url": "https://www.pullmanvungtau.com/offers/12-oclock-party/",
-      "publisher": "Pullman Vũng Tàu",
-      "role": "official_organizer",
-      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
-      "checkedAt": "2026-12-30T01:59:50.165Z",
-      "permissionStatus": "HOLD_PERMISSION",
-      "policyUrl": null,
-      "permissionBasis": null,
-      "attribution": "Pullman Vũng Tàu",
-      "automationAllowed": false,
-      "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
-    },
-    {
-      "sourceId": "c-79-564",
-      "url": "https://www.pullmanvungtau.com/offers/new-years-eve-buffet/",
-      "publisher": "Pullman Vũng Tàu",
-      "role": "official_organizer",
-      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
-      "checkedAt": "2026-12-30T02:00:52.444Z",
-      "permissionStatus": "HOLD_PERMISSION",
-      "policyUrl": null,
-      "permissionBasis": null,
-      "attribution": "Pullman Vũng Tàu",
-      "automationAllowed": false,
-      "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
-    },
-    {
-      "sourceId": "c-79-565",
-      "url": "https://www.caravellehotel.com/2024/11/21/countdown-saigon-rooftop-bar/",
-      "publisher": "Caravelle Saigon",
-      "role": "official_organizer",
-      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
-      "checkedAt": "2026-12-30T01:59:50.200Z",
-      "permissionStatus": "HOLD_PERMISSION",
-      "policyUrl": null,
-      "permissionBasis": null,
-      "attribution": "Caravelle Saigon",
-      "automationAllowed": false,
-      "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
-    },
-    {
       "sourceId": "c-79-566",
       "url": "https://palacelonghairesort.vn/events/countdown-buffet-party-dai-tiec-ben-bien-don-nam-moi-chi-559-000-dong-khach/",
       "publisher": "Palace Long Hải Resort",
@@ -1065,11 +1023,11 @@
       "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
       "checkedAt": "2026-12-30T02:00:54.265Z",
       "permissionStatus": "HOLD_PERMISSION",
-      "policyUrl": null,
+      "policyUrl": "https://palacelonghairesort.vn/dieu-khoan-chung/",
       "permissionBasis": null,
       "attribution": "Palace Long Hải Resort",
       "automationAllowed": false,
-      "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
+      "limitations": "Điều khoản chung không xác lập quyền công bố lại. Giữ để thẩm định."
     },
     {
       "sourceId": "c-79-567",
@@ -1278,20 +1236,6 @@
       "policyUrl": null,
       "permissionBasis": null,
       "attribution": "Wyndham Grand Phu Quoc",
-      "automationAllowed": false,
-      "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
-    },
-    {
-      "sourceId": "c-91-502",
-      "url": "https://pullmanphuquoc.com/moments/the-house-of-enchantment/",
-      "publisher": "Pullman Phu Quoc Beach Resort",
-      "role": "official_organizer",
-      "accessMethod": "WEB_INDEX_MANUAL_REVIEW",
-      "checkedAt": "2026-12-30T01:59:50.293Z",
-      "permissionStatus": "HOLD_PERMISSION",
-      "policyUrl": null,
-      "permissionBasis": null,
-      "attribution": "Pullman Phu Quoc Beach Resort",
       "automationAllowed": false,
       "limitations": "Trang của đơn vị tổ chức hoặc địa điểm. Chưa thấy căn cứ cho phép tái sử dụng dữ kiện."
     },
@@ -6115,183 +6059,6 @@
       "notes": "Cùng khung với hội thảo học bổng, đường dẫn và chủ đề riêng. Cần xác minh phiên đăng ký."
     },
     {
-      "candidateId": "c-79-583",
-      "provinceCode": "79",
-      "provinceName": "TP. Hồ Chí Minh",
-      "locality": "Vũng Tàu",
-      "title": "12 O’Clock Party",
-      "category": "concert",
-      "organizer": "Pullman Vũng Tàu",
-      "artistNames": [],
-      "venue": "Executive Lounge tầng 11, Pullman Vũng Tàu",
-      "city": "TP. Hồ Chí Minh",
-      "country": "VN",
-      "localStartDate": "2026-12-31",
-      "localEndDate": "2027-01-01",
-      "startPrecision": "exact_time",
-      "endPrecision": "exact_time",
-      "startsAt": "2026-12-31T15:00:00.000Z",
-      "endsAt": "2026-12-31T18:00:00.000Z",
-      "timezone": "Asia/Ho_Chi_Minh",
-      "occurrenceKey": "79|executive lounge tang 11 pullman vung tau|12 o clock party|2026-12-31|22:00",
-      "sourceIds": [
-        "c-79-563"
-      ],
-      "officialUrl": "https://www.pullmanvungtau.com/offers/12-oclock-party/",
-      "facts": [
-        {
-          "sourceId": "c-79-563",
-          "claim": "event_identity",
-          "value": "12 O’Clock Party",
-          "checkedAt": "2026-12-30T01:59:50.165Z"
-        },
-        {
-          "sourceId": "c-79-563",
-          "claim": "schedule",
-          "value": "2026-12-31 22:00 – 2027-01-01 01:00 (ICT)",
-          "checkedAt": "2026-12-30T01:59:50.165Z"
-        },
-        {
-          "sourceId": "c-79-563",
-          "claim": "location",
-          "value": "Executive Lounge tầng 11, Pullman Vũng Tàu, Vũng Tàu",
-          "checkedAt": "2026-12-30T01:59:50.165Z"
-        },
-        {
-          "sourceId": "c-79-563",
-          "claim": "ticket_offer",
-          "value": "Có vé buffet 350.000, không có vé buffet 490.000 VND net mỗi khách.",
-          "checkedAt": "2026-12-30T01:59:50.165Z"
-        }
-      ],
-      "priceMin": 350000,
-      "priceMax": 490000,
-      "currency": "VND",
-      "freeAdmission": false,
-      "ticketStatus": "UNKNOWN",
-      "status": "HOLD",
-      "holdReason": "Chưa đủ quyền sử dụng.",
-      "notes": "Có ban nhạc trực tiếp."
-    },
-    {
-      "candidateId": "c-79-584",
-      "provinceCode": "79",
-      "provinceName": "TP. Hồ Chí Minh",
-      "locality": "Vũng Tàu",
-      "title": "Tiệc buffet giao thừa tại Riviera",
-      "category": "other",
-      "organizer": "Pullman Vũng Tàu",
-      "artistNames": [],
-      "venue": "Riviera Restaurant, Pullman Vũng Tàu",
-      "city": "TP. Hồ Chí Minh",
-      "country": "VN",
-      "localStartDate": "2026-12-31",
-      "localEndDate": "2026-12-31",
-      "startPrecision": "exact_time",
-      "endPrecision": "exact_time",
-      "startsAt": "2026-12-31T12:00:00.000Z",
-      "endsAt": "2026-12-31T15:00:00.000Z",
-      "timezone": "Asia/Ho_Chi_Minh",
-      "occurrenceKey": "79|riviera restaurant pullman vung tau|tiec buffet giao thua tai riviera|2026-12-31|19:00",
-      "sourceIds": [
-        "c-79-564"
-      ],
-      "officialUrl": "https://www.pullmanvungtau.com/offers/new-years-eve-buffet/",
-      "facts": [
-        {
-          "sourceId": "c-79-564",
-          "claim": "event_identity",
-          "value": "Tiệc buffet giao thừa tại Riviera",
-          "checkedAt": "2026-12-30T02:00:52.444Z"
-        },
-        {
-          "sourceId": "c-79-564",
-          "claim": "schedule",
-          "value": "2026-12-31 19:00 – 2026-12-31 22:00 (ICT)",
-          "checkedAt": "2026-12-30T02:00:52.444Z"
-        },
-        {
-          "sourceId": "c-79-564",
-          "claim": "location",
-          "value": "Riviera Restaurant, Pullman Vũng Tàu, Vũng Tàu",
-          "checkedAt": "2026-12-30T02:00:52.444Z"
-        },
-        {
-          "sourceId": "c-79-564",
-          "claim": "ticket_offer",
-          "value": "Trẻ 6–11 tuổi 650.000, người lớn 1.500.000 VND net.",
-          "checkedAt": "2026-12-30T02:00:52.444Z"
-        }
-      ],
-      "priceMin": 650000,
-      "priceMax": 1500000,
-      "currency": "VND",
-      "freeAdmission": false,
-      "ticketStatus": "UNKNOWN",
-      "status": "HOLD",
-      "holdReason": "Chưa đủ quyền sử dụng.",
-      "notes": "Vé riêng với tiệc lúc 22:00. Đã qua hạn ưu đãi trả trước."
-    },
-    {
-      "candidateId": "c-79-585",
-      "provinceCode": "79",
-      "provinceName": "TP. Hồ Chí Minh",
-      "locality": "TP.HCM",
-      "title": "Toast to New Beginnings 2027",
-      "category": "other",
-      "organizer": "Caravelle Saigon",
-      "artistNames": [],
-      "venue": "Saigon Saigon Rooftop Bar, Caravelle Saigon",
-      "city": "TP. Hồ Chí Minh",
-      "country": "VN",
-      "localStartDate": "2026-12-31",
-      "localEndDate": null,
-      "startPrecision": "exact_time",
-      "endPrecision": "unknown",
-      "startsAt": "2026-12-31T11:00:00.000Z",
-      "endsAt": null,
-      "timezone": "Asia/Ho_Chi_Minh",
-      "occurrenceKey": "79|saigon saigon rooftop bar caravelle saigon|toast to new beginnings 2027|2026-12-31|18:00",
-      "sourceIds": [
-        "c-79-565"
-      ],
-      "officialUrl": "https://www.caravellehotel.com/2024/11/21/countdown-saigon-rooftop-bar/",
-      "facts": [
-        {
-          "sourceId": "c-79-565",
-          "claim": "event_identity",
-          "value": "Toast to New Beginnings 2027",
-          "checkedAt": "2026-12-30T01:59:50.200Z"
-        },
-        {
-          "sourceId": "c-79-565",
-          "claim": "schedule",
-          "value": "2026-12-31 18:00 (ICT)",
-          "checkedAt": "2026-12-30T01:59:50.200Z"
-        },
-        {
-          "sourceId": "c-79-565",
-          "claim": "location",
-          "value": "Saigon Saigon Rooftop Bar, Caravelle Saigon, TP.HCM",
-          "checkedAt": "2026-12-30T01:59:50.200Z"
-        },
-        {
-          "sourceId": "c-79-565",
-          "claim": "ticket_offer",
-          "value": "13–17 tuổi từ 1.688.000++, khách thường từ 2.588.000++ VND. Chưa có trần, chưa cộng phụ phí.",
-          "checkedAt": "2026-12-30T01:59:50.200Z"
-        }
-      ],
-      "priceMin": 1688000,
-      "priceMax": null,
-      "currency": "VND",
-      "freeAdmission": false,
-      "ticketStatus": "UNKNOWN",
-      "status": "HOLD",
-      "holdReason": "Chưa đủ quyền sử dụng.",
-      "notes": "Giá từ, chưa cộng thuế và phí. Nội dung ghi 31/12/2026 dù đường dẫn cũ."
-    },
-    {
       "candidateId": "c-79-586",
       "provinceCode": "79",
       "provinceName": "TP. Hồ Chí Minh",
@@ -7686,65 +7453,6 @@
       "status": "HOLD",
       "holdReason": "Chưa đủ quyền sử dụng.",
       "notes": "Dữ kiện từ trang mùa lễ hội của đơn vị tổ chức."
-    },
-    {
-      "candidateId": "c-91-503",
-      "provinceCode": "91",
-      "provinceName": "An Giang",
-      "locality": "Phú Quốc",
-      "title": "The Sea’s Embrace tại Pullman Phú Quốc",
-      "category": "other",
-      "organizer": "Pullman Phu Quoc Beach Resort",
-      "artistNames": [],
-      "venue": "Bãi biển riêng Pullman Phu Quoc Beach Resort",
-      "city": "An Giang",
-      "country": "VN",
-      "localStartDate": "2026-12-31",
-      "localEndDate": "2027-01-01",
-      "startPrecision": "exact_time",
-      "endPrecision": "exact_time",
-      "startsAt": "2026-12-31T11:00:00.000Z",
-      "endsAt": "2026-12-31T17:00:00.000Z",
-      "timezone": "Asia/Ho_Chi_Minh",
-      "occurrenceKey": "91|bai bien rieng pullman phu quoc beach resort|the sea s embrace tai pullman phu quoc|2026-12-31|18:00",
-      "sourceIds": [
-        "c-91-502"
-      ],
-      "officialUrl": "https://pullmanphuquoc.com/moments/the-house-of-enchantment/",
-      "facts": [
-        {
-          "sourceId": "c-91-502",
-          "claim": "event_identity",
-          "value": "The Sea’s Embrace tại Pullman Phú Quốc",
-          "checkedAt": "2026-12-30T01:59:50.293Z"
-        },
-        {
-          "sourceId": "c-91-502",
-          "claim": "schedule",
-          "value": "2026-12-31 18:00 – 2027-01-01 00:00 (ICT)",
-          "checkedAt": "2026-12-30T01:59:50.293Z"
-        },
-        {
-          "sourceId": "c-91-502",
-          "claim": "location",
-          "value": "Bãi biển riêng Pullman Phu Quoc Beach Resort, Phú Quốc",
-          "checkedAt": "2026-12-30T01:59:50.293Z"
-        },
-        {
-          "sourceId": "c-91-502",
-          "claim": "ticket_offer",
-          "value": "Trẻ 6–12 tuổi 2.100.000++, người lớn 4.200.000++ VND. Dưới 6 tuổi miễn phí. Hai mức trả phí chưa cộng phụ phí.",
-          "checkedAt": "2026-12-30T01:59:50.293Z"
-        }
-      ],
-      "priceMin": 2100000,
-      "priceMax": 4200000,
-      "currency": "VND",
-      "freeAdmission": false,
-      "ticketStatus": "UNKNOWN",
-      "status": "HOLD",
-      "holdReason": "Chưa đủ quyền sử dụng.",
-      "notes": "Buffet đến 21:45, phần countdown từ 22:15 đến nửa đêm. Giá chưa gồm thuế và phí."
     },
     {
       "candidateId": "c-91-504",
@@ -9449,6 +9157,22 @@
     {
       "url": "https://eurochamvn.org/events/hcm-business-luncheon-the-future-of-workforce-management-ai-data-and-cyber-resilience/",
       "reason": "BLOCKED – https://eurochamvn.org/terms-and-conditions/ yêu cầu chấp thuận bằng văn bản trước khi sao chép hay phân phối."
+    },
+    {
+      "url": "https://www.caravellehotel.com/2024/11/21/countdown-saigon-rooftop-bar/",
+      "reason": "BLOCKED – https://www.caravellehotel.com/terms-of-use/ giới hạn phân phối lại, chưa có chấp thuận cho danh mục công khai."
+    },
+    {
+      "url": "https://www.pullmanvungtau.com/offers/12-oclock-party/",
+      "reason": "BLOCKED – https://www.pullmanvungtau.com/legal-notice/ giới hạn phân phối lại, chưa có chấp thuận cho danh mục công khai."
+    },
+    {
+      "url": "https://www.pullmanvungtau.com/offers/new-years-eve-buffet/",
+      "reason": "BLOCKED – https://www.pullmanvungtau.com/legal-notice/ giới hạn phân phối lại, chưa có chấp thuận cho danh mục công khai."
+    },
+    {
+      "url": "https://pullmanphuquoc.com/moments/the-house-of-enchantment/",
+      "reason": "BLOCKED – https://pullmanphuquoc.com/legal-information/ giới hạn phân phối lại, chưa có chấp thuận cho danh mục công khai."
     }
   ]
 }
