@@ -1,4 +1,5 @@
 "use client";
+import { useListReturn, useRememberList, type ConcertRequest as RequestState } from "@/lib/list-return";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -32,7 +33,7 @@ import { dateTime } from "@/lib/format";
 import { defaultDiscoveryFilters, discoveryOffers, filterDiscovery, hasLocalFilters, type DiscoveryFilters } from "@/lib/discovery";
 import { DiscoveryControls, DiscoverySource } from "./discovery-controls";
 import {
-  Busy,
+  EventSkeleton,
   DiscoverLink,
   Empty,
   ErrorNotice,
@@ -46,11 +47,6 @@ const emptyFilters: ConcertFilters = {
   city: "",
   from: "",
   to: "",
-};
-type RequestState = {
-  filters: ConcertFilters;
-  cursors: (string | null)[];
-  revision: number;
 };
 type LoadState =
   | { kind: "loading" }
@@ -286,16 +282,22 @@ function CalendarAgenda({ items, now }: { items: ConcertItem[]; now: number }) {
 export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
   const { t, locale } = useI18n(),
     now = useConcertClock();
-  const [draft, setDraft] = useState<ConcertFilters>(emptyFilters);
-  const [request, setRequest] = useState<RequestState>({
+  const initial = useListReturn()?.concerts;
+  const [draft, setDraft] = useState<ConcertFilters>(initial?.draft ?? emptyFilters);
+  const [request, setRequest] = useState<RequestState>(initial?.request ?? {
     filters: emptyFilters,
     cursors: [null],
     revision: 0,
   });
-  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [state, setState] = useState<LoadState>(
+    initial?.data ? { kind: "success", data: initial.data } : { kind: "loading" },
+  );
   const [invalidDates, setInvalidDates] = useState(false);
-  const [localFilters, setLocalFilters] = useState<DiscoveryFilters>(defaultDiscoveryFilters);
+  const [localFilters, setLocalFilters] = useState<DiscoveryFilters>(initial?.localFilters ?? defaultDiscoveryFilters);
+  const data = state.kind === "success" ? state.data : null;
+  useRememberList("concerts", { draft, request, localFilters, data });
   useEffect(() => {
+    if (initial?.data && request === initial.request) return;
     const controller = new AbortController();
     apiRequest(
       concertPath(request.filters, request.cursors.at(-1) ?? null),
@@ -309,7 +311,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
         if (!controller.signal.aborted) setState({ kind: "error", error });
       });
     return () => controller.abort();
-  }, [request]);
+  }, [request, initial]);
   function load(next: RequestState) {
     setState({ kind: "loading" });
     setRequest(next);
@@ -332,7 +334,6 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
   function refresh() {
     load({ ...request, revision: request.revision + 1 });
   }
-  const data = state.kind === "success" ? state.data : null;
   const cursorLoop =
     data?.nextCursor != null && request.cursors.includes(data.nextCursor);
   const hasQuery = Object.values(request.filters).some(value => value.trim());
@@ -495,7 +496,7 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
         {data && <DiscoveryControls value={localFilters} onChange={setLocalFilters} scope="page" chronological={mode === "calendar"} />}
         {state.kind === "loading" ? (
           <div className="panel">
-            <Busy
+            <EventSkeleton
               label={t(
                 "Đang tải danh mục concert…",
                 "Loading concert catalog…",

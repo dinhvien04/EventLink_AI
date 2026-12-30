@@ -1,4 +1,5 @@
 "use client";
+import { rememberEventLink, clearListReturn } from "@/lib/list-return";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -161,7 +162,15 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
         )}
       </header>
-      <main onClickCapture={lowData ? undefined : transitionArtwork} id="main-content" className={pathname === "/" && !workspaceErased ? "main-container home-main" : "main-container"} tabIndex={-1}>
+      <main
+        onClickCapture={(event) => {
+          rememberEventLink(event);
+          if (!lowData) transitionArtwork(event);
+        }}
+        id="main-content"
+        className={pathname === "/" && !workspaceErased ? "main-container home-main" : "main-container"}
+        tabIndex={-1}
+      >
         {workspaceErased ? (
           <div className="panel" role="status">
             {t("Không gian làm việc đã được đặt lại.", "Workspace reset.")}
@@ -182,7 +191,7 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </span>
         </div>
-        <WorkspacePrivacy onErased={() => setWorkspaceErased(true)} />
+        <WorkspacePrivacy onErased={() => { clearListReturn(); setWorkspaceErased(true); }} />
         <Link href="/assistant">
           {t("Hỏi AI", "Ask AI")} <ArrowUpRight size={14} aria-hidden="true" />
         </Link>

@@ -58,6 +58,20 @@ export function PageHeading({
     </div>
   );
 }
+export function EventSkeleton({ label, variant = "list" }: {
+  label: string;
+  variant?: "list" | "detail" | "more";
+}) {
+  return (
+    <div className={"event-loading " + variant} role="status">
+      <span>{label}</span>
+      {Array.from({ length: variant === "list" ? 3 : 1 }, (_, index) => (
+        <div aria-hidden="true" key={index}><i /><i /><i /></div>
+      ))}
+    </div>
+  );
+}
+
 export function Busy({ label }: { label?: string }) {
   const { t } = useI18n();
   return (
