@@ -5,6 +5,7 @@ import {
   type Locale,
   type SearchEventsRequest,
 } from "../contracts/eventlink.ts";
+import {normalizeWords} from "./concierge.ts";
 import { apiRequest, jsonBody } from "./api.ts";
 import { isAssistant, isSearch } from "./validate.ts";
 import { constraints, vietnamDate, type Preferences } from "./preferences.ts";
@@ -46,6 +47,8 @@ function match(
   if (
     !/^[\w-]{1,128}$/.test(event.id) ||
     !event.title.trim() ||
+    /^(cancelled|canceled|da huy|huy show|tam hoan|postponed)\b/.test(normalizeWords(event.title)) ||
+    event.evidence.some(e=>e.claim==="event_lifecycle" && /\b(cancelled|canceled|postponed|da huy|tam hoan)\b/.test(normalizeWords(e.excerpt??""))) ||
     !event.startsAt ||
     !instant(event.startsAt) ||
     !isDiscoveryVisible(event, now)
@@ -182,8 +185,9 @@ export async function recommend(
   locale: Locale,
   signal: AbortSignal,
   catalogOnly = false,
+  customQuery?: SearchEventsRequest,
 ) {
-  const query = constraints(p, locale, Date.now());
+  const query = customQuery ?? constraints(p, locale, Date.now());
   const items: Candidate[] = [];
   const append = (
     origin: Candidate["origin"],
@@ -226,7 +230,7 @@ export async function recommend(
   // GET only, no second AI attempt. Sparse pages can have a continuation.
   const params = new URLSearchParams({ limit: "20" });
   for (const [key, value] of Object.entries(query))
-    params.set(key, String(value));
+    if (value!==undefined) params.set(key, String(value));
   const cursors = new Set<string>();
   while (selectPicks(items, p, query, Date.now()).length < 5) {
     signal.throwIfAborted();

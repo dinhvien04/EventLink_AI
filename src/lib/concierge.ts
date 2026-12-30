@@ -11,6 +11,7 @@ export type Conversation = SearchEventsRequest & {
   count?: number;
   near?: string;
   evening?: boolean;
+  wheelchair?: boolean;
   intent:
     | "search"
     | "detail"
@@ -159,11 +160,13 @@ export function parseTurn(
   const resetPrice = /bo gioi han|bo ngan sach|any budget/.test(q);
   const clearCity = /toan quoc|nationwide/.test(q);
   const query: Conversation = {
+    locale: prev?.locale ?? "vi",
     intent: "model",
     people,
     city: clearCity ? undefined : (found[0] ?? prev?.city),
     dateFrom: range?.[0] ?? prev?.dateFrom,
     dateTo: range?.[1] ?? prev?.dateTo,
+    wheelchair: /xe lan|wheelchair/.test(q) || prev?.wheelchair,
     evening:
       /toi nay|toi mai|tonight|evening/.test(q) || (!range && prev?.evening),
     categories: category ? [category] : tech ? undefined : prev?.categories,
@@ -201,6 +204,7 @@ export function parseTurn(
   else if (index !== undefined || /dien o dau|su kien do|where is it/.test(q))
     query.intent = "detail";
   else if (
+    query.wheelchair ||
     found.length ||
     category ||
     tech ||
