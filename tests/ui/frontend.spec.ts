@@ -142,7 +142,7 @@ test("mobile, language, budget unknown and impact consent", async ({
   await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Good opportunities. Within your reach.",
+      name: "The night is calling.",
     }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Open menu" }).click();

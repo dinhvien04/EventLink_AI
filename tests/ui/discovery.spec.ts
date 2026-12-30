@@ -80,3 +80,60 @@ test("Discover uses the all-category catalog without a provider search",async({p
  await expect(page.getByRole("region",{name:"Danh mục sự kiện đã lưu"}).getByRole("heading",{name:event.title})).toBeVisible();
  expect(paid).toBe(0);
 });
+
+test("V4 catalog keeps earlier dates on retry, de-duplicates ids and resets cursor on topic change",async({page})=>{
+ const paths:string[]=[];
+ let attempts=0;
+ await page.route("**/api/events/search",r=>{paths.push("search");return r.abort()});
+ await page.route("**/api/catalog/events?*",r=>{
+   const q=new URL(r.request().url()).searchParams;
+   const topic=q.get("categories"),cursor=q.get("cursor");
+   paths.push([topic,cursor].join("/"));
+   if(cursor&&attempts++===0)return r.fulfill({status:503,json:{ok:false,error:{code:"TEMPORARY",message:"Test only"}}});
+   const events=topic?[item(3).event]:cursor?[item(1).event,item(2).event]:[item(1).event];
+   return r.fulfill({json:{ok:true,data:{searchSource:"catalog",events,evidence:[],persistedEventIds:events.map(e=>e.id),warnings:[],freshness:{checkedAt:ts,stale:true},nextCursor:topic||cursor?null:"date+2/"}}});
+ });
+ await page.goto("/");
+ const rows=page.locator(".discovery-catalog-row");
+ await expect(rows).toHaveCount(1);
+ await page.getByRole("button",{name:"Xem thêm lịch"}).click();
+ await expect(rows).toHaveCount(1);
+ await page.locator(".calendar").getByRole("button",{name:/Thử lại/}).click();
+ await expect(rows).toHaveCount(2);
+ await page.locator(".catalog-tabs").getByRole("button",{name:"Âm nhạc"}).click();
+ await expect(rows).toHaveCount(1);
+ await expect(rows.first()).toContainText(item(3).event.title);
+ expect(paths).toEqual(["/","/date+2/","/date+2/","concert/"]);
+});
+
+test("V4 mobile stages, artwork, demo pass and return to Discover",async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ const one=item(1).event,two={...item(2).event,category:"sports"};
+ const errors:string[]=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ await page.route("**/api/catalog/events?*",r=>r.fulfill({json:{ok:true,data:{searchSource:"catalog",events:[one,two],evidence:[],persistedEventIds:[one.id,two.id],warnings:[],freshness:{checkedAt:ts,stale:true},nextCursor:null}}}));
+ await page.route("**/api/events/"+one.id,r=>r.fulfill({json:{ok:true,data:{event:one}}}));
+ await page.goto("/");
+ for(const message of ["Sắc màu","Bứt phá","Đêm nhạc"]){
+   await page.getByRole("button",{name:"Cảnh sau"}).click();
+   await expect(page.locator("h1")).toContainText(message);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+ }
+ const checkNames=async()=>expect((await new AxeBuilder({page}).withRules(["label-content-name-mismatch"]).analyze()).violations).toEqual([]);
+ await checkNames();
+ await page.locator(".reel-item").first().click();
+ await page.getByRole("button",{name:"Xem vé 3D"}).click();
+ const dialog=page.getByRole("dialog");
+ await expect(dialog).toContainText("Không dùng để vào cửa");
+ await checkNames();
+ await dialog.getByRole("button",{name:"Lật mặt sau",exact:true}).click();
+ await expect(dialog.getByRole("button",{name:"Xem mặt trước",exact:true})).toBeVisible();
+ await page.keyboard.press("Escape");
+ await expect(dialog).not.toBeVisible();
+ await page.getByRole("link",{name:"Quay lại khám phá"}).click();
+ await expect(page.locator(".reel-item")).toHaveCount(2);
+ await page.getByRole("button",{name:"Tiết kiệm dữ liệu"}).click();
+ await expect(page.locator(".reel-item, .calendar-thumb, .discover-hero canvas")).toHaveCount(0);
+ await expect(page.locator(".discovery-catalog-row")).toHaveCount(2);
+ expect(errors).toEqual([]);
+});

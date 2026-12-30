@@ -1,5 +1,10 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
+import { eventArtwork } from "@/lib/event-artwork";
+import { PassActions, TicketStub } from "./event-pass";
+import styles from "./event-pass.module.css";
 import { useEffect, useState } from "react";
 import {
   Accessibility,
@@ -34,6 +39,7 @@ import {
   officialSellerUrl,
 } from "@/lib/concerts";
 import { useConcertClock } from "@/lib/concert-clock";
+import { calendarTime } from "@/lib/concert-calendar";
 import { ConcertCalendarAction } from "./concert-calendar-action";
 import { ConcertHistoryView } from "./concert-history";
 import {
@@ -48,8 +54,9 @@ import {
   Warnings,
 } from "./common";
 export function EventDetail({ id }: { id: string }) {
-  const { locale, t } = useI18n();
+  const { locale, t, lowData } = useI18n();
   const now = useConcertClock();
+  const fromDiscover = useSearchParams().get("from") === "discover";
   const cached = useCachedEvent(id);
   const [attempt, setAttempt] = useState(0);
   const [detail, setDetail] = useState<
@@ -130,7 +137,16 @@ export function EventDetail({ id }: { id: string }) {
     );
   const e = event;
   const concert = e.category === "concert";
+  const calendar = concert && confirmed && calendarTime(
+    { event: e, lastSyncedAt: null }, "performance", now,
+  );
   const selectedOffer = e.offers.find((o) => o.id === selected);
+  const preview = selectedOffer ?? (e.offers.length === 1 ? e.offers[0] : undefined);
+  const passOffer = preview && confirmed
+    ? currentConcertOffer(preview, e.evidence, now)
+    : undefined;
+  // Keep the full event name intact for search and assistive technology.
+  const splitAt = e.title.lastIndexOf(" ", Math.ceil(e.title.length * 0.66));
   const accessEvidence = e.evidence.filter(
     (source) =>
       e.accessibility.evidenceIds.includes(source.id) && safeUrl(source.url),
@@ -200,12 +216,6 @@ export function EventDetail({ id }: { id: string }) {
   }
   return (
     <>
-      <Link href={concert ? "/concerts" : "/"} className="back-link">
-        <ArrowLeft size={16} aria-hidden="true" />
-        {concert
-          ? t("Quay lại Concert Hub", "Back to Concert Hub")
-          : t("Quay lại khám phá", "Back to Discover")}
-      </Link>
       {!confirmed && (
         <div className="notice caution" role="status">
           <Clock3 size={20} aria-hidden="true" />
@@ -225,12 +235,29 @@ export function EventDetail({ id }: { id: string }) {
           label={t("Đang tải chi tiết sự kiện…", "Loading event details…")}
         />
       )}
-      <section className="detail-hero">
-        <span className="hero-pill">{categoryLabel(e.category, locale)}</span>
-        <PageHeading
-          title={e.title}
-          description={e.description || e.organizer || undefined}
-        />
+      <section className={`detail-hero ${styles.hero}`} aria-labelledby="event-name">
+        {!lowData && (
+          <div className={styles.wall}>
+            <Image fill unoptimized loading="eager" data-detail-art src={eventArtwork(e)} alt="" />
+          </div>
+        )}
+        <div className={styles.tools}>
+          <Link href={concert && !fromDiscover ? "/concerts" : "/"} className="back-link">
+            <ArrowLeft size={16} aria-hidden="true" />
+            {concert && !fromDiscover
+              ? t("Quay lại Concert Hub", "Back to Concert Hub")
+              : t("Quay lại khám phá", "Back to Discover")}
+          </Link>
+          {confirmed && <PassActions event={e} offer={passOffer} />}
+        </div>
+        <div className={styles.caption}>
+          <span className={styles.kind}>{categoryLabel(e.category, locale)}</span>
+          <h1 id="event-name" className={e.title.length > 43 ? styles.long : undefined}>
+            {splitAt > 0 ? (
+              <>{e.title.slice(0, splitAt)}{" "}<em>{e.title.slice(splitAt + 1)}</em></>
+            ) : e.title}
+          </h1>
+        </div>
         <div className="detail-facts">
           <div>
             <CalendarDays aria-hidden="true" />
@@ -251,13 +278,6 @@ export function EventDetail({ id }: { id: string }) {
             </span>
           </div>
         </div>
-        {concert && confirmed && (
-          <ConcertCalendarAction
-            item={{ event: e, lastSyncedAt: null }}
-            kind="performance"
-            now={now}
-          />
-        )}
         <div className="action-row">
           <SourceLink
             url={
@@ -278,7 +298,9 @@ export function EventDetail({ id }: { id: string }) {
             {t("Lập ngân sách", "Plan budget")}
           </Link>
         </div>
+        {!lowData && <small className={styles.credit}>{t("Ảnh minh họa", "Illustrative artwork")}</small>}
       </section>
+      {confirmed && <TicketStub event={e} offer={passOffer} />}
       <div className="notice neutral">
         <Clock3 size={20} aria-hidden="true" />
         <p>
@@ -295,6 +317,20 @@ export function EventDetail({ id }: { id: string }) {
       </div>
       <div className="detail-grid">
         <div className="aside-stack">
+          {(e.description || e.organizer || calendar) && (
+            <section className={`panel ${styles.about}`}>
+              <h2>{t("Về sự kiện", "About the event")}</h2>
+              {e.description && <p>{e.description}</p>}
+              {e.organizer && <p><b>{t("Đơn vị tổ chức", "Organizer")}</b> · {e.organizer}</p>}
+              {calendar && (
+                <ConcertCalendarAction
+                  item={{ event: e, lastSyncedAt: null }}
+                  kind="performance"
+                  now={now}
+                />
+              )}
+            </section>
+          )}
           <section className="panel">
             <h2>{t("Vé và đăng ký", "Tickets & registration")}</h2>
             {e.offers.length === 0 ? (

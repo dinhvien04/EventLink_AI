@@ -188,7 +188,7 @@ test("erasure failure and malformed confirmation preserve local data; retry clea
   await success.getByRole("button", { name: "Về trang khám phá" }).click();
   await expect(page).toHaveURL("/");
   await expect(
-    page.getByRole("heading", { name: "Cơ hội tốt. Trong tầm tay bạn." }),
+    page.getByRole("heading", { name: "Đêm nhạc đang gọi." }),
   ).toBeVisible();
 });
 
