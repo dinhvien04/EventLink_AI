@@ -1,0 +1,186 @@
+.assistant :global(.page-heading) {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.assistant h1,
+.dialog h2 {
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.assistant h1 {
+  font-size: clamp(2.5rem, 5vw, 4.75rem);
+}
+.assistant :global(.chat-panel) {
+  background: linear-gradient(145deg, #202025, #111114 55%);
+  border-radius: 26px;
+}
+.assistant :global(.welcome-mark),
+.assistant :global(.chat-avatar) {
+  background: var(--lime);
+  border-radius: 50%;
+  color: var(--ink);
+}
+.assistant :global(.chat-welcome) h2 {
+  font:
+    italic 700 clamp(1.75rem, 3.2vw, 2.6rem) / 1.18 Play,
+    serif;
+  text-wrap: balance;
+}
+.assistant :global(.prompt-card) {
+  border-radius: 18px;
+  padding: 15px 12px;
+  background: var(--ink);
+  color: var(--text);
+}
+.assistant :global(.prompt-card) svg:first-child {
+  color: var(--lime);
+}
+.assistant :global(.prompt-card):hover,
+.chips button:hover,
+.top button:hover {
+  border-color: var(--lime);
+}
+.dialog {
+  width: min(660px, 94vw);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  padding: 0 clamp(18px, 4vw, 32px) 26px;
+  color: var(--text);
+  background: #111114;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  overflow-wrap: anywhere;
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 78%);
+}
+.top,
+.footer,
+.actions,
+.facts,
+.chips,
+.top span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+.top,
+.footer,
+.privacy .actions {
+  justify-content: space-between;
+}
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 16px 0 10px;
+  background: #111114;
+  color: var(--lime);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.top button,
+.chips button {
+  color: var(--text);
+  border: 1px solid #505057;
+  background: transparent;
+  border-radius: 99px;
+}
+.top button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.dialog h2 {
+  font-size: clamp(1.85rem, 5vw, 2.65rem);
+  margin: 0 0 22px;
+}
+.dialog :is(button, input, select, a) {
+  scroll-margin-top: 80px;
+}
+.form,
+.results,
+.card,
+.pair {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.form legend {
+  font-size: 0.88rem;
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+.chips button {
+  padding: 7px 14px;
+  font-size: 0.85rem;
+}
+.chips button[aria-pressed="true"] {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--ink);
+}
+.privacy,
+.card {
+  border-top: 1px solid var(--line);
+}
+.privacy p,
+.results,
+.facts {
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+.footer a {
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.card {
+  padding: 20px 0 6px;
+  gap: 11px;
+}
+.card h3 {
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  color: var(--text);
+}
+.meta {
+  color: var(--lime);
+  font-weight: 700;
+}
+.reason {
+  color: #d6caff;
+}
+.facts {
+  gap: 8px 16px;
+}
+.facts span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+@media (max-width: 540px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dialog {
+    max-height: 96dvh;
+  }
+  .footer {
+    flex-direction: column-reverse;
+    gap: 16px;
+  }
+  .footer button {
+    width: 100%;
+  }
+  .form :is(select, input) {
+    font-size: 16px;
+  }
+  .chips button {
+    padding-inline: 11px;
+  }
+}

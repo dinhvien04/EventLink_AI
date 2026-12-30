@@ -15,6 +15,10 @@ import {
 import { API_PATHS, type AssistantResponse } from "@/contracts/eventlink";
 import { useI18n } from "@/i18n/locale";
 import { apiRequest, jsonBody } from "@/lib/api";
+import { Personalize } from "./personalize";
+import styles from "./personalization.module.css";
+import { isDiscoveryVisible } from "@/lib/event-lifecycle";
+import { useConcertClock } from "@/lib/concert-clock";
 import { cacheEvents } from "@/lib/event-cache";
 import { isAssistant } from "@/lib/validate";
 import {
@@ -35,11 +39,30 @@ interface Turn {
 }
 export function Assistant() {
   const { locale, t } = useI18n();
+  const clock = useConcertClock();
   const [message, setMessage] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState("");
   const [error, setError] = useState<unknown>(null);
+  const visibleTurns = turns.map(({ question, response }) => {
+    const expired = new Set(
+      response.events
+        .filter((e) => !isDiscoveryVisible(e, clock))
+        .map((e) => e.id),
+    );
+    if (!expired.size) return { question, response };
+    return {
+      question,
+      response: {
+        ...response,
+        events: response.events.filter((e) => !expired.has(e.id)),
+        suggestedActions: response.suggestedActions.filter(
+          (a) => !a.eventId || !expired.has(a.eventId),
+        ),
+      },
+    };
+  });
   const prompts = [
     {
       icon: Search,
@@ -86,7 +109,7 @@ export function Assistant() {
     } catch (e) {
       setError(e);
       // Preserve edits made while the request was in flight.
-      setMessage(current => current || draft || question);
+      setMessage((current) => current || draft || question);
     } finally {
       setPending(false);
     }
@@ -96,7 +119,7 @@ export function Assistant() {
     void send(message);
   }
   return (
-    <>
+    <div className={styles.assistant}>
       <PageHeading
         label={t("Khám phá thông minh", "Intelligent discovery")}
         title={t("Trợ lý AI", "AI Assistant")}
@@ -105,20 +128,37 @@ export function Assistant() {
           "Ask about events, registration, costs and accessibility. Answers need evidence.",
         )}
         action={
-          <button
-            disabled={pending || (!turns.length && !message && !error)}
-            type="button"
-            className="button secondary"
-            onClick={() => {
-              setTurns([]);
-              setMessage("");
-              setError(null);
-              setPendingQuestion("");
-            }}
-          >
-            <Trash2 size={16} aria-hidden="true" />
-            {t("Xóa hội thoại", "Clear chat")}
-          </button>
+          <div className={styles.actions}>
+            <Personalize
+              onAsk={
+                pending || message.trim()
+                  ? undefined
+                  : (title) => {
+                      setMessage(
+                        t("Cho tôi biết thêm về ", "Tell me more about ") +
+                          title.slice(0, 300),
+                      );
+                      requestAnimationFrame(() =>
+                        document.getElementById("message")?.focus(),
+                      );
+                    }
+              }
+            />
+            <button
+              disabled={pending || (!turns.length && !message && !error)}
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                setTurns([]);
+                setMessage("");
+                setError(null);
+                setPendingQuestion("");
+              }}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+              {t("Xóa hội thoại", "Clear chat")}
+            </button>
+          </div>
         }
       />
       <div className="assistant-grid">
@@ -180,7 +220,7 @@ export function Assistant() {
                 </div>
               </div>
             )}
-            {turns.map(({ question, response }, index) => (
+            {visibleTurns.map(({ question, response }, index) => (
               <div className="chat-turn" key={index}>
                 <div className="user-bubble">{question}</div>
                 <div className="assistant-bubble">
@@ -188,6 +228,15 @@ export function Assistant() {
                     <Sparkles size={17} aria-hidden="true" /> EventLink AI
                   </div>
                   <p className="answer-text">{response.answer}</p>
+                  {response.events.length <
+                    turns[index].response.events.length && (
+                    <p className="muted">
+                      {t(
+                        "Đã ẩn sự kiện hết hạn.",
+                        "Expired events are hidden.",
+                      )}
+                    </p>
+                  )}
                   <Warnings warnings={response.warnings} />
                   {response.toolTrace.length > 0 && (
                     <details className="trace">
@@ -267,11 +316,14 @@ export function Assistant() {
               />
             )}
             {Boolean(error) && (
-              <ErrorNotice
-                context="assistant"
-                error={error}
-                onRetry={() => void send(pendingQuestion)}
-              />
+              <>
+                <ErrorNotice
+                  context="assistant"
+                  error={error}
+                  onRetry={() => void send(pendingQuestion)}
+                />
+                <Personalize catalogOnly />
+              </>
             )}
           </div>
           <form className="chat-composer" onSubmit={submit}>
@@ -328,6 +380,6 @@ export function Assistant() {
           </div>
         </aside>
       </div>
-    </>
+    </div>
   );
 }
