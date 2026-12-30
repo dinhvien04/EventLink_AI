@@ -1,0 +1,243 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import type { MapEvent } from "../../src/lib/event-map";
+
+// Browser-only synthetic schedules, positions and responses. No real geolocation or tiles.
+const now = Date.parse("2026-12-31T03:00:00Z");
+const at = new Date(now - 30000).toISOString();
+const sourceUrl = "https://fixture.example.org/venue";
+function fixture(id: string, patch: Partial<MapEvent> = {}): MapEvent {
+  return {
+    id,
+    title: "TEST FIXTURE " + id,
+    category: "concert",
+    organizer: null,
+    startsAt: "2027-01-02T12:00:00Z",
+    endsAt: null,
+    timezone: "Asia/Ho_Chi_Minh",
+    city: "Hà Nội",
+    country: "VN",
+    venue: "TEST Mỹ Đình",
+    officialUrl: sourceUrl,
+    coordinates: { latitude: 21, longitude: 105, sourceUrl },
+    offers: [
+      {
+        id: "offer",
+        category: "TEST",
+        priceMin: 90000,
+        priceMax: 100000,
+        currency: "VND",
+        status: "UNKNOWN",
+        checkedAt: at,
+        bookingUrl: null,
+        evidenceIds: ["price"],
+        seatingType: "unknown",
+      },
+    ],
+    accessibility: { status: "unknown", details: null, evidenceIds: [] },
+    evidence: [
+      {
+        id: "price",
+        url: sourceUrl,
+        title: "TEST fixture",
+        claim: "ticket_offer",
+        retrievedAt: at,
+        sourceType: "authorized_seller",
+        excerpt: null,
+        limitations: null,
+      },
+    ],
+    ...patch,
+  };
+}
+const items = [
+  fixture("first"),
+  fixture("near", {
+    coordinates: { latitude: 21.012, longitude: 105, sourceUrl },
+  }),
+  fixture("far", {
+    category: "sports",
+    city: "Đà Nẵng",
+    venue: "TEST stadium",
+    coordinates: { latitude: 16, longitude: 108, sourceUrl },
+  }),
+  fixture("missing", { coordinates: null, offers: [] }),
+  fixture("expired", { startsAt: "2026-12-29T03:00:00Z" }),
+];
+async function setup(page: Page, events = items) {
+  await page.clock.setFixedTime(new Date(now));
+  let requests = 0;
+  await page.route("**/api/catalog/events?*", (route) => {
+    requests++;
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.has("latitude")).toBe(false);
+    expect(params.has("longitude")).toBe(false);
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          events,
+          persistedEventIds: events.map((e) => e.id),
+          evidence: [],
+          warnings: [],
+          freshness: { checkedAt: at, stale: true },
+          nextCursor: null,
+        },
+      },
+    });
+  });
+  await page.route("**/api/events/*", (route) => {
+    const event = events.find((e) =>
+      route
+        .request()
+        .url()
+        .endsWith("/" + e.id),
+    );
+    return route.fulfill({ json: { ok: true, data: { event } } });
+  });
+  return () => requests;
+}
+
+test("map clusters, list filters, popup, explicit watch, detail and list restoration", async ({
+  page,
+}) => {
+  const requests = await setup(page);
+  let watches = 0;
+  await page.route("**/api/watchlist", (r) => {
+    if (r.request().method() !== "POST")
+      return r.fulfill({ json: { ok: true, data: { watches: [] } } });
+    watches++;
+    expect(r.request().postDataJSON()).toEqual({
+      eventId: "first",
+      consent: true,
+    });
+    return r.fulfill({
+      json: {
+        ok: true,
+        data: {
+          watch: {
+            id: "test",
+            eventId: "first",
+            eventTitle: "TEST",
+            enabled: true,
+            lastCheckedAt: null,
+            nextCheckAt: null,
+            status: "UNKNOWN",
+            changes: [],
+            evidence: [],
+          },
+        },
+      },
+    });
+  });
+  await page.goto("/map");
+  const list = page.locator("#map-list");
+  await expect(list.getByRole("article")).toHaveCount(4);
+  await expect(list).toContainText("Chưa có tọa độ");
+  await page.locator(".leaflet-marker-icon[title='2 sự kiện']").click();
+  await page.locator(".leaflet-marker-icon[title*='first']").click();
+  const popup = page.locator("main aside");
+  await expect(popup).toContainText("TEST FIXTURE first");
+  await expect(popup.getByText("Google Maps")).toHaveAttribute(
+    "href",
+    /destination=21%2C105/,
+  );
+  await page.getByLabel("Đóng thông tin").click();
+  await page.getByRole("searchbox").fill("my dinh");
+  await page.getByLabel("Thể loại").selectOption("concert");
+  await page.getByLabel("Ngày diễn ra").fill("2027-01-02");
+  await page.getByLabel("Giá tối đa (VND)").fill("99999");
+  await expect(list.getByRole("article")).toHaveCount(0);
+  await page.getByLabel("Giá tối đa (VND)").fill("100000");
+  await expect(list.getByRole("article")).toHaveCount(2);
+  const first = list.getByRole("article").first();
+  await first.getByText("Theo dõi", { exact: true }).click();
+  expect(watches).toBe(0);
+  await first.getByText("Đồng ý theo dõi").click();
+  await expect(first.getByText("Đang theo dõi")).toBeVisible();
+  expect(watches).toBe(1);
+  await first.getByText("Chi tiết").click();
+  await expect(
+    page.getByRole("heading", { name: "TEST FIXTURE first" }),
+  ).toBeVisible();
+  const before = requests();
+  await page.getByText("Quay lại bản đồ").click();
+  await expect(page.getByRole("searchbox")).toHaveValue("my dinh");
+  await expect(list.getByRole("article")).toHaveCount(2);
+  expect(requests()).toBe(before);
+});
+
+test("denied location is opt-in, mobile sheet, bilingual manual venue search and axe", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: (_: unknown, deny: () => void) => {
+          document.body.dataset.requested = "yes";
+          deny();
+        },
+      },
+    });
+  });
+  await page.goto("/map");
+  await expect(page.locator(".leaflet-container")).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-requested",
+    "yes",
+  );
+  await page.getByText("Gần tôi", { exact: true }).click();
+  await expect(page.getByText(/Không lấy được vị trí/)).toBeVisible();
+  await page.getByRole("searchbox").fill("da nang");
+  await expect(page.locator("#map-list article")).toHaveCount(1);
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  await page.getByRole("button", { name: /Events .*mapped/ }).click();
+  await expect(page.locator("#map-list")).not.toBeVisible();
+  const scan = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(
+    scan.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+  ).toEqual([]);
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});
+test("near me uses only a granted fix and no personal coordinates in storage or URL", async ({
+  page,
+  context,
+}) => {
+  const requests = await setup(page);
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 21.01123, longitude: 105.00123 });
+  await page.goto("/map");
+  const list = page.locator("#map-list");
+  await expect(list.getByRole("article")).toHaveCount(4);
+  await page.getByText("Gần tôi", { exact: true }).click();
+  const select = page.getByLabel("Bán kính");
+  for (const k of ["2", "5", "10", "20", "50"]) {
+    await select.selectOption(k);
+    await expect(list.getByRole("article")).toHaveCount(2);
+  }
+  await expect(list.getByRole("article").first()).toContainText(
+    "TEST FIXTURE near",
+  );
+  expect(requests()).toBe(1);
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify([
+        location.href,
+        localStorage,
+        sessionStorage,
+        history.state,
+      ]),
+    ),
+  ).not.toContain("21.01123");
+  await page.getByText("Tắt vị trí").click();
+  await expect(list.getByRole("article")).toHaveCount(4);
+});

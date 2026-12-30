@@ -183,3 +183,15 @@ export async function catalogPage(
     8000,
   );
 }
+
+// Only public catalog data and manual filters belong in the list return point.
+export type MapSnapshot = {
+  filters: Filters;
+  events: Event[];
+  cursor: string | null;
+  persisted: string[];
+  selected?: string;
+  view?: { lat: number; lng: number; zoom: number };
+  scroll: number;
+  expanded: boolean;
+};

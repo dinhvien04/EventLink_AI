@@ -128,7 +128,9 @@ export function EventDetail({ id }: { id: string }) {
       }}
     >
       <ArrowLeft size={16} aria-hidden="true" />
-      {destination === "/concerts/calendar"
+      {destination === "/map"
+        ? t("Quay lại bản đồ", "Back to map")
+        : destination === "/concerts/calendar"
         ? t("Quay lại lịch concert", "Back to concert calendar")
         : destination === "/concerts"
           ? t("Quay lại Concert Hub", "Back to Concert Hub")

@@ -8,3 +8,11 @@ Nhánh `feat/sprint5-interactive-map` phụ thuộc PR #61, nền `6d711072bf76f
 - Agent C có thể bổ sung `Event.coordinates = { latitude, longitude, sourceUrl }` với số WGS84 và nguồn HTTPS cho đúng địa điểm, hoặc `latitude`, `longitude`, `coordinateSourceUrl` trên Event. Cả catalog và detail cần cùng phép chiếu. Thiếu tọa độ chỉ có danh sách. Không suy tọa độ từ thành phố.
 - Kiểm tra đầu tiên đạt 5/5 bài unit. Chưa kiểm chứng giao diện tại mốc này.
 - Tiếp theo làm route, chi tiết, vé, kiểm thử trình duyệt và cập nhật báo cáo. Không kích hoạt dịch vụ, migration hay chỉnh sửa production.
+
+## Mốc 2 · [Draft PR #64](https://github.com/dinhvien04/EventLink_AI/pull/64)
+
+Route `/map` dùng Leaflet 1.9.4 tải riêng. Chỉ thêm một mục vào `shell.tsx`, một trạng thái công khai ở `list-return.ts` và nhãn quay lại trong Event Detail. Chưa lưu vị trí người dùng vào history hay storage. Bộ lọc áp dụng trên các trang đã tải, mỗi lần đọc tối đa 4 trang × 20 sự kiện. Chọn tải thêm khi còn cursor. Chỉ đường chỉ truyền đích đến Google Maps.
+
+- Nền tối cục bộ là dữ liệu [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) từ world-atlas 2.0.2, lớp đất và hình học Việt Nam ở tỷ lệ 1:50 triệu, cắt vùng và làm tròn. Xem `src/components/map/atlas-LICENSE.txt`. Bản đồ khái quát chỉ dùng để định hướng. Nhãn thành phố từ [GeoNames](https://www.geonames.org/) qua cities.json 1.1.67, chọn và Việt hóa theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Không dùng nhãn thay tọa độ sự kiện.
+- Chỉ tải lớp đường phố khi người dùng bật. Xem [OSM Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/). Trình duyệt tải trực tiếp vùng đang xem, giữ cache HTTP và attribution, không tải hàng loạt. Cần xem lại nhà cung cấp trước khi có lưu lượng lớn.
+- Playwright 3/3 đạt trên Chromium 158 với fixture. Kiểm tra cụm, chọn ghim, đồng ý theo dõi, quay lại, bộ lọc, cho phép/từ chối định vị, các bán kính, axe và chiều rộng từ 320 đến 1920px. Đã kiểm tra trực quan nền bản đồ trên desktop và mobile.

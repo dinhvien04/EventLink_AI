@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Compass,
+  MapPinned,
   Music2,
   Sparkles,
   Bookmark,
@@ -29,6 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [workspaceErased, setWorkspaceErased] = useState(false);
   const items = [
     { href: "/", icon: Compass, label: t("Khám phá", "Discover") },
+    { href: "/map", icon: MapPinned, label: t("Bản đồ", "Map") },
     { href: "/concerts", icon: Music2, label: "Concerts" },
     {
       href: "/assistant",

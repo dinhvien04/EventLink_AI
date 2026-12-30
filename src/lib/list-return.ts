@@ -3,6 +3,7 @@
 import { useLayoutEffect, useState, type MouseEvent } from "react";
 import type { EventCategory, SearchEventsResponse } from "@/contracts/eventlink";
 import type { ConcertFilters, ConcertPage } from "./concerts";
+import type { MapSnapshot } from "./event-map";
 import type { DiscoveryFilters } from "./discovery";
 
 export type CatalogPage = ConcertPage & { all: boolean };
@@ -13,6 +14,7 @@ export type ConcertRequest = {
 };
 
 export type Lists = {
+  map: MapSnapshot;
   discover: {
     keyword: string;
     city: string;
@@ -72,7 +74,7 @@ export function rememberEventLink(e: MouseEvent<HTMLElement>) {
       e.altKey || !(e.target instanceof Element)) return;
   const link = e.target.closest<HTMLAnchorElement>('a[href^="/events/"]');
   if (!link || link.target === "_blank") return;
-  if (!active.discover && !active.concerts) {
+  if (!active.discover && !active.concerts && !active.map) {
     // The same event can also be opened from e.g. Watchlist.
     clearListReturn();
     return;
