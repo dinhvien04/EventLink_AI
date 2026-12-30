@@ -44,6 +44,18 @@ export function shortlist(events: Event[], turn: Conversation, now: number) {
     events
       .filter(
         (e) =>
+          e.officialUrl?.startsWith("https://") &&
+          e.evidence.some(
+            (proof) =>
+              proof.claim === "event_identity" &&
+              proof.url === e.officialUrl &&
+              ["authorized_seller", "official_organizer", "secondary"].includes(
+                proof.sourceType,
+              ),
+          ),
+      )
+      .filter(
+        (e) =>
           !turn.near ||
           normalizeWords([e.venue, e.city].join(" ")).includes(turn.near),
       )
@@ -51,6 +63,7 @@ export function shortlist(events: Event[], turn: Conversation, now: number) {
     prefs,
     query,
     now,
+    turn.intent === "compare",
   ).filter(
     (p) =>
       p.source.claim === "event_identity" &&

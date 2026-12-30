@@ -171,14 +171,20 @@ export function parseTurn(
       /toi nay|toi mai|tonight|evening/.test(q) || (!range && prev?.evening),
     categories: category ? [category] : tech ? undefined : prev?.categories,
     keyword: tech ? "công nghệ" : category ? undefined : prev?.keyword,
-    freeOnly: paid ? false : free ? true : prev?.freeOnly,
+    freeOnly: paid
+      ? false
+      : free
+        ? true
+        : cap !== undefined
+          ? false
+          : prev?.freeOnly,
     maxBudget: resetPrice ? undefined : (cap ?? prev?.maxBudget),
     count: compare?.[1] ? Number(compare[1]) : undefined,
     index,
     near,
   };
   if (
-    /\b(xoa|huy theo doi|them vao|dat ve|mua ve|buy|delete|unsubscribe|book tickets|save to|follow|unfollow)\b/.test(
+    /\b(xoa|huy theo doi|them vao|dat ve|mua ve|buy|delete|unsubscribe|book tickets|save to|follow(?! up\b)|unfollow)\b/.test(
       q,
     )
   )
@@ -187,6 +193,7 @@ export function parseTurn(
     found.length > 1 ||
     !people ||
     people > 50 ||
+    /(?:^|\s)[−-]\s*\d/.test(message) ||
     (cap !== undefined && (cap < 0 || cap > 1e9)) ||
     (query.count !== undefined && (query.count < 2 || query.count > 5))
   )

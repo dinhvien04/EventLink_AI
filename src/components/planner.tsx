@@ -1,4 +1,5 @@
 "use client";
+import { takeDraft } from "@/lib/trip-draft";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
@@ -29,10 +30,11 @@ import {
   Sources,
   Warnings,
 } from "./common";
-export function Planner({ eventId }: { eventId?: string }) {
+export function Planner({ eventId,fromConcierge }: { eventId?: string;fromConcierge?:boolean }) {
   const { locale, t } = useI18n();
   const event = useCachedEvent(eventId);
   const [budget, setBudget] = useState("100000");
+  const [handoff,setHandoff]=useState<"waiting"|"applied"|"expired">("waiting");
   const [ticket, setTicket] = useState("");
   const [travel, setTravel] = useState("");
   const [extra, setExtra] = useState("");
@@ -143,6 +145,15 @@ export function Planner({ eventId }: { eventId?: string }) {
               "Enter VND amounts. Leave blank when unknown; type 0 only if genuinely free.",
             )}
           </p>
+          {fromConcierge&&eventId&&<div className="notice neutral">
+            {handoff==="waiting"?<button type="button" disabled={pending} className="button secondary" onClick={()=>{
+              const draft=takeDraft(eventId);
+              if(!draft){setHandoff("expired");return}
+              const display=(v?:number|null)=>v==null?"":String(v);
+              setTicket(display(draft.tickets));setTravel(display(draft.travel));setExtra(display(draft.food));setBudget(display(draft.budget));
+              invalidate();setHandoff("applied");
+            }}>{t("Điền dự toán nhóm từ Trợ lý","Use group estimate from Assistant")}</button>:handoff==="applied"?t("Các khoản là tổng của nhóm cho cả lịch trình. Sự kiện liên kết là điểm đầu. Kiểm tra lại trước khi gửi.","These estimates cover the entire group itinerary. The linked event is the first stop. Review before sending."):t("Dự toán đã hết hạn. Hãy lập lại trong Trợ lý.","Estimate expired. Rebuild it in Assistant.")}
+          </div>}
           <fieldset disabled={pending} className="form-fields">
             <label className="field">
               <span>

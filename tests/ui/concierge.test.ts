@@ -59,3 +59,18 @@ test("remove money filter explicitly", () =>
     parseTurn("bỏ giới hạn giá", now, parseTurn("200k", now)).maxBudget,
     undefined,
   ));
+
+test("follow up is conversation, not consent", () =>
+  assert.equal(parseTurn("follow up", now).intent, "model"));
+test("follow a show is never an implicit write", () =>
+  assert.equal(parseTurn("follow this show", now).intent, "blocked"));
+test("reject negative budgets instead of making them positive", () =>
+  assert.equal(parseTurn("ngân sách -500k", now).intent, "clarify"));
+test("a new price replaces the previous free-only request", () =>
+  assert.equal(
+    parseTurn("đổi sang vé dưới 100k", now, parseTurn("miễn phí", now))
+      .freeOnly,
+    false,
+  ));
+test("access follow-up never requests the model", () =>
+  assert.equal(parseTurn("có hỗ trợ xe lăn không", now).intent, "search"));
