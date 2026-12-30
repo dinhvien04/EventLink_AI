@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "sourceId": "hanoigo-gom-2027",
+      "occurrenceKey": "gom-20270108",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_44752158d0623ec47db0ff70",
+        "title": "GOM Show – Âm thanh từ gốm",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2027-01-08T12:30:00.000Z",
+        "endsAt": "2027-01-08T14:10:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Nhà hát Khăn Quàng Đỏ, 36 Lý Thái Tổ",
+        "city": "Hà Nội",
+        "country": "VN",
+        "officialUrl": "https://hanoigo.hanoi.gov.vn/en/event/gom-show",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_f9c8473055cadfa1ade71d28",
+            "url": "https://hanoigo.hanoi.gov.vn/en/event/gom-show",
+            "title": "HanoiGo – UBND thành phố Hà Nội",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=GOM Show – Âm thanh từ gốm; startsAt=2027-01-08T12:30:00.000Z; venue=Nhà hát Khăn Quàng Đỏ, 36 Lý Thái Tổ; endsAt=2027-01-08T14:10:00.000Z",
+            "limitations": "Theo lịch chi tiết, đón khách lúc 19:30, diễn chính 20:00–21:00, giao lưu đến 21:10. Tiêu đề trang ghi khung rộng hơn. Chỉ đối chiếu lịch, chưa xác minh vé hay quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "langson-hoa-dao-2027",
+      "occurrenceKey": "hoa-dao-opening-20270123",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_b2b505b62959daa04f8ccbb6",
+        "title": "Khai mạc Lễ hội Hoa Đào Xứ Lạng 2027",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-23T13:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Sân khấu đường Hùng Vương, phường Lương Văn Tri",
+        "city": "Lạng Sơn",
+        "country": "VN",
+        "officialUrl": "https://langson.gov.vn/bai-viet/lang-son-to-chuc-le-hoi-hoa-ao-va-uong-hoa-xuan-xu-lang-nam-2027",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_8ac43acdec47851dc27c75c8",
+            "url": "https://langson.gov.vn/bai-viet/lang-son-to-chuc-le-hoi-hoa-ao-va-uong-hoa-xuan-xu-lang-nam-2027",
+            "title": "Nguồn: Cổng thông tin điện tử tỉnh Lạng Sơn",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Khai mạc Lễ hội Hoa Đào Xứ Lạng 2027; startsAt=2027-01-23T13:00:00.000Z; venue=Sân khấu đường Hùng Vương, phường Lương Văn Tri",
+            "limitations": "Giờ dự kiến của lễ khai mạc theo kế hoạch tỉnh. Chưa có giờ kết thúc. Chỉ đối chiếu lịch, chưa xác minh vé hay quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "hcm-duong-hoa-2027-press",
+      "occurrenceKey": "nguyen-hue-20270202",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_3dfb8e74b7eb88f096300c22",
+        "title": "Đường hoa Nguyễn Huệ Tết Đinh Mùi 2027",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-02-02T12:00:00.000Z",
+        "endsAt": "2027-02-10T14:00:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Phố đi bộ Nguyễn Huệ, đoạn Lê Lợi – Tôn Đức Thắng",
+        "city": "TP. Hồ Chí Minh",
+        "country": "VN",
+        "officialUrl": "https://tphcm.baochinhphu.vn/duong-hoa-thanh-pho-tet-dinh-mui-nam-2027-dien-ra-trong-9-ngay-101261221171353972.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_458353bba3b2ca7747012961",
+            "url": "https://tphcm.baochinhphu.vn/duong-hoa-thanh-pho-tet-dinh-mui-nam-2027-dien-ra-trong-9-ngay-101261221171353972.htm",
+            "title": "Theo Báo Điện tử Chính phủ",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đường hoa Nguyễn Huệ Tết Đinh Mùi 2027; startsAt=2027-02-02T12:00:00.000Z; venue=Phố đi bộ Nguyễn Huệ, đoạn Lê Lợi – Tôn Đức Thắng; endsAt=2027-02-10T14:00:00.000Z",
+            "limitations": "Nguồn báo chí. Bắt đầu theo giờ khai mạc dự kiến. Kết thúc theo lịch đường hoa, không gồm trưng bày kéo dài của hai cổng. Chỉ đối chiếu lịch, chưa xác minh vé hay quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "daklak-coffee-2027",
+      "occurrenceKey": "coffee-opening-20270307",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_983f840808f52a264f29fcc4",
+        "title": "Khai mạc Lễ hội Cà phê Buôn Ma Thuột lần thứ 10",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-03-07T13:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường 10-3, phường Buôn Ma Thuột",
+        "city": "Đắk Lắk",
+        "country": "VN",
+        "officialUrl": "https://vpubnd.daklak.gov.vn/thong-cao-bao-chi-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10-nam-2027-18863.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_f38bca035b9b09ccf9c6ba7c",
+            "url": "https://vpubnd.daklak.gov.vn/thong-cao-bao-chi-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10-nam-2027-18863.html",
+            "title": "Trang Thông tin điện tử Văn phòng UBND tỉnh Đắk Lắk",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Khai mạc Lễ hội Cà phê Buôn Ma Thuột lần thứ 10; startsAt=2027-03-07T13:00:00.000Z; venue=Quảng trường 10-3, phường Buôn Ma Thuột",
+            "limitations": "Giờ lễ khai mạc, không bao gồm toàn bộ lễ hội. Chưa có giờ kết thúc. Chỉ đối chiếu lịch, chưa xác minh vé hay quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "daklak-coffee-2027",
+      "occurrenceKey": "robusta-conference-20270308",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_6c77bf5edbf650366eb54bb1",
+        "title": "Hội nghị quốc tế về Robusta và đầu tư chế biến sâu cà phê",
+        "category": "other",
+        "organizer": null,
+        "startsAt": "2027-03-08T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Khách sạn Mường Thanh Luxury Buôn Ma Thuột",
+        "city": "Đắk Lắk",
+        "country": "VN",
+        "officialUrl": "https://vpubnd.daklak.gov.vn/thong-cao-bao-chi-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10-nam-2027-18863.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_0e13a075cbb9d3d12a13e42f",
+            "url": "https://vpubnd.daklak.gov.vn/thong-cao-bao-chi-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10-nam-2027-18863.html",
+            "title": "Trang Thông tin điện tử Văn phòng UBND tỉnh Đắk Lắk",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Hội nghị quốc tế về Robusta và đầu tư chế biến sâu cà phê; startsAt=2027-03-08T01:00:00.000Z; venue=Khách sạn Mường Thanh Luxury Buôn Ma Thuột",
+            "limitations": "Hội nghị dành cho đại biểu, chưa rõ điều kiện đăng ký. Chưa có giờ kết thúc. Chỉ đối chiếu lịch, chưa xác minh vé hay quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "daklak-coffee-2027",
+      "occurrenceKey": "robusta-rockfest-20270308",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_33b0cc1ea676bfba7b3f196c",
+        "title": "Robusta Rockfest 2027",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2027-03-08T13:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường 10-3, phường Buôn Ma Thuột",
+        "city": "Đắk Lắk",
+        "country": "VN",
+        "officialUrl": "https://vpubnd.daklak.gov.vn/thong-cao-bao-chi-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10-nam-2027-18863.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_e438f49d133b0e0fe8135ffc",
+            "url": "https://vpubnd.daklak.gov.vn/thong-cao-bao-chi-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10-nam-2027-18863.html",
+            "title": "Trang Thông tin điện tử Văn phòng UBND tỉnh Đắk Lắk",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Robusta Rockfest 2027; startsAt=2027-03-08T13:00:00.000Z; venue=Quảng trường 10-3, phường Buôn Ma Thuột",
+            "limitations": "Theo thông cáo lễ hội của tỉnh. Chưa có giờ kết thúc. Chỉ đối chiếu lịch, chưa xác minh vé hay quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "daklak-coffee-2027",
+      "occurrenceKey": "light-fest-20270327",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_ce30e2f6636be66b73260862",
+        "title": "Đêm hội ánh sáng Buôn Ma Thuột Light Fest",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-03-27T13:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường 10-3, phường Buôn Ma Thuột",
+        "city": "Đắk Lắk",
+        "country": "VN",
+        "officialUrl": "https://vpubnd.daklak.gov.vn/thong-cao-bao-chi-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10-nam-2027-18863.html",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_0822828f49575755c2fad6d0",
+            "url": "https://vpubnd.daklak.gov.vn/thong-cao-bao-chi-le-hoi-ca-phe-buon-ma-thuot-lan-thu-10-nam-2027-18863.html",
+            "title": "Trang Thông tin điện tử Văn phòng UBND tỉnh Đắk Lắk",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đêm hội ánh sáng Buôn Ma Thuột Light Fest; startsAt=2027-03-27T13:00:00.000Z; venue=Quảng trường 10-3, phường Buôn Ma Thuột",
+            "limitations": "Theo thông cáo lễ hội của tỉnh. Chưa có giờ kết thúc. Chỉ đối chiếu lịch, chưa xác minh vé hay quyền tham dự."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "sao-day4-2027-press",
+      "occurrenceKey": "schedule-a-01-011",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_663c0797f3c4470980ef2616",
+        "title": "Sao Nhập Ngũ Concert – Day 4",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2027-01-02T12:30:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Sân vận động Mỹ Đình",
+        "city": "Hà Nội",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/mo-rong-trai-nghiem-voi-mo-hinh-festival-concert-quy-mo-lon-20260228171222487.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_87104931126e6751638bf76c",
+            "url": "https://bvhttdl.gov.vn/mo-rong-trai-nghiem-voi-mo-hinh-festival-concert-quy-mo-lon-20260228171222487.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Sao Nhập Ngũ Concert – Day 4; startsAt=2027-01-02T12:30:00.000Z; venue=Sân vận động Mỹ Đình",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-22-801",
+      "occurrenceKey": "schedule-a-22-001",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_c7d21daf4eb343c7331eaa96",
+        "title": "Countdown Quảng Ninh 2027 – Lộc Xuân – Hạnh phúc",
+        "category": "concert",
+        "organizer": null,
+        "startsAt": "2026-12-31T14:35:00.000Z",
+        "endsAt": "2026-12-31T17:05:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường 30/10",
+        "city": "Hạ Long",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_293d868359a7a8a7c6c297d6",
+            "url": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Văn Hóa",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Countdown Quảng Ninh 2027 – Lộc Xuân – Hạnh phúc; startsAt=2026-12-31T14:35:00.000Z; venue=Quảng trường 30/10; endsAt=2026-12-31T17:05:00.000Z",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "a-11-501",
+      "occurrenceKey": "schedule-a-11-501",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_e431fc51ad417ecd3738b608",
+        "title": "Tiền Phong Marathon – Điện Biên Discovery 2026 – 48 km",
+        "category": "sports",
+        "organizer": null,
+        "startsAt": "2027-01-01T21:30:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Quảng trường 7/5",
+        "city": "Điện Biên Phủ",
+        "country": "VN",
+        "officialUrl": "https://dienbien.gov.vn/vi/bai-viet/vpub---lan-toa-hinh-anh-dien-bien-qua-giai-tien-phong-marathon",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_1eba8ebe253125f896b63fe4",
+            "url": "https://dienbien.gov.vn/vi/bai-viet/vpub---lan-toa-hinh-anh-dien-bien-qua-giai-tien-phong-marathon",
+            "title": "Cổng Thông tin điện tử tỉnh Điện Biên",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Tiền Phong Marathon – Điện Biên Discovery 2026 – 48 km; startsAt=2027-01-01T21:30:00.000Z; venue=Quảng trường 7/5",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "sourceId": "d-01-801",
+      "occurrenceKey": "schedule-d-01-801",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_a2d75a151d601dfedefbeab3",
+        "title": "Ngôi sao xiếc cùng David Larible",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-09T03:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Rạp Xiếc Trung ương",
+        "city": "Hà Nội",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/david-larible---vua-he-the-gioi-sap-toi-viet-nam-bieu-dien-20260228171222283.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_ab324e33793b2f53f50f1278",
+            "url": "https://bvhttdl.gov.vn/david-larible---vua-he-the-gioi-sap-toi-viet-nam-bieu-dien-20260228171222283.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Ngôi sao xiếc cùng David Larible; startsAt=2027-01-09T03:00:00.000Z; venue=Rạp Xiếc Trung ương",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-01-801",
+      "occurrenceKey": "schedule-d-01-802",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_946778bc2204c56c27304560",
+        "title": "Ngôi sao xiếc cùng David Larible",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-09T09:30:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Rạp Xiếc Trung ương",
+        "city": "Hà Nội",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/david-larible---vua-he-the-gioi-sap-toi-viet-nam-bieu-dien-20260228171222283.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_054b42d5113cdbeb7fcd4aa2",
+            "url": "https://bvhttdl.gov.vn/david-larible---vua-he-the-gioi-sap-toi-viet-nam-bieu-dien-20260228171222283.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Ngôi sao xiếc cùng David Larible; startsAt=2027-01-09T09:30:00.000Z; venue=Rạp Xiếc Trung ương",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-01-801",
+      "occurrenceKey": "schedule-d-01-803",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_28de050fee6882c157026bb2",
+        "title": "Ngôi sao xiếc cùng David Larible",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-10T03:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Rạp Xiếc Trung ương",
+        "city": "Hà Nội",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/david-larible---vua-he-the-gioi-sap-toi-viet-nam-bieu-dien-20260228171222283.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_b96205165864dffbad4e31b1",
+            "url": "https://bvhttdl.gov.vn/david-larible---vua-he-the-gioi-sap-toi-viet-nam-bieu-dien-20260228171222283.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Ngôi sao xiếc cùng David Larible; startsAt=2027-01-10T03:00:00.000Z; venue=Rạp Xiếc Trung ương",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-01-801",
+      "occurrenceKey": "schedule-d-01-804",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_9da563c39749bb42b2b556bd",
+        "title": "Ngôi sao xiếc cùng David Larible",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-01-10T09:30:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Rạp Xiếc Trung ương",
+        "city": "Hà Nội",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/david-larible---vua-he-the-gioi-sap-toi-viet-nam-bieu-dien-20260228171222283.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_71a618cb829ee2c74e05e150",
+            "url": "https://bvhttdl.gov.vn/david-larible---vua-he-the-gioi-sap-toi-viet-nam-bieu-dien-20260228171222283.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Ngôi sao xiếc cùng David Larible; startsAt=2027-01-10T09:30:00.000Z; venue=Rạp Xiếc Trung ương",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-79-801",
+      "occurrenceKey": "schedule-d-79-801",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_090bd17919404fa3d5b5d987",
+        "title": "Khai mạc Chợ Hoa Xuân Trên bến dưới thuyền (dự kiến)",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-02-01T12:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Góc đường Nguyễn Văn Của và Bình Đông, phường Phú Định",
+        "city": "TP. Hồ Chí Minh",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/tphcm-to-chuc-cho-hoa-xuan-tren-ben-duoi-thuyen-tet-dinh-mui-2027-20260228171222335.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_6c457fdbc4ca9f36465c491d",
+            "url": "https://bvhttdl.gov.vn/tphcm-to-chuc-cho-hoa-xuan-tren-ben-duoi-thuyen-tet-dinh-mui-2027-20260228171222335.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Công an TP.HCM",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Khai mạc Chợ Hoa Xuân Trên bến dưới thuyền (dự kiến); startsAt=2027-02-01T12:00:00.000Z; venue=Góc đường Nguyễn Văn Của và Bình Đông, phường Phú Định",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-22-801",
+      "occurrenceKey": "schedule-d-22-801",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_c04e399b676284ad9311d123",
+        "title": "Đón khách đầu xuân tại Yên Tử",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-02-06T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Khu di tích Yên Tử",
+        "city": "Quảng Ninh",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_a87c584be41e9d4ca84dc40d",
+            "url": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Văn Hóa",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đón khách đầu xuân tại Yên Tử; startsAt=2027-02-06T01:00:00.000Z; venue=Khu di tích Yên Tử",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-22-801",
+      "occurrenceKey": "schedule-d-22-802",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_3680d0f92a2458b9320a2af1",
+        "title": "Đón khách đầu xuân tại Bạch Đằng",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-02-06T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Khu di tích Bạch Đằng",
+        "city": "Quảng Ninh",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_5fc6dc405a3f80794457897a",
+            "url": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Văn Hóa",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đón khách đầu xuân tại Bạch Đằng; startsAt=2027-02-06T01:00:00.000Z; venue=Khu di tích Bạch Đằng",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-22-801",
+      "occurrenceKey": "schedule-d-22-803",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_e9adb3643bdd77562ce137ef",
+        "title": "Đón khách đầu xuân tại Ngọa Vân",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-02-06T01:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Khu di tích Ngọa Vân",
+        "city": "Quảng Ninh",
+        "country": "VN",
+        "officialUrl": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_62a8b85fdc0f66b057ebd8db",
+            "url": "https://bvhttdl.gov.vn/thanh-pho-quang-ninh-to-chuc-chuoi-hoat-dong-quy-mo-lon-chao-nam-moi-2027-va-tet-dinh-mui-20260228171222475.htm",
+            "title": "Cổng Thông tin điện tử Bộ VHTTDL theo báo Văn Hóa",
+            "sourceType": "secondary",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Đón khách đầu xuân tại Ngọa Vân; startsAt=2027-02-06T01:00:00.000Z; venue=Khu di tích Ngọa Vân",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-66-801",
+      "occurrenceKey": "schedule-d-66-801",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_4ee13ce00befee8f2d8ce01b",
+        "title": "Khai mạc lễ hội đường phố Sắc màu đại ngàn",
+        "category": "culture",
+        "organizer": null,
+        "startsAt": "2027-03-06T08:00:00.000Z",
+        "endsAt": null,
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Trung tâm Ngã Sáu, phường Buôn Ma Thuột",
+        "city": "Buôn Ma Thuột",
+        "country": "VN",
+        "officialUrl": "https://vpubnd.daklak.gov.vn/CMS/Content/VanBan/2026/11.2026/3738_Q%C4%90_UBND_de%20an.pdf",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_b3a983b2752be65c8243a5e0",
+            "url": "https://vpubnd.daklak.gov.vn/CMS/Content/VanBan/2026/11.2026/3738_Q%C4%90_UBND_de%20an.pdf",
+            "title": "Trang Thông tin điện tử Văn phòng UBND tỉnh Đắk Lắk",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Khai mạc lễ hội đường phố Sắc màu đại ngàn; startsAt=2027-03-06T08:00:00.000Z; venue=Trung tâm Ngã Sáu, phường Buôn Ma Thuột",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "d-66-801",
+      "occurrenceKey": "schedule-d-66-802",
+      "observedAt": "2026-12-30T04:10:01.926Z",
+      "event": {
+        "id": "event_309d7564ff8d096f61e41370",
+        "title": "Chung kết Nhà nông đua tài và tuyên dương nông dân",
+        "category": "community",
+        "organizer": null,
+        "startsAt": "2027-03-13T13:00:00.000Z",
+        "endsAt": "2027-03-13T14:30:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "venue": "Biệt điện Bảo Đại, 02 Y Ngông",
+        "city": "Buôn Ma Thuột",
+        "country": "VN",
+        "officialUrl": "https://vpubnd.daklak.gov.vn/CMS/Content/VanBan/2026/11.2026/3738_Q%C4%90_UBND_de%20an.pdf",
+        "offers": [],
+        "accessibility": {
+          "status": "unknown",
+          "details": null,
+          "evidenceIds": []
+        },
+        "evidence": [
+          {
+            "id": "evidence_42e2a8b3b82ba3a653cb943c",
+            "url": "https://vpubnd.daklak.gov.vn/CMS/Content/VanBan/2026/11.2026/3738_Q%C4%90_UBND_de%20an.pdf",
+            "title": "Trang Thông tin điện tử Văn phòng UBND tỉnh Đắk Lắk",
+            "sourceType": "official_organizer",
+            "retrievedAt": "2026-12-30T04:10:01.926Z",
+            "claim": "event_identity",
+            "excerpt": "name=Chung kết Nhà nông đua tài và tuyên dương nông dân; startsAt=2027-03-13T13:00:00.000Z; venue=Biệt điện Bảo Đại, 02 Y Ngông; endsAt=2027-03-13T14:30:00.000Z",
+            "limitations": "Chỉ ghi nhận lịch công bố. Cần kiểm tra lại trước khi đi. Chưa xác minh quyền tham dự hay vé."
+          }
+        ]
+      }
+    }
+  ]
+}
