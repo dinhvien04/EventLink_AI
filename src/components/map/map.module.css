@@ -382,3 +382,14 @@
     transition: none;
   }
 }
+.mini {
+  position: relative;
+  height: 255px;
+  border-radius: 16px;
+  margin: 14px 0;
+  overflow: hidden;
+}
+.related { display: grid; gap: 12px; }
+.related a { display: grid; gap: 5px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.related a:hover strong {color: var(--lime)}
+.related h3 {color:var(--lime);margin-top:14px}

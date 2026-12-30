@@ -100,7 +100,7 @@
     700 14px/1.25 Inter,
     sans-serif;
 }
-.actions > button:last-of-type,
+.actions > button:not([aria-haspopup]),
 .row button,
 .turns button {
   width: 44px;
@@ -113,7 +113,7 @@
   border-color: var(--lime);
   color: var(--lime);
 }
-.actions > button:first-child svg {
+.actions > button[aria-haspopup] svg {
   color: var(--lime);
   rotate: -14deg;
 }
@@ -258,12 +258,12 @@
   }
 }
 @media (hover: hover) {
-  .actions > button:first-child:hover,
+  .actions > button[aria-haspopup]:hover,
   .turns button:nth-child(2):hover {
     background: var(--lime);
     color: var(--ink);
   }
-  .actions > button:first-child:hover svg {
+  .actions > button[aria-haspopup]:hover svg {
     color: inherit;
   }
 }
@@ -448,6 +448,8 @@ body:has(.dialog[open]) {
 .ticket[data-dragging] .inner {
   transition: none;
 }
+.ticket[data-still="true"] :is(.front, .back)::after { background: none; }
+.ticket[data-dragging] .inner { will-change: transform; }
 .ticket[data-dragging] {
   cursor: grabbing;
 }
@@ -478,7 +480,7 @@ body:has(.dialog[open]) {
   pointer-events: none;
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px #ffffff42;
-  background: linear-gradient(116deg, transparent 25%, #fff3 42%, #fff0 54%)
+  background: linear-gradient(116deg, transparent 25%, #8efff827 35%, #fff3 42%, #c08dff2e 47%, #fff0 54%)
     var(--shine, 48%) center/250% 100%;
   opacity: 0.7;
   transition: background-position 160ms ease-out;
@@ -732,14 +734,14 @@ body:has(.dialog[open]) {
     padding: 0 10px;
     gap: 5px;
   }
-  .actions > button:last-of-type {
+  .actions > button:not([aria-haspopup]) {
     width: 40px;
   }
   .tools,
   .actions {
     gap: 6px;
   }
-  .actions > button:first-child svg {
+  .actions > button[aria-haspopup] svg {
     display: none;
   }
   .stub {

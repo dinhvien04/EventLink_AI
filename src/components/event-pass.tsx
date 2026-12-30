@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   AudioLines,
+  Copy,
   Pause,
   Play,
   Rotate3D,
@@ -114,6 +115,7 @@ type PassProps = {
   event: Event;
   /** Only pass offers that are current, validated and safe for display. */
   offer?: TicketOffer;
+  viewOnly?: boolean;
 };
 
 function PassPrice({ offer }: Pick<PassProps, "offer">) {
@@ -155,6 +157,7 @@ function PassCard({ event, offer }: PassProps) {
   const { t, locale, lowData } = useI18n();
   const still = useStill();
   const [turn, setTurn] = useState(0);
+  const [open, setOpen] = useState(false);
   const back = Math.abs(turn) % 2 === 1;
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const ticket = useRef<HTMLButtonElement>(null);
@@ -204,7 +207,7 @@ function PassCard({ event, offer }: PassProps) {
         suppressClick.current = true;
       if (!suppressClick.current) return;
     } else if (pointerType !== "mouse") return;
-    if (still) return;
+    if (still || !dialog.current?.open) return;
 
     // Keep hover tilt separate from the flip, coalescing high-rate pointer moves.
     if (frame.current !== null) cancelAnimationFrame(frame.current);
@@ -247,7 +250,7 @@ function PassCard({ event, offer }: PassProps) {
     <>
       <button
         type="button"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {setOpen(true); dialog.current?.showModal();}}
         aria-haspopup="dialog"
       >
         <Ticket size={19} aria-hidden="true" />
@@ -257,7 +260,7 @@ function PassCard({ event, offer }: PassProps) {
         ref={dialog}
         className={styles.dialog}
         aria-labelledby="pass-title"
-        onClose={() => { resetPose(); setTurn(0); }}
+        onClose={() => { resetPose(); setTurn(0); setOpen(false); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
@@ -311,7 +314,7 @@ function PassCard({ event, offer }: PassProps) {
                 <span className="sr-only">{flip}</span>
                 <span className={styles.front} aria-hidden={back}>
                   <span className={styles.art}>
-                    {!lowData && (
+                    {open && !lowData && (
                       <Image
                         fill
                         unoptimized
@@ -406,10 +409,12 @@ export function PassActions(props: PassProps) {
   const { t } = useI18n();
   const [fallback, setFallback] = useState("");
   const [copied, setCopied] = useState(false);
-  async function share() {
+  async function share(copyOnly = false) {
+    setCopied(false);
+    setFallback("");
     const url = window.location.origin + window.location.pathname;
     try {
-      if (navigator.share) {
+      if (!copyOnly && navigator.share) {
         await navigator.share({ title: props.event.title, url });
       } else {
         await navigator.clipboard.writeText(url);
@@ -422,13 +427,17 @@ export function PassActions(props: PassProps) {
   }
   return (
     <div className={styles.actions}>
-      <PassCard {...props} />
+      {!props.viewOnly && <PassCard {...props} />}
       <button
         type="button"
         aria-label={t("Chia sẻ sự kiện", "Share event")}
         onClick={() => void share()}
       >
         <Share2 size={17} />
+      </button>
+      <button type="button" aria-label={t("Sao chép liên kết", "Copy link")}
+        title={t("Sao chép liên kết", "Copy link")} onClick={() => void share(true)}>
+        <Copy size={17} />
       </button>
       {copied && <small role="status">{t("Đã sao chép", "Copied")}</small>}
       {fallback && (

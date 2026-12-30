@@ -281,3 +281,102 @@ test("optional map disabled leaves catalog available without approximating venue
   );
   await expect(page.locator(".leaflet-marker-icon[title]")).toHaveCount(0);
 });
+
+test("workshop detail shows matching map, secure links, share, copy, calendar and distinct schedules", async ({
+  page,
+}) => {
+  const first = fixture("workshop", { category: "education" });
+  first.offers[0].bookingUrl = sourceUrl;
+  const later = fixture("later", {
+    title: first.title,
+    category: "education",
+    startsAt: "2027-01-03T13:00:00Z",
+  });
+  const similar = fixture("similar", { category: "education" });
+  await setup(page, [
+    first,
+    later,
+    later,
+    similar,
+    fixture("wrong-category"),
+    fixture("old", { category: "education", startsAt: "2026-02-12T05:00:00Z" }),
+  ]);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {
+      value: async ({ url }: { url: string }) =>
+        (document.body.dataset.shared = url),
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (url: string) => (document.body.dataset.copied = url),
+      },
+    });
+  });
+  await page.goto("/events/workshop?from=discover");
+  await expect(
+    page.getByRole("link", { name: "Link đăng ký" }),
+  ).toHaveAttribute("href", sourceUrl);
+  await expect(page.locator(".leaflet-marker-icon[title]")).toHaveCount(1);
+  await page.getByLabel("Chia sẻ sự kiện").click();
+  await page.getByLabel("Sao chép liên kết").click();
+  for (const key of ["data-shared", "data-copied"])
+    await expect(page.locator("body")).toHaveAttribute(
+      key,
+      /\/events\/workshop$/,
+    );
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Tải lịch sự kiện/ }).click();
+  const file = await download;
+  const data = await (await file.createReadStream()).toArray();
+  expect(Buffer.concat(data).toString()).toContain("DTSTART:20270102T120000Z");
+  expect(Buffer.concat(data).toString()).not.toContain("DTEND");
+  await page.getByRole("button", { name: "Xem lịch liên quan" }).click();
+  await expect(page.getByText("Các suất khác")).toBeVisible();
+  await expect(page.getByText("Sự kiện tương tự")).toBeVisible();
+  await expect(page.locator('a[href="/events/later"]')).toHaveCount(1);
+  await expect(page.locator('a[href="/events/similar"]')).toHaveCount(1);
+  await expect(
+    page.locator('a[href="/events/wrong-category"],a[href="/events/old"]'),
+  ).toHaveCount(0);
+});
+
+for (const cancelled of [false, true]) {
+  test(
+    cancelled
+      ? "source-cancelled event suppresses booking and calendar"
+      : "known end suppresses booking and calendar",
+    async ({ page }) => {
+      const e = fixture(
+        "closed",
+        cancelled
+          ? {}
+          : {
+              startsAt: "2026-12-30T02:00:00Z",
+              endsAt: new Date(now).toISOString(),
+            },
+      );
+      e.offers[0].bookingUrl = sourceUrl;
+      if (cancelled)
+        e.evidence.push({
+          ...e.evidence[0],
+          id: "cancel",
+          claim: "event_lifecycle",
+          excerpt: "eventStatus=EventCancelled",
+        });
+      await setup(page, [e]);
+      await page.goto("/events/closed");
+      await expect(
+        page.getByText(
+          cancelled ? "Sự kiện đã bị hủy." : "Sự kiện đã kết thúc.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /Tải lịch|Xác minh lại|Xem vé 3D/ }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: /trang bán vé|Link đăng ký/ }),
+      ).toHaveCount(0);
+    },
+  );
+}

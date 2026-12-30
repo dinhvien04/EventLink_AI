@@ -20,3 +20,11 @@ Route `/map` dùng Leaflet 1.9.4 tải riêng. Chỉ thêm một mục vào `she
 ## Mốc 3 · Hợp đồng Agent C
 
 Đã đối chiếu nhánh của Agent C tại `c2af62e`. Đọc song song GET catalog thường và POST `/api/catalog/map` với bbox toàn quốc cố định, từng luồng có cursor riêng. Không gửi vị trí cá nhân. Dùng `event.location` có latitude, longitude, sourceUrl HTTPS và verifiedAt hợp lệ. Chỉ ghép vị trí khi trùng ID, địa điểm, thành phố và ngày giờ. Cờ map tắt, 404, 503 hoặc chưa có tọa độ được duyệt vẫn xem được danh sách. Cần Principal tích hợp #63 và dữ liệu có quyền để có ghim thật. Đạt build, unit 5/5 và Playwright bản đồ 4/4 với fixture khớp hợp đồng.
+
+## Mốc 4 · Chi tiết và vé
+
+- `event-detail.tsx`, `map/venue.tsx`, `related-events.tsx`, `map/map.module.css` hiển thị bản đồ nhỏ khi xác nhận vị trí, chỉ đường, trạng thái và lịch liên quan. Khi nhấn xem lịch, chỉ đọc tối đa 3 trang catalog cùng danh mục. “Các suất khác” dựa vào cùng tên chuẩn hóa, khác giờ, không mâu thuẫn đơn vị tổ chức. Sự kiện tương tự ưu tiên cùng thành phố. Chưa có mã chuỗi chương trình để liên kết chắc chắn mọi suất.
+- `concert-calendar.ts` và `concert-calendar-action.tsx` tái dùng bộ xuất RFC 5545 cho các loại sự kiện. Lịch mở bán vẫn chỉ dành cho concert có bằng chứng đúng. Không tự thêm giờ kết thúc.
+- `event-pass.tsx` và CSS cục bộ giữ cảnh báo minh họa, thêm sao chép độc lập với Web Share, chỉ gắn ảnh mặt vé khi mở, ánh màu nhẹ theo con trỏ và tắt khi giảm chuyển động. Không sinh QR hoặc cấp vé.
+- Liên kết đăng ký cần URL HTTPS trùng bằng chứng đúng hạng vé từ nguồn có thẩm quyền còn hiệu lực. Kiểm chứng bằng dữ liệu hiện có, không tự truy cập URL bên ngoài để thử đặt vé. Sự kiện đã kết thúc, qua ngày không rõ giờ kết thúc, hoãn hoặc hủy không hiển thị thao tác mua, tải lịch hoặc vé minh họa.
+- Đã chạy `event-map.spec.ts` và `discovery.spec.ts`, 19/19 đạt, gồm thao tác chạm, giảm chuyển động và quay lại danh sách. Preview yêu cầu đăng nhập Vercel.
