@@ -231,7 +231,11 @@ for (const path of ["/concerts", "/concerts/calendar"]) {
     const source = page.getByLabel("Nguồn sự kiện", {exact: true});
     await source.selectOption("verified");
     await keyword.fill("nhạc trẻ");
-    await page.getByRole("link", {name: item(2).event.title}).first().click();
+    // The featured concert has the same title but jumps to the card on this page.
+    const detailLink = (id: number) => page.getByRole("link", {name: item(id).event.title})
+      .and(page.locator('a[href="/events/' + item(id).event.id + '"]')).first();
+    await expect(detailLink(2)).toBeVisible();
+    await detailLink(2).click();
     await expect(page.locator("#event-name")).toBeVisible();
     await page.getByRole("link", {name: /Quay lại/}).click();
     await expect(page).toHaveURL(path);
@@ -239,7 +243,7 @@ for (const path of ["/concerts", "/concerts/calendar"]) {
     await expect(source).toHaveValue("verified");
     await expect(page.locator(".concert-pagination")).toContainText("Trang 2");
     await page.getByRole("button", {name: "Trang trước"}).click();
-    await expect(page.getByRole("link", {name: item(1).event.title}).first()).toBeVisible();
+    await expect(detailLink(1)).toBeVisible();
     expect(cursors).toEqual([null, null, "page+2/", null]);
   });
 }
