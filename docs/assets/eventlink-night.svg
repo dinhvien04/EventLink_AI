@@ -1,0 +1,100 @@
+<svg id="still" xmlns="http://www.w3.org/2000/svg" width="1240" height="430" viewBox="0 0 1240 430" role="img" aria-labelledby="title desc">
+<title id="title">EventLink AI</title>
+<desc id="desc">A lime and violet pair of illustrated passes under a sparkling night sky. Discover events in Vietnam and plan the whole trip.</desc>
+<!-- Original vector artwork. Wordmark outlines from the project's Inter and Playfair Display fonts. -->
+<style>
+text{font-family:Arial,Helvetica,sans-serif}
+.mono{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:2.2px}
+.star{transform-origin:0 0}
+@keyframes wink{0%,100%{opacity:.85;transform:scale(1)}36%{opacity:.25;transform:scale(.35)}66%{opacity:1;transform:scale(1.34)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes sweep{0%,20%{transform:translateX(-200px)}80%,100%{transform:translateX(565px)}}
+@media (prefers-reduced-motion:no-preference){
+.star{animation:wink 2s ease-in-out 2}
+.d1{animation-delay:.25s}.d2{animation-delay:.5s}.d3{animation-delay:.75s}
+.passes{animation:float 4.8s ease-in-out}
+.glint{animation:sweep 4.5s ease-in-out}
+}
+#still:target * { animation: none !important }
+</style>
+<defs>
+ <linearGradient id="sky" x2="1" y2=".6"><stop stop-color="#101113"/><stop offset=".57" stop-color="#090a10"/><stop offset="1" stop-color="#191730"/></linearGradient>
+ <radialGradient id="nebula"><stop stop-color="#9478fb" stop-opacity=".64"/><stop offset="1" stop-color="#8467ff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="haze"><stop stop-color="#b3f63d" stop-opacity=".24"/><stop offset="1" stop-color="#90ed00" stop-opacity="0"/></radialGradient>
+ <linearGradient id="pass" x1="0" x2="1" y1="0" y2=".6"><stop stop-color="#eeff99"/><stop offset=".46" stop-color="#ceff44"/><stop offset="1" stop-color="#aaea42"/></linearGradient>
+ <linearGradient id="iris" x2="1" y2="1"><stop stop-color="#e1d6ff"/><stop offset=".6" stop-color="#a28bff"/><stop offset="1" stop-color="#8065fc"/></linearGradient>
+ <linearGradient id="shine"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <path id="spark" d="M0-14C1-3 3-1 12 0 3 1 1 3 0 14-1 3-3 1-12 0-3-1-1-3 0-14Z"/>
+ <path id="ticket" d="M16 0H226a11 11 0 0 0 22 0H308q16 0 16 16v62a15 15 0 0 0 0 30v62q0 16-16 16h-60a11 11 0 0 0-22 0H16Q0 186 0 170v-62a15 15 0 0 0 0-30V16Q0 0 16 0Z"/>
+ <clipPath id="mask"><use href="#ticket"/></clipPath>
+ <clipPath id="frame"><rect width="1240" height="430" rx="32"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="1240" height="430" fill="url(#sky)"/>
+<ellipse cx="1000" cy="220" rx="415" ry="360" fill="url(#nebula)"/>
+<ellipse cx="768" cy="450" rx="420" ry="250" fill="url(#haze)"/>
+<ellipse cx="70" cy="-95" rx="400" ry="280" fill="url(#haze)"/>
+<g fill="#fdfbff"><circle cx="794" cy="306" r="0.7" opacity=".3"/><circle cx="590" cy="378" r="0.7" opacity=".5"/><circle cx="967" cy="377" r="1.5" opacity=".2"/><circle cx="919" cy="357" r="1" opacity=".5"/><circle cx="761" cy="346" r="0.7" opacity=".3"/><circle cx="1161" cy="388" r="1" opacity=".3"/><circle cx="1022" cy="409" r="0.7" opacity=".7"/><circle cx="992" cy="109" r="1.5" opacity=".6"/><circle cx="1045" cy="140" r="1.5" opacity=".8"/><circle cx="1120" cy="340" r="0.7" opacity=".5"/><circle cx="433" cy="414" r="1" opacity=".5"/><circle cx="752" cy="174" r="1" opacity=".8"/><circle cx="1186" cy="230" r="1" opacity=".8"/><circle cx="933" cy="367" r="1" opacity=".5"/><circle cx="928" cy="410" r="0.7" opacity=".2"/><circle cx="847" cy="423" r="1" opacity=".6"/><circle cx="1028" cy="303" r="1.5" opacity=".5"/><circle cx="821" cy="121" r="1" opacity=".4"/><circle cx="771" cy="158" r="0.7" opacity=".4"/><circle cx="1195" cy="336" r="0.7" opacity=".4"/><circle cx="1122" cy="15" r="1.5" opacity=".7"/><circle cx="868" cy="212" r="1.5" opacity=".5"/><circle cx="932" cy="203" r="1.5" opacity=".8"/><circle cx="770" cy="171" r="1.5" opacity=".2"/><circle cx="823" cy="17" r="1" opacity=".5"/><circle cx="1094" cy="342" r="1.5" opacity=".3"/><circle cx="922" cy="76" r="0.7" opacity=".8"/><circle cx="490" cy="20" r="1.5" opacity=".7"/><circle cx="1011" cy="33" r="0.7" opacity=".4"/><circle cx="1042" cy="399" r="0.7" opacity=".6"/><circle cx="1080" cy="262" r="1.5" opacity=".7"/><circle cx="938" cy="243" r="1.5" opacity=".5"/><circle cx="851" cy="345" r="1.5" opacity=".8"/><circle cx="1097" cy="86" r="0.7" opacity=".3"/><circle cx="912" cy="182" r="1" opacity=".8"/><circle cx="955" cy="40" r="0.7" opacity=".3"/><circle cx="781" cy="327" r="1.5" opacity=".8"/><circle cx="983" cy="308" r="1" opacity=".8"/><circle cx="942" cy="360" r="0.7" opacity=".8"/><circle cx="473" cy="14" r="0.7" opacity=".4"/><circle cx="1200" cy="130" r="1" opacity=".4"/><circle cx="981" cy="290" r="1" opacity=".2"/><circle cx="1174" cy="158" r="0.7" opacity=".4"/><circle cx="477" cy="415" r="1.5" opacity=".5"/><circle cx="919" cy="239" r="1" opacity=".5"/><circle cx="975" cy="296" r="1" opacity=".3"/><circle cx="1118" cy="43" r="1.5" opacity=".7"/><circle cx="746" cy="108" r="1.5" opacity=".8"/><circle cx="1074" cy="117" r="1.5" opacity=".4"/><circle cx="768" cy="88" r="1" opacity=".6"/><circle cx="927" cy="155" r="0.7" opacity=".4"/><circle cx="1196" cy="80" r="1" opacity=".6"/><circle cx="1052" cy="403" r="1" opacity=".8"/><circle cx="1005" cy="79" r="1.5" opacity=".7"/><circle cx="727" cy="57" r="1.5" opacity=".7"/><circle cx="872" cy="126" r="1" opacity=".5"/><circle cx="790" cy="294" r="0.7" opacity=".5"/><circle cx="1114" cy="194" r="1" opacity=".3"/><circle cx="972" cy="386" r="1.5" opacity=".7"/><circle cx="1091" cy="278" r="1.5" opacity=".6"/><circle cx="510" cy="384" r="1" opacity=".8"/><circle cx="983" cy="325" r="0.7" opacity=".3"/></g>
+<g fill="none" stroke="#ddd6ff" transform="translate(967 215) rotate(-21)">
+ <ellipse rx="357" ry="115" opacity=".34"/><ellipse rx="366" ry="126" opacity=".12"/>
+ <ellipse rx="306" ry="194" opacity=".18" stroke-dasharray="2 8"/>
+ <circle cx="-304" cy="60" r="4" fill="#dbff61"/>
+</g>
+<g transform="translate(0 2)">
+ <g stroke="#d2ff50" stroke-width="3" stroke-linecap="round"><path d="M70 70v10"/><path d="M75 64v22"/><path d="M80 58v34"/><path d="M85 65v20"/><path d="M90 69v12"/><path d="M95 62v26"/><path d="M100 67v16"/></g>
+ <text x="120" y="81" font-size="17" fill="#e0eecc" class="mono">VIETNAM  /  EVENT DISCOVERY</text>
+</g>
+<g fill="#faf9f4" transform="translate(60 220) scale(0.057129 -0.057129)"><path transform="translate(0 0)" d="M135 0V1490H1132V1237H440V877H1080V628H440V253H1134V0Z"/><path transform="translate(1121 0)" d="M443 0 31 1118H350L538 538Q572 429 598 318Q623 207 650 88H586Q612 207 637 318Q662 429 696 538L882 1118H1197L784 0Z"/><path transform="translate(2227 0)" d="M633 -22Q462 -22 338 48Q214 118 148 247Q81 376 81 553Q81 726 147 856Q213 986 334 1059Q455 1132 618 1132Q728 1132 823 1097Q918 1062 990 992Q1062 921 1102 815Q1143 709 1143 565V481H204V669H996L856 619Q856 706 830 770Q803 835 750 870Q698 906 621 906Q543 906 488 870Q434 834 406 772Q378 711 378 632V499Q378 402 410 336Q443 270 502 237Q560 204 638 204Q691 204 734 219Q777 234 808 264Q838 293 854 336L1126 285Q1099 193 1032 124Q965 54 864 16Q764 -22 633 -22Z"/><path transform="translate(3324 0)" d="M428 647V0H128V1118H411L416 839H398Q442 979 532 1056Q621 1132 763 1132Q879 1132 966 1082Q1052 1031 1100 936Q1147 842 1147 711V0H847V659Q847 763 794 822Q740 881 645 881Q582 881 532 854Q483 826 456 774Q428 722 428 647Z"/><path transform="translate(4477 0)" d="M683 1118V889H20V1118ZM174 1384H474V327Q474 274 498 248Q521 223 576 223Q593 223 624 228Q655 232 671 236L714 11Q664 -4 614 -10Q565 -16 520 -16Q352 -16 263 66Q174 148 174 301Z"/><path transform="translate(5104 0)" d="M135 0V1490H440V253H1083V0Z"/><path transform="translate(6140 0)" d="M128 0V1118H428V0ZM278 1264Q210 1264 162 1309Q114 1354 114 1418Q114 1482 162 1527Q210 1572 278 1572Q346 1572 394 1528Q443 1483 443 1418Q443 1354 394 1309Q346 1264 278 1264Z"/><path transform="translate(6572 0)" d="M428 647V0H128V1118H411L416 839H398Q442 979 532 1056Q621 1132 763 1132Q879 1132 966 1082Q1052 1031 1100 936Q1147 842 1147 711V0H847V659Q847 763 794 822Q740 881 645 881Q582 881 532 854Q483 826 456 774Q428 722 428 647Z"/><path transform="translate(7725 0)" d="M400 327V688H445L811 1118H1158L675 557H604ZM128 0V1490H428V0ZM826 0 490 490 691 703 1179 0Z"/></g><g fill="#d2ff50" transform="translate(594 220) scale(0.124000 -0.124000)"><path transform="translate(0 0)" d="M60 143Q29 100 28 74Q27 47 50 34Q73 22 112 20L107 0Q65 2 34 2Q4 3 -23 3Q-46 3 -61 2Q-76 2 -92 0L-88 20Q-70 25 -54 36Q-39 47 -20 69Q0 91 25 126L442 713Q455 712 468 712Q482 712 493 713L533 84Q536 48 552 34Q567 21 582 20L578 0Q553 2 512 2Q470 3 433 3Q388 3 348 2Q308 2 283 0L287 20Q335 22 356 38Q376 53 373 104L349 564L383 600ZM153 288H445L437 268H135Z"/><path transform="translate(613 0)" d="M224 106Q215 70 216 52Q217 34 233 28Q249 22 283 20L279 0Q250 2 206 2Q161 3 116 3Q68 3 26 2Q-15 2 -41 0L-36 20Q-3 22 16 28Q34 34 45 52Q56 70 65 106L197 602Q207 639 205 656Q203 674 188 680Q172 687 138 688L143 708Q167 707 209 706Q251 705 300 705Q345 705 388 706Q432 707 464 708L459 688Q425 687 406 680Q387 674 376 656Q366 639 356 602Z"/></g>
+<text x="69" y="281" font-size="31" letter-spacing="-.8" fill="#dedde8">Find the event. Plan the whole trip.</text>
+<g transform="translate(69 335)">
+ <rect width="218" height="50" rx="25" fill="#d2ff50"/>
+ <text x="24" y="32" font-size="20" font-weight="700" fill="#11130c">Explore events</text>
+ <path d="M175 32l15-15m-14 0h14v14" stroke="#13160e" stroke-width="2.7" fill="none"/>
+ <text x="241" y="31" fill="#cbc7db" font-size="16" class="mono">VI  /  EN</text>
+</g>
+<g class="passes">
+<g transform="translate(810 137) rotate(14 162 93)">
+ <use href="#ticket" y="8" fill="#4c3e88"/>
+ <use href="#ticket" fill="url(#iris)" stroke="#e7e0ff" stroke-width="1.6"/>
+ <path d="M237 14v158" stroke="#3c256a" stroke-dasharray="5 5"/>
+ <path d="M20 145H216M20 151H216M20 157H216M20 163H216M20 169H216" fill="none" stroke="#453285" stroke-width="2"/>
+ <circle cx="280" cy="145" r="19" fill="none" stroke="#302450" stroke-width="2"/>
+ <path d="M270 145h20m-10-10v20" stroke="#302450" stroke-width="2" transform="rotate(45 280 145)"/>
+</g>
+<g transform="translate(797 101) rotate(-13 162 93)">
+ <use href="#ticket" y="11" fill="#242134" opacity=".65"/>
+ <use href="#ticket" y="6" fill="#8bab24"/>
+ <use href="#ticket" fill="url(#pass)" stroke="#f2ffbe" stroke-width="2"/>
+ <g stroke="#16210d" fill="none">
+  <path d="M237 16v154" stroke-dasharray="5 5" stroke-width="1.6"/>
+  <g transform="translate(116 87) rotate(-24)" stroke-width="1.5"><ellipse rx="69.0" ry="20.0" transform="rotate(0)"/><ellipse rx="66.2" ry="20.7" transform="rotate(11)"/><ellipse rx="63.4" ry="21.4" transform="rotate(22)"/><ellipse rx="60.6" ry="22.1" transform="rotate(33)"/><ellipse rx="57.8" ry="22.8" transform="rotate(44)"/><ellipse rx="55.0" ry="23.5" transform="rotate(55)"/><ellipse rx="52.2" ry="24.2" transform="rotate(66)"/><ellipse rx="49.4" ry="24.9" transform="rotate(77)"/><ellipse rx="46.6" ry="25.6" transform="rotate(88)"/><ellipse rx="43.8" ry="26.3" transform="rotate(99)"/><ellipse rx="41.0" ry="27.0" transform="rotate(110)"/><ellipse rx="38.2" ry="27.7" transform="rotate(121)"/><ellipse rx="35.4" ry="28.4" transform="rotate(132)"/><ellipse rx="32.6" ry="29.1" transform="rotate(143)"/><ellipse rx="29.8" ry="29.8" transform="rotate(154)"/><ellipse rx="27.0" ry="30.5" transform="rotate(165)"/></g>
+  <circle cx="195" cy="48" r="12"/>
+ </g>
+ <g fill="#13180a"><use href="#spark" transform="translate(195 48) scale(.68)"/><use href="#spark" transform="translate(42 112) scale(1.3)"/>
+ <text x="27" y="164" font-size="15" class="mono">DISCOVERY PASS</text>
+ <text font-size="22" x="0" y="0" transform="translate(273 24) rotate(90)" font-weight="bold" letter-spacing="-1">EventLink AI</text>
+ <text font-size="11" transform="translate(293 24) rotate(90)" class="mono">ILLUSTRATION</text>
+ </g>
+ <g clip-path="url(#mask)"><g class="glint"><path transform="translate(-150 0)" d="M0 0h135L60 186H-75Z" fill="url(#shine)"/></g></g>
+</g>
+</g>
+<g transform="translate(42 42) scale(0.833)" fill="#fff"><use href="#spark" class="star d0"/></g>
+<g transform="translate(543 94) scale(0.667)" fill="#d2ff50"><use href="#spark" class="star d1"/></g>
+<g transform="translate(724 98) scale(1.583)" fill="#d5c5ff"><use href="#spark" class="star d2"/></g>
+<g transform="translate(762 287) scale(0.917)" fill="#fff"><use href="#spark" class="star d3"/></g>
+<g transform="translate(49 312) scale(0.500)" fill="#d2ff50"><use href="#spark" class="star d0"/></g>
+<g transform="translate(844 64) scale(0.750)" fill="#d5c5ff"><use href="#spark" class="star d1"/></g>
+<g transform="translate(1120 48) scale(1.583)" fill="#fff"><use href="#spark" class="star d2"/></g>
+<g transform="translate(1170 81) scale(0.583)" fill="#d2ff50"><use href="#spark" class="star d3"/></g>
+<g transform="translate(1185 305) scale(1.333)" fill="#d5c5ff"><use href="#spark" class="star d0"/></g>
+<g transform="translate(1055 381) scale(0.833)" fill="#fff"><use href="#spark" class="star d1"/></g>
+<g transform="translate(731 393) scale(1.500)" fill="#d2ff50"><use href="#spark" class="star d2"/></g>
+<g transform="translate(829 332) scale(1.167)" fill="#d5c5ff"><use href="#spark" class="star d3"/></g>
+<g transform="translate(1198 209) scale(0.500)" fill="#fff"><use href="#spark" class="star d0"/></g>
+<g transform="translate(463 323) scale(0.750)" fill="#d2ff50"><use href="#spark" class="star d1"/></g>
+<g transform="translate(667 348) scale(0.500)" fill="#d5c5ff"><use href="#spark" class="star d2"/></g>
+<g transform="translate(1148 345) scale(0.500)" fill="#fff"><use href="#spark" class="star d3"/></g>
+
+<rect width="1238" height="428" x="1" y="1" rx="31" fill="none" stroke="#d5d5ff" opacity=".13"/>
+</g>
+</svg>
