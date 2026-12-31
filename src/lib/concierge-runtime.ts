@@ -12,7 +12,7 @@ import { normalizeWords, parseTurn, type Conversation } from "./concierge.ts";
 import { compareEvents, shortlist, requestFor } from "./concierge-actions.ts";
 import { recommend } from "./recommendations.ts";
 import { vietnamDayStart } from "./event-lifecycle.ts";
-import { discoveryOffers } from "./discovery.ts";
+import { DETAIL_AGE, isFresh } from "./concerts.ts";
 import { safeUrl, dateTime } from "./format.ts";
 
 export type LocalContext = {
@@ -186,34 +186,34 @@ export async function concierge(
             ? t("Đã qua giờ bắt đầu", "Start time passed")
             : t("Diễn ra hôm nay", "Today"));
     }
+    let shown = event;
     if (turn.intent === "standing") {
-      const offer = discoveryOffers(event, now).find(
-        (o) =>
-          o.seatingType === "standing" &&
-          o.status !== "SOLD_OUT" &&
-          o.status !== "CLOSED_OR_ENDED" &&
-          o.priceMin !== null &&
-          event.evidence.some(
-            (e) =>
-              o.evidenceIds.includes(e.id) &&
-              e.claim === "ticket_offer" &&
-              safeUrl(e.url)?.startsWith("https://") &&
-              /\b(standing|khu dung|ve dung)\b/.test(
-                normalizeWords(e.excerpt ?? ""),
-              ),
-          ),
+      // Reapply the same constraints to each standing tier. An affordable
+      // seated offer cannot establish that a standing tier fits the budget.
+      const checkedAt = Date.now();
+      const offer = event.offers.find((o) =>
+        o.seatingType === "standing" &&
+        event.evidence.some((e) =>
+          o.evidenceIds.includes(e.id) && e.claim === "ticket_offer" &&
+          ["official_organizer", "authorized_seller"].includes(e.sourceType) &&
+          isFresh(e.retrievedAt, checkedAt, DETAIL_AGE) &&
+          safeUrl(e.url)?.startsWith("https://") &&
+          /\b(standing|khu dung|ve dung)\b/.test(normalizeWords(e.excerpt ?? ""))
+        ) &&
+        shortlist([{ ...event, offers: [o] }], turn, checkedAt)?.[0]?.offer
       );
+      shown = { ...event, offers: offer ? [offer] : [] };
       answer +=
         " · " +
         (offer
           ? t("Khu đứng theo nguồn vé", "Sourced standing area") +
             " " +
             offer.category
-          : t("Chưa xác minh được khu đứng.", "No verified standing section."));
+          : t("Chưa xác minh được khu đứng phù hợp.", "No verified matching standing section."));
     }
     return done(
       answer,
-      [event],
+      [shown],
       ["get_event_details"],
       old.map((e) => (e.id === event.id ? event : e)),
       event.id,

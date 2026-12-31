@@ -2,6 +2,7 @@ import type {
   SearchEventsRequest,
   EventCategory,
 } from "../contracts/eventlink.ts";
+import { matchesCatalogLocation, provinceNames } from "./catalog-location.ts";
 import { vietnamDate } from "./preferences.ts";
 import { vietnamDayStart } from "./event-lifecycle.ts";
 
@@ -31,17 +32,19 @@ export const normalizeWords = (s: string) =>
     .replaceAll("đ", "d")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
-const cities =
-  "Hà Nội|Hồ Chí Minh|Đà Nẵng|Hải Phòng|Cần Thơ|Huế|Đà Lạt|Nha Trang|Biên Hòa|Hạ Long|Vũng Tàu|Quy Nhơn|Đồng Nai|Đồng Tháp|Lâm Đồng|Khánh Hòa|Bắc Ninh|Tây Ninh|Quảng Ninh|Quảng Ngãi|Gia Lai|Lào Cai|Cao Bằng|Đắk Lắk|Tuyên Quang|Điện Biên|Lai Châu|Sơn La|Phú Thọ|Thái Nguyên|Lạng Sơn|Hưng Yên|Ninh Bình|Thanh Hóa|Nghệ An|Hà Tĩnh|Quảng Trị|An Giang|Cà Mau|Vĩnh Long|Bình Dương|Hội An|Phú Quốc|Buôn Ma Thuột".split(
-    "|",
-  );
+const cities = [
+  ...provinceNames.flat(), "Đà Lạt", "Nha Trang", "Biên Hòa", "Hạ Long", "Vũng Tàu",
+  "Quy Nhơn", "Hội An", "Phú Quốc", "Buôn Ma Thuột", "Vân Đồn", "Móng Cái", "Pleiku",
+];
 const aliases = new Map([
   ...cities.map((c) => [normalizeWords(c), c] as const),
-  ...["hn", "hanoi"].map((x) => [x, cities[0]] as const),
+  ...["hn", "hanoi"].map((x) => [x, "Hà Nội"] as const),
   ...["tp hcm", "tphcm", "hcm", "hcmc", "sai gon", "saigon", "sg"].map(
-    (x) => [x, cities[1]] as const,
+    (x) => [x, "Hồ Chí Minh"] as const,
   ),
-  ["danang", cities[2]] as const,
+  ["dalat", "Đà Lạt"] as const,
+  ["haiphong", "Hải Phòng"] as const,
+  ["danang", "Đà Nẵng"] as const,
 ]);
 const themes: [RegExp, EventCategory][] = [
   [/\b(concerts?|dem nhac|am nhac|hoa nhac|live show|music)\b/, "concert"],
@@ -110,13 +113,18 @@ export function parseTurn(
 ): Conversation {
   const q = normalizeWords(message);
   const prev = /bat dau lai|tim moi|start over/.test(q) ? undefined : prior;
-  const found = [
+  const mentioned = [
     ...new Set(
       [...aliases]
         .filter(([token]) => (" " + q + " ").includes(" " + token + " "))
-        .map(([, city]) => city),
+        .map(([, city]) => city === "Thừa Thiên Huế" ? "Huế" : city),
     ),
   ];
+  // Do not broaden a named locality just because its parent is also in the query.
+  const found = mentioned.filter((name) => !mentioned.some((child) =>
+    name !== child && matchesCatalogLocation(name, child, "VN") &&
+    !matchesCatalogLocation(child, name, "VN")
+  ));
   const category = themes.find(([test]) => test.test(q))?.[1];
   const tech = /\b(cong nghe|technology|tech)\b/.test(q);
   const range = dates(q, now);
