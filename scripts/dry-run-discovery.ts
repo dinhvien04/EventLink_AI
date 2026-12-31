@@ -53,9 +53,9 @@ export async function dryRunDiscovery(multiple=false) {
       now=new Date(Date.parse(now)+600000).toISOString();
     }
     const replay=await runAutoDiscovery(store,worker,clock);
-    const deadLetters=await rows(db,`SELECT attempts,last_error AS code,COUNT(*) AS jobs
+    const deadLetters=await rows<{attempts:number;code:string;jobs:number}>(db,`SELECT attempts,last_error AS code,COUNT(*) AS jobs
       FROM workspace_event_discovery_jobs WHERE status='dead' GROUP BY attempts,last_error`);
-    const pending=await rows(db,"SELECT reason,confidence,decision FROM workspace_discovery_review");
+    const pending=await rows<{reason:string;confidence:string;decision:string}>(db,"SELECT reason,confidence,decision FROM workspace_discovery_review");
     const catalog=await one<{n:number}>(db,"SELECT COUNT(*) AS n FROM workspace_events");
     return {mode:"OFFLINE_FIXTURE",concurrent,calls,observations:first.observations.length,
       runs:runs.map(({seeded,claimed,complete,retry,dead})=>({seeded,claimed,complete,retry,dead})),
