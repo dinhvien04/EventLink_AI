@@ -2,13 +2,23 @@
 
 Nhánh `feat/sprint5-data-engine`, phụ thuộc PR #60 tại `735f462de2420a777610d8303d266d24d8663aa7`. Không merge trước PR nền.
 
+## Bàn giao cho Principal · 31/12/2026
+
+[PR #63](https://github.com/dinhvien04/EventLink_AI/pull/63) · [commit mã cuối a4636e8](https://github.com/dinhvien04/EventLink_AI/commit/a4636e8de44d5238570918fbd51cfe6dae7e4c6e) · [danh sách tệp thay đổi](https://github.com/dinhvien04/EventLink_AI/pull/63/files). Đầu nhánh hiện hành có tại [lịch sử commit](https://github.com/dinhvien04/EventLink_AI/commits/feat/sprint5-data-engine). Phần thay đổi gồm route map, auto-discovery, db, events, migrations 0009 và 0010, SQL vận hành, 6 tệp test sprint5, dữ liệu và tài liệu. Không đổi package, frontend, AI, cron schedule hay cấu hình production.
+
+- **PASS** npm ci, lint, typecheck, npm test (29), build, git diff --check, bộ Node theo CI (285 đạt). Chạy thử phần chênh từ c2af62e trên bản sao #69 tại 9b7e35a, áp dụng sạch, 14/14 bài Sprint 5 và V4 đạt. Bộ Node toàn dự án trên bản ghép đạt 376, bỏ qua 12 bài Neon. Playwright trên nhánh #63 đạt 75/75 bằng Chromium 158 cài tạm ngoài repo sau khi trình duyệt hệ thống thiếu tệp thực thi và CDN Playwright trả 403. Không ghi vào nhánh tích hợp.
+- **SKIPPED** 12 bài cần thông tin xác thực Neon thử nghiệm riêng. GitHub Actions chỉ kích hoạt PR vào main, nhánh này nhắm #60.
+- **BLOCKED** Vercel báo thành công ở a4636e8. Hai GET trên alias Preview chuyển hướng đăng nhập, chưa xác minh HTTP 200 hoặc thay đổi cấu hình. Principal ghi nhận cấu hình catalog của Preview giới hạn ở nhánh cũ. Cần xác nhận phạm vi của cả ba biến trên đúng nhánh và chỉ dùng database thử nghiệm.
+- **Tiếp tục** Principal lấy phần chênh sau c2af62e vào #69, giữ thay đổi Agent B và kiểm tra lại app phối hợp. Rà quyền từng nguồn, hai điểm, quyền runtime và giới hạn tài khoản trước khi cân nhắc kích hoạt. Chạy lại CI, không gắn Neon production vào Preview.
+- **Rollback** Giữ cờ bản đồ và discovery tắt. Trở về bản ứng dụng trước thay đổi, không tự xóa bảng hay lịch sử. Nếu đã cấp quyền thử, thu hồi riêng quyền mới trên workspace_catalog_locations và workspace_discovery_review. Không bật lại cron cũ khi chưa rà đường ghi trực tiếp.
+
 ## Preview và quota
 
 Principal xác nhận log #60 ghi catalog_disabled và database_config. Cần đặt riêng scope Preview với EVENTLINK_CATALOG_DB_FIRST_ENABLED=1, WORKSPACE_DB_PROVIDER=neon và WORKSPACE_RUNTIME_DATABASE_URL cho role tối thiểu ở DB test. Không dùng URL production. [Fixture V4](AGENT_C_V4_HANDOFF.md) không cần URL thật. Không thay cấu hình hoặc bật cron.
 
 Tám truy vấn mỗi ngày, luân phiên đủ 34 tỉnh trong bảy ngày. Tháng hiện tại và kế tiếp theo ngày Việt Nam. Có kiểm tra hạn sự kiện trước khi nhận. Giữ cache tìm kiếm 5 phút, hạn 120/ngày, 600 tự động và 2.400 tương tác trong 3.000 lượt/tháng UTC. Bổ sung điều kiện trước khi dùng provider thật cho discovery tự động. Operator kiểm tra gói và trừ phần sử dụng ngoài hệ thống, đặt EVENTLINK_AUTO_DISCOVERY_ACCOUNT_LIMITS dạng JSON có checkedAt ISO UTC mili giây tháng hiện tại, tavily và exa là trần nguyên dương cho tổng lượt của ứng dụng tháng đó. Thiếu xác minh thì không chạy provider đó. Trần thấp hơn không tự cấp phép chuyển Exa. Không có số dư tài khoản thật trong fixture.
 
-Đã kiểm tra 29 test discovery, quota, retry và dead-letter. Đang triển khai kiểm duyệt lịch, API bản đồ và nghiên cứu.
+Tavily tối đa 1.000 lượt trước Exa tối đa 2.000 lượt. Kết quả ít, lỗi tạm thời hoặc thiếu khóa không mở Exa. Đã thử tranh lượt cuối, backoff, thu hồi lease và dead-letter bằng fixture.
 
 ## API bản đồ cho Agent B
 
