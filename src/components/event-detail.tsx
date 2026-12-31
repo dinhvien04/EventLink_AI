@@ -34,13 +34,13 @@ import {
 } from "@/lib/validate";
 import { dateTime, displayTicketStatus, safeUrl } from "@/lib/format";
 import {
-  currentConcertOffer,
   currentConcertStatus,
   officialConcertUrl,
   officialSellerUrl,
 } from "@/lib/concerts";
 import { Venue } from "./map/venue";
 import { RelatedEvents } from "./related-events";
+import { discoveryOffers, latestSource } from "@/lib/discovery";
 import { scheduleState } from "@/lib/event-map";
 import { observationClock, useConcertClock } from "@/lib/concert-clock";
 import { calendarTime } from "@/lib/concert-calendar";
@@ -179,9 +179,9 @@ export function EventDetail({ id }: { id: string }) {
   );
   const selectedOffer = e.offers.find((o) => o.id === selected);
   const preview = selectedOffer ?? (e.offers.length === 1 ? e.offers[0] : undefined);
-  const passOffer = preview && active
-    ? currentConcertOffer(preview, e.evidence, now)
-    : undefined;
+  const offers = discoveryOffers(e, now, !active, observationClock(now));
+  const passOffer = offers.find((o) => o.id === preview?.id);
+  const source = confirmed && latestSource(e, observationClock(now));
   // Keep the full event name intact for search and assistive technology.
   const splitAt = e.title.lastIndexOf(" ", Math.ceil(e.title.length * 0.66));
   const accessEvidence = e.evidence.filter(
@@ -344,6 +344,16 @@ export function EventDetail({ id }: { id: string }) {
       </div>
       <div className={`detail-grid ${styles.details}`}>
         <div className="aside-stack">
+          {confirmed && (
+            <section className="panel run-sheet">
+              <h2>{t("Lịch trình", "Schedule")} · UTC+7</h2>
+              <dl>
+                <div><dt>{t("Bắt đầu", "Start")}</dt><dd>{dateTime(e.startsAt, locale)}</dd></div>
+                <div><dt>{t("Kết thúc", "End")}</dt><dd>{dateTime(e.endsAt, locale)}</dd></div>
+              </dl>
+              {source && <small>{t("Lần đọc nguồn gần nhất", "Last source check")} · {dateTime(source.retrievedAt, locale)}</small>}
+            </section>
+          )}
           {(e.description || e.organizer || calendar) && (
             <section className={`panel ${styles.about}`}>
               <h2>{t("Về sự kiện", "About the event")}</h2>
@@ -368,9 +378,14 @@ export function EventDetail({ id }: { id: string }) {
                 )}
               </p>
             ) : (
-              e.offers.map((o) => (
-                <article className="offer-row" key={o.id}>
-                  <div>
+              <table className="tier-table">
+                <thead><tr>
+                  <th scope="col">{t("Hạng vé và giá", "Tier and price")}</th>
+                  <th scope="col">{t("Trạng thái và nguồn", "Status and source")}</th>
+                </tr></thead>
+                <tbody>{offers.map((o) => (
+                  <tr key={o.id}>
+                  <th scope="row">
                     <strong>{o.category}</strong>
                     <p>
                       {o.seatingType === "standing"
@@ -380,34 +395,11 @@ export function EventDetail({ id }: { id: string }) {
                           : t("Kiểu chỗ chưa rõ", "Seating unknown")}
                     </p>
                     <strong>
-                      {confirmed ? (
-                        <OfferPrice
-                          offer={
-                            concert
-                              ? currentConcertOffer(o, e.evidence, now)
-                              : o
-                          }
-                        />
-                      ) : (
-                        t("Chưa rõ giá", "Price unknown")
-                      )}
+                      <OfferPrice offer={o} />
                     </strong>
-                  </div>
-                  <div>
-                    <TicketBadge
-                      status={
-                        confirmed
-                          ? concert
-                            ? currentConcertStatus(o, e.evidence, now)
-                            : displayTicketStatus(
-                                o.status,
-                                o.checkedAt,
-                                e.evidence,
-                                o.evidenceIds,
-                              )
-                          : "UNKNOWN"
-                      }
-                    />
+                  </th>
+                  <td>
+                    <TicketBadge status={o.status} />
                     <small>
                       {t("Kiểm tra", "Checked")}:{" "}
                       {dateTime(o.checkedAt, locale)}
@@ -468,9 +460,10 @@ export function EventDetail({ id }: { id: string }) {
                         )}
                       />
                     )}
-                  </div>
-                </article>
-              ))
+                  </td>
+                  </tr>
+                ))}</tbody>
+              </table>
             )}
             {confirmed && e.registrationConditions && (
               <p>{e.registrationConditions}</p>

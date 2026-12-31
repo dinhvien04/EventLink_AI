@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -13,6 +14,7 @@ import {
   ArrowRight,
   AudioLines,
   CalendarDays,
+  Film,
   Footprints,
   Music2,
   PartyPopper,
@@ -32,7 +34,7 @@ const scenes = [
       "Khám phá concert, lễ hội và những trải nghiệm gần bạn.",
       "Find concerts, festivals and experiences near you.",
     ],
-    colors: ["#ffb87c", "#fe7d46", "#fff2b8", "#fe558b"],
+    colors: ["#7befff", "#f691ec", "#fff2b8", "#fe558b"],
   },
   {
     Icon: PartyPopper,
@@ -130,7 +132,7 @@ function runStage(stage: HTMLElement, index: number): () => void {
             x * 0.18,
         );
         ctx.globalAlpha = 0.022 + progress * 0.11;
-        ctx.fillStyle = i % 3 ? "#ff4481" : "#ffc86c";
+        ctx.fillStyle = i % 2 ? "#ef43ce" : "#44ddff";
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(-4 - i * 2, -width);
@@ -258,6 +260,58 @@ function runStage(stage: HTMLElement, index: number): () => void {
   };
 }
 
+// The poster is the default. No video source is attached until a visitor opts in.
+function StageFilm({ onFailure }: { onFailure: () => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [source] = useState(() =>
+    matchMedia("(max-width: 767px)").matches
+      ? "/media/cinematic/concert-loop-mobile.mp4"
+      : "/media/cinematic/concert-loop.mp4",
+  );
+  useEffect(() => {
+    const node = video.current!;
+    let visible = false,
+      revision = 0;
+    const sync = () => {
+      const turn = ++revision;
+      if (!visible || document.hidden) node.pause();
+      else
+        void node.play().catch(() => {
+          if (turn === revision) onFailure();
+        });
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(node);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      revision++;
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      node.pause();
+    };
+  }, [onFailure]);
+  return (
+    <video
+      ref={video}
+      className={styles.video}
+      src={source}
+      muted
+      playsInline
+      loop
+      preload="none"
+      aria-hidden="true"
+      disablePictureInPicture
+      onPlaying={(event) => {
+        event.currentTarget.dataset.playing = "true";
+      }}
+      onError={onFailure}
+    />
+  );
+}
+
 export function Stage({ children }: { children: ReactNode }) {
   const { lowData, locale, t } = useI18n();
   const reduced = useSyncExternalStore(
@@ -265,8 +319,10 @@ export function Stage({ children }: { children: ReactNode }) {
     () => window.matchMedia(reducedQuery).matches,
     () => true,
   );
+  const [film, setFilm] = useState<"off" | "on" | "failed">("off");
   const [paused, setPaused] = useState(false);
   const [index, setIndex] = useState(0);
+  const failFilm = useCallback(() => setFilm("failed"), []);
   const stage = useRef<HTMLElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const still = lowData || reduced || paused;
@@ -276,6 +332,7 @@ export function Stage({ children }: { children: ReactNode }) {
   const step = (delta: number) => {
     const next = (index + delta + scenes.length) % scenes.length;
     setVisited((old) => (old.includes(next) ? old : [...old, next]));
+    setFilm("off");
     setIndex(next);
   };
 
@@ -327,10 +384,28 @@ export function Stage({ children }: { children: ReactNode }) {
                 {i === 0 && <div className={styles.horizon} data-horizon="" />}
               </div>
             ))}
+            {!still && film === "on" && index === 0 && (
+              <StageFilm onFailure={failFilm} />
+            )}
           </div>
         </div>
       )}
       {!still && <canvas className={styles.air} aria-hidden="true" />}
+      {!still && index === 0 && (
+        <button
+          type="button"
+          className={styles.filmSwitch}
+          aria-pressed={film === "on"}
+          onClick={() => setFilm(film === "on" ? "off" : "on")}
+        >
+          <Film size={16} aria-hidden="true" />
+          {film === "failed"
+            ? t("Thử lại video", "Retry video")
+            : film === "on"
+              ? t("Tắt video", "Stop video")
+              : t("Bật video", "Play video")}
+        </button>
+      )}
       <div className={styles.lead}>
         <div
           aria-live="polite"

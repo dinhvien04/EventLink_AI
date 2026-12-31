@@ -610,3 +610,37 @@
     color: var(--lime);
   }
 }
+
+.city-strip, .city-strip label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.city-strip {
+  padding: 28px var(--pad) 0;
+  flex-wrap: wrap;
+}
+.city-strip :is(button, label) {
+  font-weight: 650;
+  font-size: .875rem;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 8px 16px;
+  border-radius: 32px;
+  max-width: 100%;
+}
+.city-strip select {
+  min-width: 0;
+  max-width: 25ch;
+  background: var(--surface);
+  color: inherit;
+  border: 0;
+  font: inherit;
+}
+.city-strip label svg, .city-strip button:hover { color: var(--lime); }
+.city-strip button[aria-pressed=true] { color: var(--ink); background: var(--lime); }
+@media(max-width: 560px) {
+  .city-strip { gap: 7px; padding-top: 18px; }
+  .city-strip :is(button,label) { font-size: .78rem; padding: 7px 11px; }
+}

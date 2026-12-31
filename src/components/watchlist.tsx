@@ -1,4 +1,5 @@
 "use client";
+import { WatchTimeline } from "./watch-timeline";
 import { useEffect, useRef, useState } from "react";
 import {Toast} from "./feedback";
 import Link from "next/link";
@@ -220,6 +221,7 @@ export function Watchlist() {
         </p>
       </div>
       <section className="panel">
+        {!loading && !error && records.length > 0 && <WatchTimeline records={records} />}
         <Toast className="watch-change-status">
           {changeNotice &&
             changeNotice.title +

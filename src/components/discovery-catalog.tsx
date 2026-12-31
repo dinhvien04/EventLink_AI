@@ -1,5 +1,9 @@
 "use client";
-import { useRememberList, type CatalogPage as Page, type Lists } from "@/lib/list-return";
+import {
+  useRememberList,
+  type CatalogPage as Page,
+  type Lists,
+} from "@/lib/list-return";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -21,7 +25,13 @@ import { discoveryOffers } from "@/lib/discovery";
 import { isDiscoveryVisible } from "@/lib/event-lifecycle";
 import { categoryLabel } from "@/lib/event-labels";
 import { eventArtwork } from "@/lib/event-artwork";
-import { EventSkeleton, Empty, ErrorNotice, TicketBadge, OfferPrice } from "./common";
+import {
+  EventSkeleton,
+  Empty,
+  ErrorNotice,
+  TicketBadge,
+  OfferPrice,
+} from "./common";
 import { DiscoverySource } from "./discovery-controls";
 import { Spotlight } from "./spotlight";
 import { EventReel } from "./event-reel";
@@ -43,11 +53,15 @@ async function loadPage(
   signal: AbortSignal,
   category: string,
   previous: Page | null,
+  city: string,
+  free: boolean,
 ): Promise<Page> {
   const cursor = previous?.nextCursor ?? null;
   if (previous?.all !== false) {
     const params = new URLSearchParams({ limit: String(pageSize) });
     if (category) params.set("categories", category);
+    if (city) params.set("city", city);
+    if (free) params.set("freeOnly", "true");
     if (cursor) params.set("cursor", cursor);
     try {
       const page = await apiRequest(
@@ -70,6 +84,8 @@ async function loadPage(
       if (
         previous ||
         category ||
+        city ||
+        free ||
         signal.aborted ||
         !(error instanceof ApiRequestError) ||
         ![404, 503].includes(error.status)
@@ -86,33 +102,55 @@ async function loadPage(
   return { ...page, all: false };
 }
 
-export function DiscoveryCatalog({ initial }: {
-  initial?: Lists["catalog"];
-}) {
+export function DiscoveryCatalog({ initial }: { initial?: Lists["catalog"] }) {
   const { t, locale, lowData } = useI18n();
   const now = useConcertClock();
   const [query, setQuery] = useState<{
     category: string;
+    city: string;
+    free: boolean;
+    concertRail: boolean;
     previous: Page | null;
     restored?: boolean;
-  }>({ category: initial?.category ?? "", previous: null, restored: !!initial?.page });
+  }>({
+    city: initial?.city ?? "",
+    free: initial?.free ?? false,
+    concertRail: initial?.concertRail ?? false,
+    category: initial?.category ?? "",
+    previous: null,
+    restored: !!initial?.page,
+  });
   const [page, setPage] = useState<Page | null>(initial?.page ?? null);
   const [error, setError] = useState<unknown>(null);
-  const [first, setFirst] = useState<ConcertPage["items"]>(initial?.first ?? []);
-  const { category, previous } = query;
+  const [first, setFirst] = useState<ConcertPage["items"]>(
+    initial?.first ?? [],
+  );
+  const { category, previous, city, free, concertRail } = query;
   const loading = !page && !error;
   const data = page ?? previous;
-  useRememberList("catalog", { category, page: data, first });
+  useRememberList("catalog", { category, city, free, concertRail, page: data, first });
   const all = data?.all ?? true;
-  function request(category: string, previous: Page | null = null) {
+  function request(
+    category: string,
+    previous: Page | null = null,
+    nextCity = city,
+    nextFree = free,
+    nextRail = concertRail && category === "concert",
+  ) {
     setPage(null);
     setError(null);
-    setQuery({ category, previous });
+    setQuery({ category, previous, city: nextCity, free: nextFree, concertRail: nextRail });
   }
   useEffect(() => {
     if (query.restored) return;
     const controller = new AbortController();
-    loadPage(controller.signal, query.category, query.previous)
+    loadPage(
+      controller.signal,
+      query.category,
+      query.previous,
+      query.city,
+      query.free,
+    )
       .then((next) => {
         if (controller.signal.aborted) return;
         const prior = query.previous;
@@ -126,7 +164,8 @@ export function DiscoveryCatalog({ initial }: {
           nextCursor:
             next.nextCursor === prior?.nextCursor ? null : next.nextCursor,
         });
-        if (!query.category && !prior) setFirst([...unique.values()]);
+        if (!query.category && !query.city && !query.free && !prior)
+          setFirst([...unique.values()]);
       })
       .catch((e) => {
         if (!controller.signal.aborted) setError(e);
@@ -135,15 +174,96 @@ export function DiscoveryCatalog({ initial }: {
   }, [query]);
   const visible = ({ event }: ConcertPage["items"][number]) =>
     isDiscoveryVisible(event, observationClock(now));
-  const items = data?.items.filter(visible) ?? [];
+  const freeOffer = (event: ConcertPage["items"][number]["event"]) =>
+    discoveryOffers(event, now, false, observationClock(now)).find(
+      (o) =>
+        o.priceMin === 0 &&
+        o.priceMax === 0 &&
+        o.status !== "SOLD_OUT" &&
+        o.status !== "CLOSED_OR_ENDED",
+    );
+  const items = (data?.items ?? []).filter(
+    (row) => visible(row) && (!free || freeOffer(row.event)),
+  );
+  const cities = [
+    ...new Set(
+      [...first, ...items]
+        .flatMap(({ event }) => (event.city ? [event.city] : []))
+        .concat(city || []),
+    ),
+  ].sort();
+  const concerts = category === "concert";
+  // Topic tabs below the rail must not replace content above the scroll anchor.
+  // Only the quick controls switch the editorial spotlight to a filtered rail.
+  const focus = concertRail || free || city;
   const featured = first.filter(visible).map(({ event }) => event);
   const pick =
     featured.find((e) => e.category === "concert") ??
     featured.find((e) => e.category === "culture");
   return (
     <>
-      {!lowData && featured.length > 1 && <EventReel events={featured} />}
-      {!!pick && <Spotlight event={pick} />}
+      {(first.length > 0 || focus) && all && (
+        <div className="city-strip">
+          <label>
+            <MapPin size={17} aria-hidden="true" />
+            <select
+              aria-label={t("Khám phá theo thành phố", "Browse by city")}
+              value={city}
+              onChange={(e) => request(category, null, e.target.value)}
+            >
+              <option value="">{t("Mọi thành phố", "All cities")}</option>
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            aria-pressed={concertRail}
+            onClick={() => request(concertRail ? "" : "concert", null, city, free, !concertRail)}
+          >
+            {t("Concert sắp tới", "Upcoming concerts")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={free}
+            onClick={() => request(category, null, city, !free)}
+          >
+            {t("Vào cửa miễn phí", "Free admission")}
+          </button>
+          {focus && (
+            <button type="button" onClick={() => request("", null, "", false)}>
+              {t("Đặt lại", "Reset")}
+            </button>
+          )}
+        </div>
+      )}
+      {!lowData &&
+        (focus ? (
+          <EventReel
+            key={JSON.stringify([city, category, free])}
+            events={items
+              .map((i) => i.event)
+              .filter(
+                (e) =>
+                  e.startsAt &&
+                  Date.parse(e.startsAt) > now &&
+                  (!concerts || e.category === "concert"),
+              )}
+            heading={
+              concerts
+                ? t("Lịch concert", "Concert dates")
+                : free
+                  ? t("Sự kiện miễn phí", "Free events")
+                  : city
+            }
+          />
+        ) : (
+          featured.length > 1 && <EventReel events={featured} />
+        ))}
+      {!focus && !!pick && <Spotlight event={pick} />}
       <section
         id="catalog"
         className="calendar discovery-catalog"
@@ -216,12 +336,14 @@ export function DiscoveryCatalog({ initial }: {
               }
             >
               {items.map(({ event, artistNames, lastSyncedAt }) => {
-                const offer = discoveryOffers(
-                  event,
-                  now,
-                  false,
-                  observationClock(now),
-                )[0];
+                const offer = free
+                  ? freeOffer(event)
+                  : discoveryOffers(
+                      event,
+                      now,
+                      false,
+                      observationClock(now),
+                    )[0];
                 return (
                   <article className="discovery-catalog-row" key={event.id}>
                     <div className="discovery-catalog-date">
@@ -298,7 +420,10 @@ export function DiscoveryCatalog({ initial }: {
           </>
         )}
         {loading ? (
-          <EventSkeleton variant={previous ? "more" : "list"} label={t("Đang tải danh mục…", "Loading catalog…")} />
+          <EventSkeleton
+            variant={previous ? "more" : "list"}
+            label={t("Đang tải danh mục…", "Loading catalog…")}
+          />
         ) : error ? (
           <ErrorNotice
             error={error}
@@ -319,16 +444,29 @@ export function DiscoveryCatalog({ initial }: {
                       "No concerts in the catalog",
                     )
               }
-              action={category ? (
-                <button type="button" className="button secondary" onClick={() => request("")}>
-                  {t("Xem tất cả chủ đề", "Show all topics")}
-                </button>
-              ) : (
-                <button type="button" className="button secondary"
-                  onClick={() => document.querySelector<HTMLInputElement>(".main-search input")?.focus()}>
-                  {t("Tìm bằng từ khóa", "Search by keyword")}
-                </button>
-              )}
+              action={
+                category || focus ? (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => request("", null, "", false)}
+                  >
+                    {t("Xem tất cả chủ đề", "Show all topics")}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() =>
+                      document
+                        .querySelector<HTMLInputElement>(".main-search input")
+                        ?.focus()
+                    }
+                  >
+                    {t("Tìm bằng từ khóa", "Search by keyword")}
+                  </button>
+                )
+              }
               description={t(
                 "Thử đổi chủ đề hoặc tìm sự kiện bằng từ khóa.",
                 "Try a different topic or search by keyword.",

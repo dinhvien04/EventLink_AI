@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import {concierge,type ChatTurn} from "@/lib/concierge-runtime";
+import { CompareEvents, CopyAnswer, EventRoutes } from "./event-options";
 import {ConciergePanel} from "./concierge-panel";
 import {discardDraft} from "@/lib/trip-draft";
 import panel from "./concierge.module.css";
@@ -238,6 +239,7 @@ export function Assistant() {
                 <div className="assistant-bubble">
                   <div className="message-author">
                     <Sparkles size={17} aria-hidden="true" /> EventLink AI
+                    <CopyAnswer answer={response.answer} />
                   </div>
                   <p className="answer-text">{response.answer}</p>
                   {response.events.length <
@@ -249,6 +251,7 @@ export function Assistant() {
                       )}
                     </p>
                   )}
+                  <CompareEvents events={response.events} now={clock} />
                   <Warnings warnings={response.warnings} />
                   {response.toolTrace.length > 0 && (
                     <details className="trace">
@@ -279,11 +282,10 @@ export function Assistant() {
                   {!turns[index].local&&response.events.length > 0 && (
                     <div className="event-grid chat-events">
                       {response.events.map((e) => (
-                        <EventCard
-                          key={e.id}
-                          event={e}
-                          persistedEventIds={response.persistedEventIds}
-                        />
+                        <div key={e.id}>
+                          <EventCard event={e} persistedEventIds={response.persistedEventIds} />
+                          {response.persistedEventIds?.includes(e.id) && <EventRoutes event={e} />}
+                        </div>
                       ))}
                     </div>
                   )}

@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import { eventArtwork } from "@/lib/event-artwork";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -12,6 +14,12 @@ import {
 } from "react";
 import {
   ArrowUpRight,
+  Maximize,
+  Minimize,
+  List,
+  Map as MapIcon,
+  Columns2,
+  WifiOff,
   Bookmark,
   ChevronDown,
   LocateFixed,
@@ -39,7 +47,7 @@ import {
   type MapSnapshot,
   type MapRow,
 } from "@/lib/event-map";
-import { Busy, ErrorNotice, OfferPrice, SourceLink } from "../common";
+import { EventSkeleton, ErrorNotice, OfferPrice, SourceLink } from "../common";
 import styles from "./map.module.css";
 
 const Atlas = dynamic(() => import("./atlas"), { ssr: false });
@@ -160,11 +168,64 @@ function Facts({ row }: { row: MapRow }) {
 }
 
 export function EventMap() {
-  const { t, locale } = useI18n();
+  const { t, locale, lowData } = useI18n();
+  const [mode, setMode] = useState<"split" | "list" | "map">("split");
+  const [hovered, setHovered] = useState<string>();
+  const [fullscreen, setFullscreen] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ start: number; moved: boolean }>({
+    start: 0,
+    moved: false,
+  });
+  useEffect(() => {
+    const connection = () => setOffline(!navigator.onLine);
+    connection();
+    window.addEventListener("online", connection);
+    window.addEventListener("offline", connection);
+    return () => {
+      window.removeEventListener("online", connection);
+      window.removeEventListener("offline", connection);
+    };
+  }, []);
+  useEffect(() => {
+    if (!fullscreen || !viewport.current) return;
+    const root = viewport.current;
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const hidden: Element[] = [];
+    for (
+      let node: HTMLElement | null = root;
+      node && node !== document.body;
+      node = node.parentElement
+    ) {
+      for (const sibling of Array.from(node.parentElement?.children ?? [])) {
+        if (sibling !== node && !sibling.hasAttribute("inert")) {
+          sibling.setAttribute("inert", "");
+          hidden.push(sibling);
+        }
+      }
+    }
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFullscreen(false);
+    };
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.body.style.overflow = old;
+      hidden.forEach((el) => el.removeAttribute("inert"));
+    };
+  }, [fullscreen]);
   const restored = useListReturn()?.map;
   const [state, setState] = useState<
     MapSnapshot & { mapUnavailable?: boolean }
-  >(restored ?? empty);
+  >(() => {
+    if (restored || typeof window === "undefined") return restored ?? empty;
+    const id = new URLSearchParams(window.location.search).get("eventId");
+    return id && /^[\w.:@-]{1,160}$/.test(id)
+      ? { ...empty, selected: id }
+      : empty;
+  });
   const { events, filters, persisted, cursor, selected, expanded } = state;
   useRememberList("map", state);
   const [loading, setLoading] = useState(!restored);
@@ -507,148 +568,251 @@ export function EventMap() {
                 "Location stays in this view. Street mode requests this area from OpenStreetMap.",
               )}
       </p>
-      <div className={styles.layout} data-expanded={expanded}>
-        <section
-          className={styles.sheet}
-          aria-label={t("Danh sách sự kiện", "Event list")}
-        >
-          <div className={styles.count}>{count}</div>
-          <button
-            className={styles.handle}
-            aria-controls="map-list"
-            aria-expanded={expanded}
-            onClick={() => setState((p) => ({ ...p, expanded: !expanded }))}
-          >
-            {count}
-            <ChevronDown size={17} />
-          </button>
-          <div
-            id="map-list"
-            ref={list}
-            className={styles.list}
-            onScroll={(e) => {
-              const scroll = e.currentTarget.scrollTop;
-              setState((p) => ({ ...p, scroll }));
-            }}
-          >
-            {rows.map((row) => (
-              <article
-                key={row.event.id}
-                className={styles.row}
-                data-selected={row.event.id === selected}
+      <div
+        ref={viewport}
+        className={styles.viewport}
+        data-full={fullscreen}
+        data-mode={mode}
+      >
+        <div className={styles.toolbar}>
+          <div role="group" aria-label={t("Bố cục", "Layout")}>
+            {(
+              [
+                ["split", Columns2, t("Kết hợp", "Split view")],
+                ["list", List, t("Danh sách", "List view")],
+                ["map", MapIcon, t("Bản đồ", "Map view")],
+              ] as const
+            ).map(([key, Icon, title]) => (
+              <button
+                key={key}
+                type="button"
+                title={title}
+                aria-label={title}
+                aria-pressed={mode === key}
+                onClick={() => {
+                  setMode(key);
+                  setHovered(undefined);
+                  if (key !== "map")
+                    setState((p) => ({ ...p, expanded: true }));
+                }}
               >
-                <button
-                  className={styles.summary}
-                  aria-pressed={selected === row.event.id}
-                  onClick={() => select(row.event.id)}
+                <Icon size={16} />
+                <span>{title}</span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={fullscreen}
+            onClick={() => setFullscreen((f) => !f)}
+            aria-label={
+              fullscreen
+                ? t("Thu nhỏ bản đồ", "Exit full screen")
+                : t("Toàn màn hình", "Full screen")
+            }
+          >
+            {fullscreen ? <Minimize size={17} /> : <Maximize size={17} />}
+          </button>
+        </div>
+        {offline && (
+          <div className={styles.offline} role="status">
+            <WifiOff size={17} />
+            {t(
+              "Đang ngoại tuyến. Các lịch đã tải vẫn xem được.",
+              "Offline. Loaded schedules remain available.",
+            )}
+          </div>
+        )}
+        {!loading && selected && !current && !origin && !filters.search && (
+          <p role="status">
+            {t(
+              "Không thấy sự kiện trong các lịch đã tải.",
+              "Event not found in the loaded schedules.",
+            )}
+          </p>
+        )}
+        <div className={styles.layout} data-expanded={expanded}>
+          <section
+            className={styles.sheet}
+            aria-label={t("Danh sách sự kiện", "Event list")}
+          >
+            <div className={styles.count}>{count}</div>
+            <button
+              className={styles.handle}
+              aria-controls="map-list"
+              aria-expanded={expanded}
+              onPointerDown={(e) => {
+                drag.current = { start: e.clientY, moved: false };
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerUp={(e) => {
+                const distance = e.clientY - drag.current.start;
+                if (Math.abs(distance) < 28) return;
+                drag.current.moved = true;
+                setState((p) => ({ ...p, expanded: distance < 0 }));
+              }}
+              onClick={(e) => {
+                if (!drag.current.moved || e.detail === 0)
+                  setState((p) => ({ ...p, expanded: !p.expanded }));
+              }}
+            >
+              {count}
+              <ChevronDown size={17} />
+            </button>
+            <div
+              id="map-list"
+              ref={list}
+              className={styles.list}
+              onScroll={(e) => {
+                const scroll = e.currentTarget.scrollTop;
+                setState((p) => ({ ...p, scroll }));
+              }}
+            >
+              {rows.map((row) => (
+                <article
+                  key={row.event.id}
+                  className={styles.row}
+                  data-selected={row.event.id === selected}
+                  data-mapped={!!row.point}
+                  onMouseEnter={() => setHovered(row.event.id)}
+                  onMouseLeave={() => setHovered(undefined)}
+                  onFocus={() => setHovered(row.event.id)}
+                  onBlur={() => setHovered(undefined)}
                 >
-                  <Facts row={row} />
+                  <button
+                    className={styles.summary}
+                    aria-pressed={selected === row.event.id}
+                    onClick={() => {
+                      if (mode === "list") setMode("split");
+                      select(row.event.id);
+                    }}
+                  >
+                    <Facts row={row} />
+                  </button>
+                  <div className={styles.actions}>
+                    <Link
+                      className="text-button"
+                      prefetch={false}
+                      href={"/events/" + encodeURIComponent(row.event.id)}
+                    >
+                      {t("Chi tiết", "Details")}
+                      <ArrowUpRight size={14} />
+                    </Link>
+                    {persisted.includes(row.event.id) ? (
+                      <Watch id={row.event.id} />
+                    ) : (
+                      <Link
+                        prefetch={false}
+                        href={"/events/" + encodeURIComponent(row.event.id)}
+                        className="text-button"
+                      >
+                        {t("Kiểm tra theo dõi", "Check watch options")}
+                      </Link>
+                    )}
+                  </div>
+                </article>
+              ))}
+              {loading && (
+                <EventSkeleton
+                  variant={rows.length ? "more" : "list"}
+                  label={t("Đang tải lịch…", "Loading schedules…")}
+                />
+              )}
+              {!loading && !!error && (
+                <ErrorNotice error={error} onRetry={more} />
+              )}
+              {!loading && !error && !rows.length && (
+                <p>
+                  {t(
+                    "Chưa tìm thấy sự kiện phù hợp trong các lịch đã tải.",
+                    "No matches in the loaded schedules.",
+                  )}
+                </p>
+              )}
+              {(cursor || nextMap) && !loading && !error && (
+                <button className="button secondary" onClick={more}>
+                  {t("Tải thêm lịch", "Load more schedules")}
                 </button>
+              )}
+            </div>
+          </section>
+          <div className={styles.canvas}>
+            {mode !== "list" && (
+              <Atlas
+                hovered={hovered}
+                pins={pins}
+                selected={current?.event.id}
+                onSelect={select}
+                // Discard the GPS viewport and tile opt-in when switching modes.
+                key={origin ? "near" : "public"}
+                initial={origin ? undefined : state.view}
+                onReset={resetView}
+                onView={origin ? undefined : saveView}
+                origin={origin}
+                radius={radius}
+              />
+            )}
+            {current && (
+              <aside className={styles.popup} aria-live="polite">
+                <button
+                  className={styles.close}
+                  aria-label={t("Đóng thông tin", "Close information")}
+                  onClick={() => select()}
+                >
+                  <X size={17} />
+                </button>
+                {sameVenue.length > 1 && (
+                  <button
+                    className={styles.cycle}
+                    aria-label={t("Suất tiếp theo tại đây", "Next event here")}
+                    onClick={() =>
+                      select(
+                        sameVenue[(position + 1) % sameVenue.length].event.id,
+                      )
+                    }
+                  >
+                    {t("Cùng địa điểm", "At this venue")} · {position + 1}/
+                    {sameVenue.length} →
+                  </button>
+                )}
+                {!lowData && (
+                  <Image
+                    alt={t("Ảnh minh họa theo chủ đề", "Themed illustration")}
+                    width={320}
+                    height={84}
+                    unoptimized
+                    className={styles.art}
+                    src={eventArtwork(current.event)}
+                  />
+                )}
+                <Facts row={current} />
                 <div className={styles.actions}>
                   <Link
                     className="text-button"
                     prefetch={false}
-                    href={"/events/" + encodeURIComponent(row.event.id)}
+                    href={"/events/" + encodeURIComponent(current.event.id)}
                   >
                     {t("Chi tiết", "Details")}
                     <ArrowUpRight size={14} />
                   </Link>
-                  {persisted.includes(row.event.id) ? (
-                    <Watch id={row.event.id} />
-                  ) : (
-                    <Link
-                      prefetch={false}
-                      href={"/events/" + encodeURIComponent(row.event.id)}
-                      className="text-button"
-                    >
-                      {t("Kiểm tra theo dõi", "Check watch options")}
-                    </Link>
+                  {current.point && (
+                    <>
+                      <a
+                        href={directions(current.point)}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        <Navigation size={14} /> Google Maps
+                      </a>
+                      <SourceLink url={current.point.sourceUrl}>
+                        {t("Nguồn", "Source")}
+                      </SourceLink>
+                    </>
                   )}
                 </div>
-              </article>
-            ))}
-            {loading && <Busy />}
-            {!loading && !!error && (
-              <ErrorNotice error={error} onRetry={more} />
-            )}
-            {!loading && !error && !rows.length && (
-              <p>
-                {t(
-                  "Chưa tìm thấy sự kiện phù hợp trong các lịch đã tải.",
-                  "No matches in the loaded schedules.",
-                )}
-              </p>
-            )}
-            {(cursor || nextMap) && !loading && !error && (
-              <button className="button secondary" onClick={more}>
-                {t("Tải thêm lịch", "Load more schedules")}
-              </button>
+              </aside>
             )}
           </div>
-        </section>
-        <div className={styles.canvas}>
-          <Atlas
-            pins={pins}
-            selected={current?.event.id}
-            onSelect={select}
-            // Discard the GPS viewport and tile opt-in when switching modes.
-            key={origin ? "near" : "public"}
-            initial={origin ? undefined : state.view}
-            onReset={resetView}
-            onView={origin ? undefined : saveView}
-            origin={origin}
-            radius={radius}
-          />
-          {current && (
-            <aside className={styles.popup} aria-live="polite">
-              <button
-                className={styles.close}
-                aria-label={t("Đóng thông tin", "Close information")}
-                onClick={() => select()}
-              >
-                <X size={17} />
-              </button>
-              {sameVenue.length > 1 && (
-                <button
-                  className={styles.cycle}
-                  aria-label={t("Suất tiếp theo tại đây", "Next event here")}
-                  onClick={() =>
-                    select(
-                      sameVenue[(position + 1) % sameVenue.length].event.id,
-                    )
-                  }
-                >
-                  {t("Cùng địa điểm", "At this venue")} · {position + 1}/
-                  {sameVenue.length} →
-                </button>
-              )}
-              <Facts row={current} />
-              <div className={styles.actions}>
-                <Link
-                  className="text-button"
-                  prefetch={false}
-                  href={"/events/" + encodeURIComponent(current.event.id)}
-                >
-                  {t("Chi tiết", "Details")}
-                  <ArrowUpRight size={14} />
-                </Link>
-                {current.point && (
-                  <>
-                    <a
-                      href={directions(current.point)}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      <Navigation size={14} /> Google Maps
-                    </a>
-                    <SourceLink url={current.point.sourceUrl}>
-                      {t("Nguồn", "Source")}
-                    </SourceLink>
-                  </>
-                )}
-              </div>
-            </aside>
-          )}
         </div>
       </div>
     </section>
