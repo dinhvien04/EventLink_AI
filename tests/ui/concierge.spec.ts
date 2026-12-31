@@ -11,7 +11,7 @@ const pair = [
     endsAt: "2027-01-02T15:00:00Z",
   },
 ];
-async function mock(page: Page) {
+async function mock(page: Page, records: ReturnType<typeof fixture>[] = pair) {
   await page.clock.setFixedTime(new Date(now));
   let calls = 0,
     reads = 0;
@@ -27,7 +27,7 @@ async function mock(page: Page) {
   });
   await page.route("**/api/catalog/events?*", (r) => {
     const q = new URL(r.request().url()).searchParams;
-    const events = q.get("freeOnly") === "true" ? [] : pair;
+    const events = q.get("freeOnly") === "true" ? [] : records;
     return r.fulfill({
       json: {
         ok: true,
@@ -46,7 +46,7 @@ async function mock(page: Page) {
     r.fulfill({
       json: {
         ok: true,
-        data: { event: pair.find((e) => r.request().url().endsWith(e.id)) },
+        data: { event: records.find((e) => r.request().url().endsWith(e.id)) },
       },
     }),
   );
@@ -166,5 +166,40 @@ test("English countdown uses singular for one day", async ({ page }) => {
   const vi = await send(page, "Còn bao nhiêu ngày nữa tới sự kiện đó?");
   await expect(vi).toContainText("Second hall");
   await expect(vi).toContainText("Còn 1 ngày");
+  expect(count()).toEqual({ calls: 0, reads: 0 });
+});
+
+test("persisted Quảng Ninh schedule answers a venue follow-up without AI or ticket claims", async ({
+  page,
+}) => {
+  const show = fixture("show-ha-long");
+  const source = "https://example.test/news/countdown";
+  const count = await mock(page, [
+    {
+      ...show,
+      city: "Hạ Long",
+      venue: "Quảng trường 30/10",
+      officialUrl: null,
+      offers: [],
+      accessibility: { status: "unknown", details: null, evidenceIds: [] },
+      evidence: [
+        { ...show.evidence[0], sourceType: "secondary", url: source },
+      ],
+    },
+    pair[1],
+  ]);
+  await send(page, "Quảng Ninh có concert nào?");
+  const card = page.locator(".chat-turn article");
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Hạ Long");
+  await expect(card).toContainText("Chưa xác minh giá");
+  await expect(card).toContainText("Lịch từ báo chí · chưa xác nhận vé");
+  await expect(card.getByRole("link", { name: /Nguồn lịch/ })).toHaveAttribute(
+    "href",
+    source,
+  );
+  await expect(await send(page, "Cái đầu tiên diễn ở đâu?")).toContainText(
+    "Quảng trường 30/10",
+  );
   expect(count()).toEqual({ calls: 0, reads: 0 });
 });

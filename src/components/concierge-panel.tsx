@@ -20,17 +20,19 @@ import styles from "./concierge.module.css";
 export function ConciergePanel({
   turn,
   events,
+  reports,
   now,
 }: {
   turn: Conversation;
   events: Event[];
+  reports?: ReadonlyMap<string, string>;
   now: number;
 }) {
   const { locale, t } = useI18n();
   const [travel, setTravel] = useState("");
   const [food, setFood] = useState("");
   const [buffer, setBuffer] = useState("30");
-  const picks = shortlist(events, turn, now);
+  const picks = shortlist(events, turn, now, reports);
   const plan = turn.intent === "plan",
     compare = turn.intent === "compare";
   const { prefs } = requestFor(turn);
@@ -148,7 +150,16 @@ export function ConciergePanel({
                     t("Chưa xác minh giá", "Price unverified")
                   )}
                 </strong>
-                <TicketBadge status={offer?.status ?? "UNKNOWN"} />
+                {e.officialUrl === null ? (
+                  <small>
+                    {t(
+                      "Lịch từ báo chí · chưa xác nhận vé",
+                      "Reported schedule · tickets unconfirmed",
+                    )}
+                  </small>
+                ) : (
+                  <TicketBadge status={offer?.status ?? "UNKNOWN"} />
+                )}
                 {(compare || prefs.access !== "any") && (
                   <p>
                     {t("Tiếp cận", "Access")} ·{" "}

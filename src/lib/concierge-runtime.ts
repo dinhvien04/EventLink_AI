@@ -18,6 +18,7 @@ import { safeUrl, dateTime } from "./format.ts";
 export type LocalContext = {
   turn: Conversation;
   events: Event[];
+  reports?: ReadonlyMap<string, string>;
   selected?: string;
   privateList?: boolean;
 };
@@ -92,6 +93,7 @@ export async function concierge(
     prior = previous?.local;
   const turn = { ...parseTurn(question, now, prior?.turn), locale };
   const old = prior?.events ?? previous?.response.events ?? [];
+  let reports: ReadonlyMap<string, string> | undefined;
   const done = (
     answer: string,
     shown: Event[] = [],
@@ -102,7 +104,7 @@ export async function concierge(
   ): ChatTurn => ({
     question,
     response: reply(answer, shown, names),
-    local: { turn, events, selected, privateList },
+    local: { turn, events, selected, privateList, reports },
   });
   const hold = (answer: string): ChatTurn => ({
     question,
@@ -165,7 +167,8 @@ export async function concierge(
           (old.length === 1 ? old[0] : undefined));
     if (!ref) return hold(noPick);
     const event = await details(ref.id, signal);
-    if (!shortlist([event], turn, Date.now()).length) return hold(miss);
+    reports = prior?.reports;
+    if (!shortlist([event], turn, Date.now(), reports).length) return hold(miss);
     const place =
       [event.venue, event.city].filter(Boolean).join(", ") ||
       t("Chưa rõ địa điểm", "Unknown venue");
@@ -250,6 +253,19 @@ export async function concierge(
     try {
       const result = await recommend(prefs, locale, signal, true, query);
       events = result.items.map((p) => p.event);
+      // Carry the catalog's exact article URL across local detail follow-ups.
+      // Never use model-provided IDs or a source from a different event.
+      if (turn.intent === "search") {
+        const sources = new Map<string, string>();
+        for (const { origin, persisted, event } of result.items) {
+          if (origin !== "catalog" || !persisted || event.officialUrl !== null) continue;
+          const proof = event.evidence.find(
+            (e) => e.claim === "event_identity" && e.sourceType === "secondary",
+          );
+          if (proof) sources.set(event.id, proof.url);
+        }
+        reports = sources;
+      }
       incomplete = result.incomplete;
       names.push("recommend_events");
     } catch (error) {
@@ -258,7 +274,7 @@ export async function concierge(
       unavailable = true;
     }
   }
-  let picks = shortlist(events, turn, Date.now());
+  let picks = shortlist(events, turn, Date.now(), reports);
   if (
     !picks.length &&
     !turn.wheelchair &&
@@ -268,6 +284,7 @@ export async function concierge(
   ) {
     try {
       const more = await model(true);
+      reports = undefined;
       picks = shortlist(more.events, turn, Date.now());
       names.push(
         ...more.toolTrace
