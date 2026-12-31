@@ -30,6 +30,8 @@ export type Lists = {
     searchPage: number;
   };
   catalog: {
+    city?: string;
+    free?: boolean;
     category: string;
     page: CatalogPage | null;
     first: ConcertPage["items"];

@@ -9,7 +9,13 @@ import { eventArtwork } from "@/lib/event-artwork";
 import { categoryLabel } from "@/lib/event-labels";
 import { dateTime } from "@/lib/format";
 
-export function EventReel({ events }: { events: Event[] }) {
+export function EventReel({
+  events,
+  heading,
+}: {
+  events: Event[];
+  heading?: string;
+}) {
   const { t, locale } = useI18n();
   const rail = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
@@ -17,7 +23,7 @@ export function EventReel({ events }: { events: Event[] }) {
   // Each illustration gets one spot on the rail. The full calendar retains every showtime.
   const picks = events.filter((event) => {
     const src = eventArtwork(event);
-    if (art.has(src)) return false;
+    if (!heading && art.has(src)) return false;
     art.add(src);
     return true;
   });
@@ -49,12 +55,15 @@ export function EventReel({ events }: { events: Event[] }) {
           : "smooth",
       });
   }
-  if (picks.length < 2) return null;
+  if (picks.length < (heading ? 1 : 2)) return null;
   return (
-    <section className="reel" aria-label={t("Điểm hẹn sắp tới", "Coming up")}>
+    <section
+      className="reel"
+      aria-label={heading ?? t("Điểm hẹn sắp tới", "Coming up")}
+    >
       <div className="reel-title">
         <h2>
-          {t("Sắp diễn ra", "Coming up")}
+          {heading ?? t("Sắp diễn ra", "Coming up")}
           <span>.</span>
         </h2>
         {!(edges.start && edges.end) && (
@@ -82,6 +91,7 @@ export function EventReel({ events }: { events: Event[] }) {
         {picks.map((event) => (
           <Link
             key={event.id}
+            prefetch={false}
             data-art-link
             href={"/events/" + encodeURIComponent(event.id) + "?from=discover"}
             className="reel-item"
