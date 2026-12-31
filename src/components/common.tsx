@@ -9,10 +9,10 @@ import {
   Accessibility,
   CircleDollarSign,
   SearchX,
-  LoaderCircle,
   Bookmark,
   ChevronRight,
 } from "lucide-react";
+import {Skeleton} from "./feedback";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -58,11 +58,25 @@ export function PageHeading({
     </div>
   );
 }
+export function EventSkeleton({ label, variant = "list" }: {
+  label: string;
+  variant?: "list" | "detail" | "more";
+}) {
+  return (
+    <div className={"event-loading " + variant} role="status">
+      <span>{label}</span>
+      {Array.from({ length: variant === "list" ? 3 : 1 }, (_, index) => (
+        <div aria-hidden="true" key={index}><i /><i /><i /></div>
+      ))}
+    </div>
+  );
+}
+
 export function Busy({ label }: { label?: string }) {
   const { t } = useI18n();
   return (
     <div className="state-box" role="status" aria-live="polite">
-      <LoaderCircle className="spinner" size={26} aria-hidden="true" />
+      <Skeleton />
       <h3>{label ?? t("Đang tải…", "Loading…")}</h3>
       <p>
         {t(

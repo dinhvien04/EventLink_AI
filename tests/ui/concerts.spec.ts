@@ -699,3 +699,17 @@ test("mobile bilingual price history: exact offer, currency-separated comparison
   ).toBeVisible();
   await expect(history.getByRole("table")).toHaveCount(0);
 });
+
+test("switching concert time groups preserves every showtime including unknowns without another request", async ({page})=>{
+ let calls=0;
+ await page.route("**/api/concerts?*",r=>{calls++;return r.fulfill({json:respond([item,unknown])})});
+ await page.goto("/concerts/calendar");
+ for (const label of ["Tuần","Tháng","Ngày"]){
+   const button=page.getByRole("button",{name:label,exact:true});
+   await button.click();
+   await expect(button).toHaveAttribute("aria-pressed","true");
+   await expect(page.locator(".concert-agenda-row")).toHaveCount(4);
+   await expect(page.getByRole("heading",{name:"Chưa rõ ngày"})).toBeVisible();
+ }
+ expect(calls).toBe(1);
+});

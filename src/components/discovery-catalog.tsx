@@ -1,4 +1,5 @@
 "use client";
+import { useRememberList, type CatalogPage as Page, type Lists } from "@/lib/list-return";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -20,7 +21,7 @@ import { discoveryOffers } from "@/lib/discovery";
 import { isDiscoveryVisible } from "@/lib/event-lifecycle";
 import { categoryLabel } from "@/lib/event-labels";
 import { eventArtwork } from "@/lib/event-artwork";
-import { Busy, Empty, ErrorNotice, TicketBadge, OfferPrice } from "./common";
+import { EventSkeleton, Empty, ErrorNotice, TicketBadge, OfferPrice } from "./common";
 import { DiscoverySource } from "./discovery-controls";
 import { Spotlight } from "./spotlight";
 import { EventReel } from "./event-reel";
@@ -37,7 +38,6 @@ const categories = [
   "other",
 ];
 const pageSize = 12;
-type Page = ConcertPage & { all: boolean };
 
 async function loadPage(
   signal: AbortSignal,
@@ -86,19 +86,23 @@ async function loadPage(
   return { ...page, all: false };
 }
 
-export function DiscoveryCatalog() {
+export function DiscoveryCatalog({ initial }: {
+  initial?: Lists["catalog"];
+}) {
   const { t, locale, lowData } = useI18n();
   const now = useConcertClock();
   const [query, setQuery] = useState<{
     category: string;
     previous: Page | null;
-  }>({ category: "", previous: null });
-  const [page, setPage] = useState<Page | null>(null);
+    restored?: boolean;
+  }>({ category: initial?.category ?? "", previous: null, restored: !!initial?.page });
+  const [page, setPage] = useState<Page | null>(initial?.page ?? null);
   const [error, setError] = useState<unknown>(null);
-  const [first, setFirst] = useState<ConcertPage["items"]>([]);
+  const [first, setFirst] = useState<ConcertPage["items"]>(initial?.first ?? []);
   const { category, previous } = query;
   const loading = !page && !error;
   const data = page ?? previous;
+  useRememberList("catalog", { category, page: data, first });
   const all = data?.all ?? true;
   function request(category: string, previous: Page | null = null) {
     setPage(null);
@@ -106,6 +110,7 @@ export function DiscoveryCatalog() {
     setQuery({ category, previous });
   }
   useEffect(() => {
+    if (query.restored) return;
     const controller = new AbortController();
     loadPage(controller.signal, query.category, query.previous)
       .then((next) => {
@@ -293,7 +298,7 @@ export function DiscoveryCatalog() {
           </>
         )}
         {loading ? (
-          <Busy label={t("Đang tải danh mục…", "Loading catalog…")} />
+          <EventSkeleton variant={previous ? "more" : "list"} label={t("Đang tải danh mục…", "Loading catalog…")} />
         ) : error ? (
           <ErrorNotice
             error={error}
@@ -314,6 +319,16 @@ export function DiscoveryCatalog() {
                       "No concerts in the catalog",
                     )
               }
+              action={category ? (
+                <button type="button" className="button secondary" onClick={() => request("")}>
+                  {t("Xem tất cả chủ đề", "Show all topics")}
+                </button>
+              ) : (
+                <button type="button" className="button secondary"
+                  onClick={() => document.querySelector<HTMLInputElement>(".main-search input")?.focus()}>
+                  {t("Tìm bằng từ khóa", "Search by keyword")}
+                </button>
+              )}
               description={t(
                 "Thử đổi chủ đề hoặc tìm sự kiện bằng từ khóa.",
                 "Try a different topic or search by keyword.",

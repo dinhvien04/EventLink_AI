@@ -96,7 +96,6 @@ export function calendarTime(
   kind: Kind,
   now: number,
 ): string | null {
-  if (item.event.category !== "concert") return null;
   if (kind === "sale") return verifiedSale(item, now)?.at ?? null;
   const at = item.event.startsAt;
   return at && utc(at) ? at : null;
@@ -137,8 +136,8 @@ export function concertCalendar(
       ? "Mốc mở bán được nguồn ghi nhận; không xác nhận còn vé. Kiểm tra lại nguồn trước khi mua."
       : "Recorded sale launch only; does not confirm ticket availability. Recheck the source before booking."
     : locale === "vi"
-      ? "Lịch diễn ghi nhận trong danh mục EventLink AI. Kiểm tra lại nguồn trước khi đi."
-      : "Performance date recorded in EventLink AI. Recheck the source before travelling.";
+      ? "Lịch sự kiện ghi nhận trong danh mục EventLink AI. Kiểm tra lại nguồn trước khi đi."
+      : "Event date recorded in EventLink AI. Recheck the source before travelling.";
   const start = utc(at)!;
   const candidateEnd = !isSale ? utc(e.endsAt) : null;
   // ICS has whole-second precision; omit an end that is not strictly later.

@@ -137,3 +137,194 @@ test("V4 mobile stages, artwork, demo pass and return to Discover",async({page})
  await expect(page.locator(".discovery-catalog-row")).toHaveCount(2);
  expect(errors).toEqual([]);
 });
+
+test("V4 restores the search draft, applied refinements, page and scroll without another search", async ({page}) => {
+  const events = Array.from({length: 10}, (_, i) => item(i).event);
+  let searches = 0;
+  await page.route("**/api/catalog/events?*", r => r.fulfill({json: {ok: true, data: {
+    events: [], evidence: [], warnings: [], freshness: {checkedAt: ts, stale: false}, nextCursor: null,
+  }}}));
+  await page.route("**/api/events/search", r => {
+    searches++;
+    return r.fulfill({json: {ok: true, data: {
+      events, evidence: [], warnings: [], freshness: {checkedAt: ts, stale: false},
+    }}});
+  });
+  await page.route("**/api/events/test-event-8", r => r.fulfill({json: {ok: true, data: {event: events[8]}}}));
+  await page.goto("/");
+  const keyword = page.getByPlaceholder("Tên sự kiện, nghệ sĩ…");
+  await keyword.fill("Hòa nhạc");
+  await page.getByPlaceholder("Toàn quốc").fill("Hà Nội");
+  await page.getByText("Bộ lọc nâng cao").click();
+  await page.getByPlaceholder("100000").fill("300000");
+  await page.getByRole("button", {name: "Tìm sự kiện", exact: true}).click();
+  await page.getByLabel("Nguồn sự kiện", {exact: true}).selectOption("verified");
+  await page.getByRole("button", {name: "Trang tiếp"}).click();
+  const link = page.getByRole("link", {name: events[8].title});
+  await link.evaluate(el => el.scrollIntoView({block: "center"}));
+  const y = await page.evaluate(() => scrollY);
+  expect(y).toBeGreaterThan(0);
+  await link.click();
+  await page.getByRole("link", {name: "Quay lại khám phá"}).click();
+  await expect(keyword).toHaveValue("Hòa nhạc");
+  await expect(page.getByPlaceholder("Toàn quốc")).toHaveValue("Hà Nội");
+  await expect(page.getByPlaceholder("100000")).toHaveValue("300000");
+  await expect(page.getByLabel("Nguồn sự kiện", {exact: true})).toHaveValue("verified");
+  await expect(page.locator(".concert-pagination")).toContainText("Trang 2/2");
+  await expect(link).toBeInViewport();
+  await expect(link).toBeFocused();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(y, 0);
+  expect(searches).toBe(1);
+});
+
+test("V4 browser Back keeps topic, loaded rows, scroll and opaque next cursor", async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  const paths: string[] = [];
+  await page.route("**/api/catalog/events?*", r => {
+    const q = new URL(r.request().url()).searchParams;
+    const topic = q.get("categories"), cursor = q.get("cursor");
+    paths.push([topic, cursor].join("/"));
+    const events = Array.from({length: 4}, (_, i) => item(i + (cursor === "p+2/" ? 4 : cursor ? 8 : 0)).event);
+    return r.fulfill({json: {ok: true, data: {
+      events, evidence: [], warnings: [], freshness: {checkedAt: ts, stale: true},
+      nextCursor: !cursor ? "p+2/" : cursor === "p+2/" ? "p+3/" : null,
+    }}});
+  });
+  await page.route("**/api/events/test-event-6", r => r.fulfill({json: {ok: true, data: {event: item(6).event}}}));
+  await page.goto("/");
+  const rows = page.locator(".discovery-catalog-row");
+  await expect(rows).toHaveCount(4);
+  const tab = page.locator(".catalog-tabs").getByRole("button", {name: "Âm nhạc"});
+  await tab.click();
+  const more = page.getByRole("button", {name: "Xem thêm lịch"});
+  await more.click();
+  await expect(rows).toHaveCount(8);
+  const link = rows.nth(6).getByRole("link", {name: "Chi tiết sự kiện"});
+  await link.evaluate(el => el.scrollIntoView({block:"center"}));
+  const y = await page.evaluate(() => scrollY);
+  await link.click();
+  await expect(page.locator("#event-name")).toBeVisible();
+  await page.goBack();
+  await expect(tab).toHaveAttribute("aria-pressed", "true");
+  await expect(rows).toHaveCount(8);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(y, 0);
+  await more.click();
+  await expect(rows).toHaveCount(12);
+  expect(paths).toEqual(["/", "concert/", "concert/p+2/", "concert/p+3/"]);
+});
+
+for (const path of ["/concerts", "/concerts/calendar"]) {
+  test(`V4 returns to ${path} with the same cursor stack and draft`, async ({page}) => {
+    const cursors: (string | null)[] = [];
+    await page.route("**/api/concerts?*", r => {
+      const cursor = new URL(r.request().url()).searchParams.get("cursor");
+      cursors.push(cursor);
+      return r.fulfill({json: cursor ? response([item(2)]) : response([item(1)], "page+2/")});
+    });
+    await page.route("**/api/events/test-event-2", r => r.fulfill({json: {ok: true, data: {event: item(2).event}}}));
+    await page.goto(path);
+    const keyword = page.getByLabel("Nghệ sĩ hoặc tên concert");
+    await expect(page.getByRole("button", {name: "Trang tiếp"})).toBeEnabled();
+    await keyword.fill("nhạc");
+    await page.getByRole("button", {name: "Lọc concert"}).click();
+    await page.getByRole("button", {name: "Trang tiếp"}).click();
+    const source = page.getByLabel("Nguồn sự kiện", {exact: true});
+    await source.selectOption("verified");
+    await keyword.fill("nhạc trẻ");
+    // The featured concert has the same title but jumps to the card on this page.
+    const detailLink = (id: number) => page.getByRole("link", {name: item(id).event.title})
+      .and(page.locator('a[href="/events/' + item(id).event.id + '"]')).first();
+    await expect(detailLink(2)).toBeVisible();
+    await detailLink(2).click();
+    await expect(page.locator("#event-name")).toBeVisible();
+    await page.getByRole("link", {name: /Quay lại/}).click();
+    await expect(page).toHaveURL(path);
+    await expect(keyword).toHaveValue("nhạc trẻ");
+    await expect(source).toHaveValue("verified");
+    await expect(page.locator(".concert-pagination")).toContainText("Trang 2");
+    await page.getByRole("button", {name: "Trang trước"}).click();
+    await expect(detailLink(1)).toBeVisible();
+    expect(cursors).toEqual([null, null, "page+2/", null]);
+  });
+}
+
+test("V4 detail skeleton, empty offers, responsive pass and live motion preference", async ({page}) => {
+  const event = {...item(1).event, title: "Đêm nhạc mùa hạ tại Nhà hát Lớn Hà Nội cùng những người bạn", offers: []};
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/events/" + event.id, async r => {
+    await ready;
+    await r.fulfill({json: {ok: true, data: {event}}});
+  });
+  await page.goto("/events/" + event.id);
+  await expect(page.locator(".event-loading.detail")).toBeVisible();
+  const open = page.getByRole("button", {name: "Xem vé 3D"});
+  await expect(open).toHaveCount(0);
+  release();
+  await expect(page.getByText(/Chưa có thông tin loại vé/)).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  const ticket = dialog.locator("button[aria-describedby='pass-notice']");
+  for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({width, height});
+    await expect(page.locator("#event-name")).toHaveText(event.title);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await open.click();
+    await expect(dialog.getByText("Vé minh họa · Không dùng để vào cửa")).toBeInViewport();
+    await expect(ticket).toBeInViewport({ratio: 0.99});
+    expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.getByRole("button", {name: "Xem mặt trước", exact: true})).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(open).toBeFocused();
+  }
+  await open.click();
+  await ticket.hover({position: {x: 45, y: 65}});
+  const tilt = () => ticket.evaluate(el => el.style.getPropertyValue("--tilt"));
+  await expect.poll(tilt).toMatch(/^-[\d.]+deg$/);
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await expect.poll(tilt).toBe("");
+  await ticket.hover({position: {x: 80, y: 90}});
+  await ticket.click();
+  await expect(dialog.getByRole("button", {name: "Xem mặt trước", exact: true})).toBeVisible();
+  expect(await tilt()).toBe("");
+  expect(await ticket.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
+});
+
+test.describe("V4 touch ticket", () => {
+  test.use({hasTouch: true, viewport: {width: 390, height: 844}});
+  test("one swipe flips once, tap flips back and cancellation resets", async ({page}) => {
+    const event = item(1).event;
+    await page.route("**/api/events/" + event.id, r => r.fulfill({json: {ok: true, data: {event}}}));
+    await page.goto("/events/" + event.id);
+    await page.getByRole("button", {name: "Xem vé 3D"}).tap();
+    const dialog = page.getByRole("dialog");
+    const ticket = dialog.locator("button[aria-describedby='pass-notice']");
+    const box = (await ticket.boundingBox())!;
+    const session = await page.context().newCDPSession(page);
+    const drag = async (finish: "touchCancel" | "touchEnd") => {
+      const y = box.y + box.height / 2;
+      await session.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x: box.x + box.width * .8, y}]});
+      await session.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x: box.x + box.width * .2, y}]});
+      await session.send("Input.dispatchTouchEvent", {type: finish, touchPoints: []});
+    };
+    await drag("touchCancel");
+    await expect(ticket).not.toHaveAttribute("data-dragging", "true");
+    await expect(dialog.getByRole("button", {name: "Lật mặt sau", exact: true})).toBeVisible();
+    await drag("touchEnd");
+    await expect(dialog.getByRole("button", {name: "Xem mặt trước", exact: true})).toBeVisible();
+    await ticket.tap();
+    await expect(dialog.getByRole("button", {name: "Lật mặt sau", exact: true})).toBeVisible();
+  });
+});
+
+test("V4 empty catalog helps clear a topic or return to the search field", async ({page}) => {
+  await page.route("**/api/catalog/events?*", r => r.fulfill({json: {ok: true, data: {
+    events: [], evidence: [], warnings: [], freshness: {checkedAt: ts, stale: false}, nextCursor: null,
+  }}}));
+  await page.goto("/");
+  await page.locator(".catalog-tabs").getByRole("button", {name: "Âm nhạc"}).click();
+  await page.getByRole("button", {name: "Xem tất cả chủ đề"}).click();
+  await expect(page.locator(".catalog-tabs [aria-pressed=true]")).toHaveText("Tất cả");
+  await page.getByRole("button", {name: "Tìm bằng từ khóa"}).click();
+  await expect(page.getByPlaceholder("Tên sự kiện, nghệ sĩ…")).toBeFocused();
+});

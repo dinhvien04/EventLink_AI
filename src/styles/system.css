@@ -1,0 +1,335 @@
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --gutter: clamp(16px, 2.3vw, 32px);
+  --radius: 20px;
+  --control: 12px;
+  --pill: 999px;
+  --lifted: #202026;
+  --stroke: #51515d;
+  --shadow: 0 14px 42px #0002;
+  --display: 700 clamp(2.2rem, 4.2vw, 4.7rem)/1.13 Inter, Arial, sans-serif;
+  --editorial: italic 700 1em/1.15 Play, Georgia, serif;
+  --ease: cubic-bezier(0.23, 0.69, 0.23, 1);
+}
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 3px;
+  scroll-margin-block: 16px;
+}
+:where(.app-frame)
+  :is(
+    .button,
+    .text-button,
+    .category-tile,
+    .icon-action,
+    .language-button,
+    .concert-card,
+    .watch-card,
+    .metric-card,
+    .nav-link
+  ) {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s,
+    transform 0.28s var(--ease);
+}
+.button {
+  border-radius: var(--pill);
+  gap: var(--space-2);
+}
+.button.secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--stroke);
+}
+.button.secondary:hover:not(:disabled) {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+:where(
+    .field,
+    .planner-form,
+    .impact-columns,
+    .concert-filters,
+    .discovery-refine
+  )
+  :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  background: #101014;
+  color: var(--text);
+  border: 1px solid var(--stroke);
+  border-radius: var(--control);
+  padding: var(--space-3);
+  min-height: 46px;
+  min-width: 0;
+  max-width: 100%;
+}
+select option {
+  color: var(--text);
+  background: var(--surface);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--soft);
+}
+.dialog,
+.notification-dialog,
+.privacy-dialog {
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  box-shadow: 0 30px 90px #0009;
+  color: var(--text);
+  background: var(--surface);
+}
+dialog::backdrop {
+  background: #060609c9;
+}
+.hint {
+  display: inline-flex;
+  position: relative;
+}
+.hint > span {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: calc(100% + 9px);
+  padding: 6px 12px;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--lifted);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  font-size: 0.79rem;
+  visibility: hidden;
+}
+.hint:hover > span,
+.hint:has(:focus-visible) > span {
+  visibility: visible;
+}
+.hint > span::before {
+  content: "";
+  position: absolute;
+  inset: -10px 0 0;
+}
+.feedback:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  color: var(--lime);
+  background: #232b17;
+  border: 1px solid #49552d;
+  border-radius: var(--control);
+  overflow-wrap: anywhere;
+}
+.skeleton {
+  display: grid;
+  gap: 7px;
+  width: min(100%, 330px);
+  justify-items: center;
+}
+.skeleton i {
+  background: #34343e;
+  width: 100%;
+  height: 9px;
+  border-radius: var(--pill);
+}
+.skeleton i:nth-child(2) {
+  width: 84%;
+}
+.skeleton i:last-child {
+  width: 55%;
+}
+.state-box {
+  background: #111115;
+  border: 1px dashed var(--stroke);
+  border-radius: var(--radius);
+  padding: clamp(26px, 5vw, 64px) var(--gutter);
+}
+.state-box h3 {
+  font-size: clamp(1.05rem, 1.6vw, 1.4rem);
+  text-wrap: balance;
+}
+.state-box p {
+  max-width: 54ch;
+}
+.page-heading {
+  padding-block: var(--space-6);
+  align-items: center;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.page-heading h1 {
+  font: var(--display);
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+.page-heading .eyebrow {
+  letter-spacing: 0.12em;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.page-heading .eyebrow:before {
+  content: "";
+  width: 21px;
+  height: 14px;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 4px
+  );
+  transform: skewX(-13deg);
+}
+.watch-card,
+.metric-card,
+.budget-card,
+.record-row,
+.panel:not(.chat-panel),
+.concert-card {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.watch-card,
+.metric-card {
+  background: var(--lifted);
+  padding: var(--gutter);
+  border: 1px solid var(--line);
+}
+.watch-card h3 {
+  font-size: clamp(1.17rem, 1.6vw, 1.5rem);
+  line-height: 1.3;
+}
+.metric-card strong,
+.budget-total {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.metric-card > svg,
+.watch-card .status-badge {
+  color: var(--lime);
+}
+.planner-grid .budget-card {
+  background: #eeebdf;
+  color: #161616;
+  padding: var(--gutter);
+  position: relative;
+  isolation: isolate;
+}
+.budget-card :is(p, dt, dd, strong, span, .muted, small, svg, .budget-total) {
+  color: #292922;
+}
+.budget-card .budget-divider {
+  height: 0;
+  border-top: 2px dashed #807f73;
+}
+.budget-card .budget-total {
+  font-size: clamp(1.7rem, 2.6vw, 3rem);
+}
+.budget-card progress {
+  accent-color: #315323;
+}
+.record-row {
+  background: var(--lifted);
+}
+.concert-results .section-heading h2,
+.planner-form h2,
+.impact-metrics + .panel h2 {
+  font-size: clamp(1.38rem, 2.1vw, 2.1rem);
+  letter-spacing: -0.045em;
+}
+.concert-results .concert-card-date {
+  background: transparent;
+  color: var(--lime);
+  padding-block: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.concert-agenda-day > h2 {
+  color: var(--lime);
+  font-size: 1.22rem;
+}
+.recovery {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  text-align: center;
+  padding: clamp(42px, 10vh, 122px) var(--pad);
+}
+.recovery > span {
+  font: var(--editorial);
+  font-size: clamp(5rem, 13vw, 12rem);
+  color: var(--lime);
+  letter-spacing: -0.07em;
+}
+.recovery p {
+  max-width: 45ch;
+  color: var(--soft);
+}
+.recovery .action-row {
+  justify-content: center;
+}
+.footer {
+  flex-wrap: wrap;
+}
+.footer > div:first-child {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.footer-brand {
+  color: var(--text);
+}
+.footer > a {
+  color: var(--text);
+  min-height: 40px;
+}
+.footer > a:hover {
+  color: var(--lime);
+}
+.mobile-nav {
+  max-height: calc(100dvh - var(--header));
+  overflow: auto;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-low-data="true"])
+    :is(.watch-card, .concert-card, .category-tile):hover {
+    transform: translateY(-3px);
+    border-color: #787884;
+  }
+  .button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-low-data="true"]) .skeleton i {
+    animation: breathe 1.65s ease-in-out infinite alternate;
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.46;
+  }
+}
+@media (max-width: 760px) {
+  .page-heading {
+    flex-wrap: wrap;
+  }
+  .page-heading h1 {
+    font-size: clamp(1.85rem, 8.4vw, 3rem);
+  }
+  .footer {
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    font-size: 1rem;
+  }
+}

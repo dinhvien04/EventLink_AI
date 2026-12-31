@@ -74,7 +74,10 @@ function runStage(stage: HTMLElement, index: number): () => void {
   const caption = stage.querySelector<HTMLElement>("[data-caption]")!;
   const canvas = stage.querySelector<HTMLCanvasElement>("canvas")!;
   const ctx = canvas.getContext("2d");
-  const particles = Array.from({ length: 134 }, () => ({
+  const lean =
+    navigator.hardwareConcurrency <= 4 ||
+    matchMedia("(pointer: coarse)").matches;
+  const particles = Array.from({ length: lean ? 36 : 134 }, () => ({
     x: Math.random() - 0.5,
     y: Math.random(),
     z: Math.random(),
@@ -102,7 +105,7 @@ function runStage(stage: HTMLElement, index: number): () => void {
   function resize() {
     width = stage.clientWidth;
     height = stage.clientHeight || 1;
-    const scale = Math.min(1.25, window.devicePixelRatio || 1);
+    const scale = Math.min(lean ? 1 : 1.25, window.devicePixelRatio || 1);
     canvas.width = Math.ceil(width * scale);
     canvas.height = Math.ceil(height * scale);
     ctx?.setTransform(scale, 0, 0, scale, 0, 0);
@@ -112,7 +115,7 @@ function runStage(stage: HTMLElement, index: number): () => void {
   function paint() {
     if (!ctx) return;
     ctx.clearRect(0, 0, width, height);
-    if (!index && progress > 0.025 && width > 735) {
+    if (!index && width > 735) {
       // The fan of stage lights tracks the DJ as the camera moves forward.
       const ox = width * (0.738 - 0.155 * progress);
       const oy = height * (0.672 + 0.23 * progress);
@@ -123,22 +126,24 @@ function runStage(stage: HTMLElement, index: number): () => void {
         ctx.save();
         ctx.translate(ox + side * (42 + 12 * i) * (1 + progress), oy);
         ctx.rotate(
-          side * (0.28 + 0.19 * i + 0.075 * Math.cos(time * 0.68 + i)),
+          side * (0.28 + 0.19 * i + 0.075 * Math.cos(time * 0.68 + i)) +
+            x * 0.18,
         );
-        ctx.globalAlpha = progress * 0.15;
+        ctx.globalAlpha = 0.022 + progress * 0.11;
         ctx.fillStyle = i % 3 ? "#ff4481" : "#ffc86c";
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(-4 - i * 2, -width);
         ctx.lineTo(9 + i * 2, -width);
         ctx.fill();
-        ctx.globalAlpha = 0.4 * progress;
+        ctx.globalAlpha = 0.07 + 0.28 * progress;
         ctx.fillRect(0, -width, 1.3, width);
         ctx.restore();
       }
       ctx.restore();
     }
-    const count = width < 640 ? 65 : particles.length;
+    const count =
+      width < 640 ? Math.min(65, particles.length) : particles.length;
     for (let i = 0; i < count; i++) {
       const p = particles[i];
       const phase = p.spin + 1.3 * time,
@@ -178,6 +183,10 @@ function runStage(stage: HTMLElement, index: number): () => void {
   }
 
   function tick(now: number) {
+    if (lean && now - last < 31) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     time += dt;
@@ -263,8 +272,12 @@ export function Stage({ children }: { children: ReactNode }) {
   const still = lowData || reduced || paused;
   const scene = scenes[index],
     lng = locale === "vi" ? 0 : 1;
-  const step = (delta: number) =>
-    setIndex((n) => (n + delta + scenes.length) % scenes.length);
+  const [visited, setVisited] = useState([0]);
+  const step = (delta: number) => {
+    const next = (index + delta + scenes.length) % scenes.length;
+    setVisited((old) => (old.includes(next) ? old : [...old, next]));
+    setIndex(next);
+  };
 
   useEffect(() => {
     if (!stage.current || still) return;
@@ -303,15 +316,17 @@ export function Stage({ children }: { children: ReactNode }) {
       {!lowData && (
         <div className={styles.lens} aria-hidden="true">
           <div className={styles.camera} data-camera="">
-            <div className={styles.film} hidden={index !== 0}>
-              <div className={styles.horizon} data-horizon="" />
-            </div>
-            {index !== 0 && (
+            {visited.map((i) => (
               <div
-                key={index}
-                className={index === 1 ? styles.festival : styles.run}
-              />
-            )}
+                key={i}
+                className={
+                  i === 0 ? styles.film : i === 1 ? styles.festival : styles.run
+                }
+                data-scene={i === index ? "active" : "idle"}
+              >
+                {i === 0 && <div className={styles.horizon} data-horizon="" />}
+              </div>
+            ))}
           </div>
         </div>
       )}

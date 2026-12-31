@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Bookmark, Pause, Play, Sparkles, Wallet } from "lucide-react";
 import { useI18n } from "@/i18n/locale";
+import { Personalize } from "./personalize";
 import styles from "./orb.module.css";
 
 const palette = ["#d1ff4d", "#ccbaff", "#87ebe0"];
@@ -254,10 +255,7 @@ export function AssistantSpot() {
           )}
         </p>
         <div className={styles.links}>
-          <Link className={styles.ask} href="/assistant" prefetch={false}>
-            <Sparkles size={18} aria-hidden="true" />
-            {t("Gợi ý cho tôi", "Find my event")}
-          </Link>
+          <Personalize className={styles.ask} />
           <Link href="/planner" data-color="1" prefetch={false}>
             <Wallet size={18} aria-hidden="true" />
             {t("Dự toán chi phí", "Plan costs")}

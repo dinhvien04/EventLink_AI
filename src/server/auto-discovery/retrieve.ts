@@ -1,3 +1,4 @@
+import { isDiscoveryVisible } from "../../lib/event-lifecycle.ts";
 import { configuredTrust, concertListingLinks, extractEvents, normalizeIdentity, trusted, vietnamCity, visibleText, type ExtractedEvent, type TrustPolicy } from "../events/extraction.ts";
 import { dedupeEvents } from "../events/service.ts";
 import { configuredLimits, LimitGate } from "../search/limits.ts";
@@ -18,6 +19,18 @@ const horizon=(day:string)=>new Date(Date.parse(day+"T00:00:00Z")+120*86_400_000
 const vn=(event:ExtractedEvent["event"])=>event.country?
   /^(vn|viet nam|vietnam)$/.test(normalizeIdentity(event.country)):!!vietnamCity(event.city??"");
 const future=(item:ExtractedEvent,task:DiscoveryTask)=>!!item.localDate&&item.localDate>=task.day&&item.localDate<=horizon(task.day);
+// Operator-verified allocation after external usage, not a self-reported balance
+// from search results. A lower allocation never unlocks the secondary provider.
+export function verifiedAllocation(raw:string|undefined,provider:"tavily"|"exa",at:string):number{
+  try{
+    const grant=JSON.parse(raw??"null");
+    const checked=grant?.checkedAt;
+    const value=grant?.[provider];
+    if(typeof checked==="string"&&new Date(checked).toISOString()===checked&&checked<=at&&
+       checked.slice(0,7)===at.slice(0,7)&&Number.isSafeInteger(value)&&value>0)return value;
+  }catch{/* no current account review */}
+  return 0;
+}
 export interface AutoRetriever {
   ready():boolean;
   retrieve(task:DiscoveryTask):Promise<DiscoveryCompletion>;
@@ -26,13 +39,15 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
   deps:{providers?:SearchProvider[];reader?:PageReader;trust?:TrustPolicy}={}):AutoRetriever{
   const trust=deps.trust??configuredTrust(env),permissions=discoveryPermissions(env,trust);
   const until=()=>new Date(Date.parse(clock())+DISCOVERY_DEADLINE_MS).toISOString();
+  const allocation=deps.providers?undefined:(name:"tavily"|"exa",at:string)=>
+    verifiedAllocation(env.EVENTLINK_AUTO_DISCOVERY_ACCOUNT_LIMITS,name,at);
   const providers=(deps.providers??configuredProviders(env)).filter((p):p is SearchProvider & {name:"tavily"|"exa"}=>
-    (p.name==="tavily"||p.name==="exa")&&!!permissions.provider(p.name,until()));
+    (p.name==="tavily"||p.name==="exa")&&!!permissions.provider(p.name,until())&&(!allocation||allocation(p.name,clock())>0));
   const gate=new LimitGate({...configuredLimits(env),perDiscoveryReads:DISCOVERY_HTTP_CAP,perRequestSearchCalls:2,requestTimeoutMs:DISCOVERY_DEADLINE_MS});
   const reader=deps.reader??createPageReader();
   const search=new SearchService(providers,gate);
   const ready=()=>permissions.ready(until())&&providers.some(p=>permissions.provider(p.name,until()));
-  const durable=createSequentialSearchQuota(db,gate.limits,clock,"automatic");
+  const durable=createSequentialSearchQuota(db,gate.limits,clock,"automatic",allocation);
   const quota:SequentialSearchQuota={
     exhausted:name=>durable.exhausted(name),
     markExhausted:(name,period)=>durable.markExhausted(name,period),
@@ -62,7 +77,7 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
         read++;
         const diagnostics=new Set<string>();
         const extracted=extractEvents(page,trust,Date.parse(clock()),true,diagnostics,true);
-        const direct=extracted.filter(x=>x.event.officialUrl===canonical&&vn(x.event)&&future(x,task)&&
+        const direct=extracted.filter(x=>x.event.officialUrl===canonical&&vn(x.event)&&future(x,task)&&isDiscoveryVisible(x.event,Date.parse(clock()))&&
           trusted(trust.sourceType(canonical))&&!x.warnings.includes("STALE_SOURCE")&&
           !x.concertDetails?.detailDeclared&&!x.event.evidence.some(e=>e.claim==="published_event_link")&&
           (!diagnostics.has("STRUCTURED_LIST_CONTAINER")||x.concertDetails?.selfDeclared===true)&&
@@ -107,6 +122,7 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
       const normalized=dedupeEvents(items.filter(x=>!collisions.has(x.event.id))).slice(0,12);
       const observations:DiscoveryObservation[]=[];
       for(const item of normalized){
+        if(item.scheduleState==="conflict"){warnings.push("CONFLICTING_EVENT_LIFECYCLE");continue;}
         const event=item.event;
         const evidence=event.evidence.filter(e=>["event_identity","location","organizer","official_source","artist_names","accessibility"].includes(e.claim));
         const urls=[...new Set(evidence.map(e=>e.url))];
@@ -115,7 +131,7 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
         const observedAt=evidence.map(e=>e.retrievedAt).sort().at(-1);
         if(!observedAt||Date.parse(clock())-Date.parse(observedAt)>120_000||Date.parse(observedAt)>Date.parse(clock())+5000)continue;
         const evidenceIds=new Set(evidence.map(e=>e.id));
-        observations.push({event:{...event,evidence,offers:[],registrationConditions:null,
+        observations.push({scheduleState:item.scheduleState,event:{...event,evidence,offers:[],registrationConditions:null,
           accessibility:event.accessibility.evidenceIds.every(id=>evidenceIds.has(id))?event.accessibility:{status:"unknown",details:null,evidenceIds:[]}},
           localDate:item.localDate,observedAt,artistNames:item.concertDetails?.artistNames??[],
           permissions:grants.map(({url,grant})=>({url,permissionRef:grant!.permissionRef,expiresAt:grant!.expiresAt}))});

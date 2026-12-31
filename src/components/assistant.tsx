@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useRef,useEffect,useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Sparkles,
@@ -12,13 +12,20 @@ import {
   ChevronRight,
   Trash2,
 } from "lucide-react";
-import { API_PATHS, type AssistantResponse } from "@/contracts/eventlink";
+import {concierge,type ChatTurn} from "@/lib/concierge-runtime";
+import {ConciergePanel} from "./concierge-panel";
+import {discardDraft} from "@/lib/trip-draft";
+import panel from "./concierge.module.css";
 import { useI18n } from "@/i18n/locale";
-import { apiRequest, jsonBody } from "@/lib/api";
+
+import { Personalize } from "./personalize";
+import styles from "./personalization.module.css";
+import { isDiscoveryVisible } from "@/lib/event-lifecycle";
+import { useConcertClock } from "@/lib/concert-clock";
 import { cacheEvents } from "@/lib/event-cache";
-import { isAssistant } from "@/lib/validate";
+
 import {
-  assistantRequest,
+
   MAX_ASSISTANT_MESSAGE,
 } from "@/lib/assistant-history";
 import {
@@ -29,17 +36,41 @@ import {
   Sources,
   Warnings,
 } from "./common";
-interface Turn {
-  question: string;
-  response: AssistantResponse;
-}
 export function Assistant() {
   const { locale, t } = useI18n();
+  const clock = useConcertClock();
   const [message, setMessage] = useState("");
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const active=useRef<AbortController|null>(null);
+  const retryMode=useRef<"chat"|"watch"|"prompt">("chat");
+  const historyRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>()=>active.current?.abort(),[]);
+  useEffect(()=>{
+    const box=historyRef.current;
+    const item=box?.querySelector<HTMLElement>(".chat-turn:last-child");
+    if(box&&item)box.scrollTop+=item.getBoundingClientRect().top-box.getBoundingClientRect().top-8;
+  },[turns]);
   const [pending, setPending] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState("");
   const [error, setError] = useState<unknown>(null);
+  const visibleTurns = turns.map(({ question, response }) => {
+    const expired = new Set(
+      response.events
+        .filter((e) => !isDiscoveryVisible(e, clock))
+        .map((e) => e.id),
+    );
+    if (!expired.size) return { question, response };
+    return {
+      question,
+      response: {
+        ...response,
+        events: response.events.filter((e) => !expired.has(e.id)),
+        suggestedActions: response.suggestedActions.filter(
+          (a) => !a.eventId || !expired.has(a.eventId),
+        ),
+      },
+    };
+  });
   const prompts = [
     {
       icon: Search,
@@ -66,29 +97,30 @@ export function Assistant() {
       ),
     },
   ];
-  async function send(text: string) {
+  async function send(text: string,mode:"chat"|"watch"|"prompt"="chat") {
     const question = text.trim().slice(0, MAX_ASSISTANT_MESSAGE);
     if (!question || pending) return;
+    const controller = new AbortController();
+    active.current=controller;
+    retryMode.current=mode;
     setPending(true);
     setPendingQuestion(question);
     const draft = message;
-    setMessage("");
+    if(mode!=="watch")setMessage("");
     setError(null);
     try {
-      const response = await apiRequest(
-        API_PATHS.assistant,
-        isAssistant,
-        jsonBody(assistantRequest(question, turns, locale)),
-      );
-      cacheEvents(response.events);
-      setTurns((old) => [...old, { question, response }]);
+      const turn=await concierge(question,turns,locale,controller.signal,mode);
+      if(controller.signal.aborted)return;
+      if(!turn.local)cacheEvents(turn.response.events);
+      setTurns(old=>[...old.slice(-19),turn]);
       setPendingQuestion("");
     } catch (e) {
+      if(controller.signal.aborted)return;
       setError(e);
       // Preserve edits made while the request was in flight.
-      setMessage(current => current || draft || question);
+      if(mode!=="watch")setMessage((current) => current || draft || question);
     } finally {
-      setPending(false);
+      if(active.current===controller){active.current=null;setPending(false)}
     }
   }
   function submit(e: FormEvent) {
@@ -96,7 +128,7 @@ export function Assistant() {
     void send(message);
   }
   return (
-    <>
+    <div className={styles.assistant}>
       <PageHeading
         label={t("Khám phá thông minh", "Intelligent discovery")}
         title={t("Trợ lý AI", "AI Assistant")}
@@ -105,20 +137,40 @@ export function Assistant() {
           "Ask about events, registration, costs and accessibility. Answers need evidence.",
         )}
         action={
-          <button
-            disabled={pending || (!turns.length && !message && !error)}
-            type="button"
-            className="button secondary"
-            onClick={() => {
-              setTurns([]);
-              setMessage("");
-              setError(null);
-              setPendingQuestion("");
-            }}
-          >
-            <Trash2 size={16} aria-hidden="true" />
-            {t("Xóa hội thoại", "Clear chat")}
-          </button>
+          <div className={styles.actions}>
+            <Personalize
+              onAsk={
+                pending || message.trim()
+                  ? undefined
+                  : (title) => {
+                      setMessage(
+                        t("Cho tôi biết thêm về ", "Tell me more about ") +
+                          title.slice(0, 300),
+                      );
+                      requestAnimationFrame(() =>
+                        document.getElementById("message")?.focus(),
+                      );
+                    }
+              }
+            />
+            <button
+              disabled={!pending&&!turns.length&&!message&&!error}
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                active.current?.abort();
+                active.current=null; setPending(false);
+                discardDraft();
+                setTurns([]);
+                setMessage("");
+                setError(null);
+                setPendingQuestion("");
+              }}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+              {t("Xóa hội thoại", "Clear chat")}
+            </button>
+          </div>
         }
       />
       <div className="assistant-grid">
@@ -146,7 +198,7 @@ export function Assistant() {
               "Chat, search constraints and compact public tool results are sent to the configured AI inference service. Do not enter passwords, API keys or sensitive information. Clear chat removes content from this interface only.",
             )}
           </p>
-          <div className="chat-history" aria-live="polite">
+          <div ref={historyRef} className="chat-history" aria-live="polite">
             {!turns.length && !pending && !error && (
               <div className="chat-welcome">
                 <div className="welcome-mark">
@@ -170,7 +222,7 @@ export function Assistant() {
                       key={label}
                       type="button"
                       className="prompt-card"
-                      onClick={() => void send(text)}
+                      onClick={() => void send(text,"prompt")}
                     >
                       <Icon size={19} aria-hidden="true" />
                       <span>{label}</span>
@@ -180,7 +232,7 @@ export function Assistant() {
                 </div>
               </div>
             )}
-            {turns.map(({ question, response }, index) => (
+            {visibleTurns.map(({ question, response }, index) => (
               <div className="chat-turn" key={index}>
                 <div className="user-bubble">{question}</div>
                 <div className="assistant-bubble">
@@ -188,6 +240,15 @@ export function Assistant() {
                     <Sparkles size={17} aria-hidden="true" /> EventLink AI
                   </div>
                   <p className="answer-text">{response.answer}</p>
+                  {response.events.length <
+                    turns[index].response.events.length && (
+                    <p className="muted">
+                      {t(
+                        "Đã ẩn sự kiện hết hạn.",
+                        "Expired events are hidden.",
+                      )}
+                    </p>
+                  )}
                   <Warnings warnings={response.warnings} />
                   {response.toolTrace.length > 0 && (
                     <details className="trace">
@@ -207,7 +268,8 @@ export function Assistant() {
                       </ul>
                     </details>
                   )}
-                  {response.events.length > 0 && (
+                  {turns[index].local&&response.events.length>0&&<ConciergePanel events={response.events} turn={turns[index].local!.turn} now={clock}/>}
+                  {!turns[index].local&&response.events.length > 0 && (
                     <div className="event-grid chat-events">
                       {response.events.map((e) => (
                         <EventCard
@@ -267,12 +329,23 @@ export function Assistant() {
               />
             )}
             {Boolean(error) && (
-              <ErrorNotice
-                context="assistant"
-                error={error}
-                onRetry={() => void send(pendingQuestion)}
-              />
+              <>
+                <ErrorNotice
+                  context="assistant"
+                  error={error}
+                  onRetry={() => void send(pendingQuestion,retryMode.current)}
+                />
+                <Personalize catalogOnly />
+              </>
             )}
+          </div>
+          <div className={panel.shortcutWrap}>
+            <div className={panel.shortcuts}>
+              <button className="button secondary small" disabled={pending} type="button" onClick={()=>void send(t("Dùng lịch theo dõi","Use watchlist"),"watch")}>{t("Dùng lịch theo dõi","Use watchlist")}</button>
+              <button className="button secondary small" disabled={pending} type="button" onClick={()=>void send(t("So sánh sự kiện","Compare events"))}>{t("So sánh","Compare")}</button>
+              <button className="button secondary small" disabled={pending} type="button" onClick={()=>void send(t("Lập lịch trình","Build itinerary"))}>{t("Lập lịch trình","Build itinerary")}</button>
+            </div>
+            <small>{t("Chọn Dùng lịch theo dõi để đọc tối đa 5 lịch đang bật. Danh sách chỉ được xử lý trong phiên này.","Use watchlist reads up to 5 active watches for this session only.")}</small>
           </div>
           <form className="chat-composer" onSubmit={submit}>
             <label className="sr-only" htmlFor="message">
@@ -328,6 +401,6 @@ export function Assistant() {
           </div>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

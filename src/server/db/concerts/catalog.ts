@@ -1,6 +1,8 @@
+import { catalogCityFilter, foldCatalog } from "../catalog-search.ts";
+import { reportCatalogFailure } from "../catalog-diagnostics.ts";
 import type { ConcertCatalogResponse, ConcertHistoryResponse, ConcertItem, Evidence, TicketStatus } from "../../../contracts/eventlink.ts";
 import { getCatalogEvents } from "../catalog.ts";
-import { getWorkspaceDb, one, rows, WorkspaceError, type SqlValue, type WorkspaceDb } from "../client.ts";
+import { getWorkspaceDb, one, rows, sql, WorkspaceError, type SqlValue, type WorkspaceDb } from "../client.ts";
 import { trusted } from "../../events/extraction.ts";
 import { reviewedScheduleUrls } from "../../events/reviewed-schedule-urls.ts";
 import { isManualScheduleUrl,manualCatalogTrust } from "../../events/manual-catalog-trust.ts";
@@ -39,7 +41,9 @@ function parseCursor(raw:string):Cursor{
   if(raw.length>300||!(/^[\w-]+$/).test(raw))throw invalid();
   const c=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Cursor;
   if(!c||Object.keys(c).length!==2||!eventId(c.id)||!(c.start===null||typeof c.start==="string"))throw invalid();
-  return {id:c.id,start:instant(c.start,"cursor")};
+  const cursor={id:c.id,start:instant(c.start,"cursor")};
+  if(encodeCursor(cursor)!==raw)throw invalid();
+  return cursor;
  }catch{throw invalid();}
 }
 function encodeCursor(c:Cursor){return Buffer.from(JSON.stringify(c)).toString("base64url");}
@@ -53,7 +57,14 @@ function parsedEvidence(value:string|null,now:string,strict=false):Evidence[]{
   return strict&&valid.length!==list.length?[]:valid;
  }catch{return [];}
 }
-export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Promise<ConcertCatalogResponse>{
+function parseArtists(raw:string|null):string[]{
+ // Optional metadata is stored as text. A malformed value must not take down a page.
+ try{
+  const names:unknown=JSON.parse(raw??"[]");
+  return Array.isArray(names)?names.filter((x):x is string=>typeof x==="string").slice(0,20):[];
+ }catch{return [];}
+}
+function concertQuery(req:Request){
  const p=params(req,["keyword","city","from","to","cursor","limit"]);
  const keyword=term(p,"keyword"),city=term(p,"city"),from=p.get("from"),to=p.get("to");
  const rawLimit=p.get("limit")??"20";
@@ -61,14 +72,38 @@ export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Prom
  const limit=Number(rawLimit);if(limit<1||limit>40)throw invalid();
  const start=from?dateBoundary(from):null,end=to?dateBoundary(to,true):null;
  if(start&&end&&start>=end)throw invalid();
- const rawCursor=p.get("cursor"),cursor=rawCursor?parseCursor(rawCursor):null;
+ const rawCursor=p.get("cursor"),cursor=rawCursor===null?null:parseCursor(rawCursor);
+ return {keyword,city,start,end,limit,cursor};
+}
+export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Promise<ConcertCatalogResponse>{
+ return readConcerts(db,concertQuery(req),now);
+}
+async function readConcerts(db:WorkspaceDb,query:ReturnType<typeof concertQuery>,now:string):Promise<ConcertCatalogResponse>{
+ const {keyword,city,start,end,limit,cursor}=query;
  const where=["e.category='concert'"],args:SqlValue[]=[];
  // Exact checked-in manual schedule grants can be revoked without deleting
  // records. Do not leak a revoked manual occurrence as an unverified card.
  const revoked=reviewedScheduleUrls.filter(url=>!isManualScheduleUrl(url));
  if(revoked.length){where.push("(e.official_url IS NULL OR e.official_url NOT IN ("+revoked.map(()=>"?").join(",")+"))");args.push(...revoked);}
- if(keyword){where.push("(lower(e.title) LIKE lower(?) ESCAPE '!' OR lower(COALESCE(m.artist_names_json,'')) LIKE lower(?) ESCAPE '!')");args.push(like(keyword),like(keyword));}
- if(city){where.push("lower(e.city)=lower(?)");args.push(city);}
+ // Neon migration 0007 and the isolated fixture provide the fold function.
+ // D1 has no custom SQL functions, retain its literal matching behavior.
+ const fold=db.dialect!=="sqlite";
+ if(keyword){
+  const normalized=fold?foldCatalog(keyword):"";
+  if(normalized){
+   where.push("(workspace_catalog_fold(e.title) LIKE ? OR workspace_catalog_fold(m.artist_names_json) LIKE ?)");
+   args.push(like(normalized),like(normalized));
+  }else{
+   where.push("(lower(e.title) LIKE lower(?) ESCAPE '!' OR lower(COALESCE(m.artist_names_json,'')) LIKE lower(?) ESCAPE '!')");
+   args.push(like(keyword),like(keyword));
+  }
+ }
+ if(city){
+  if(fold){
+   const {predicate,aliases}=catalogCityFilter(city);
+   where.push(predicate);args.push(...aliases);
+  }else{where.push("lower(e.city)=lower(?)");args.push(city);}
+ }
  if(start){where.push("e.starts_at>=?");args.push(start);}
  if(end){where.push("e.starts_at<?");args.push(end);}
  const active=activeCatalogWindow(now);where.push(active.sql);args.push(...(active.params??[]));
@@ -76,18 +111,21 @@ export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Prom
   if(cursor.start===null){where.push("(e.starts_at IS NULL AND e.id>?)");args.push(cursor.id);}
   else{where.push("(e.starts_at IS NULL OR e.starts_at>? OR (e.starts_at=? AND e.id>?))");args.push(cursor.start,cursor.start,cursor.id);}
  }
- const result=await rows<CatalogRow>(db,`SELECT e.id,e.starts_at,m.artist_names_json,m.on_sale_at,m.last_synced_at,m.evidence_json
+ const [page,sync]=await db.batch([
+  sql(`SELECT e.id,e.starts_at,m.artist_names_json,m.on_sale_at,m.last_synced_at,m.evidence_json
  FROM workspace_events e LEFT JOIN workspace_concert_meta m ON m.event_id=e.id
- WHERE ${where.join(" AND ")} ORDER BY CASE WHEN e.starts_at IS NULL THEN 1 ELSE 0 END,e.starts_at,e.id LIMIT ?`,...args,limit+1);
+ WHERE ${where.join(" AND ")} ORDER BY e.starts_at ASC NULLS LAST,e.id LIMIT ?`,...args,limit+1),
+  sql("SELECT MAX(last_success_at) AS last_success_at FROM workspace_concert_sources"),
+ ]);
+ const result=page.rows as CatalogRow[];
+ const trust=manualCatalogTrust();
  const selected=result.slice(0,limit), catalog=await getCatalogEvents(db,selected.map(e=>e.id),now);
  const byId=new Map(catalog.map(e=>[e.id,e]));
  const items:ConcertItem[]=selected.flatMap(row=>{
   const event=byId.get(row.id);if(!event)return [];
-  const trust=manualCatalogTrust();
   const parsed=parsedEvidence(row.evidence_json,now,true);
   const evidence=isManualScheduleUrl(event.officialUrl)?[]:currentEvidence(parsed,trust);
-  const names:unknown=JSON.parse(row.artist_names_json??"[]");
-  const artistNames=evidence.some(e=>e.claim==="artist_names")&&Array.isArray(names)?names.filter((x):x is string=>typeof x==="string").slice(0,20):[];
+  const artistNames=evidence.some(e=>e.claim==="artist_names")?parseArtists(row.artist_names_json):[];
   const projected=publicCatalogEvent(event,now,trust);
   const sale=verifiedSaleStart(row.on_sale_at,evidence,row.last_synced_at);
   // Only the reviewed matching metadata snapshot can support a reminder.
@@ -102,8 +140,7 @@ export async function listConcerts(db:WorkspaceDb,req:Request,now=nowIso()):Prom
   return [{event:projected,artistNames,onSaleAt:currentSale?.at??null,lastSyncedAt:row.last_synced_at}];
  });
  const last=selected.at(-1);
- const sync=await one<{last_success_at:string|null}>(db,"SELECT MAX(last_success_at) AS last_success_at FROM workspace_concert_sources");
- return {items,nextCursor:result.length>limit&&last?encodeCursor({id:last.id,start:last.starts_at}):null,lastSuccessfulSyncAt:sync?.last_success_at??null};
+ return {items,nextCursor:result.length>limit&&last?encodeCursor({id:last.id,start:last.starts_at}):null,lastSuccessfulSyncAt:(sync.rows[0]?.last_success_at as string|null)??null};
 }
 type ObservationRow={observed_at:string;price_min:number|null;price_max:number|null;currency:string|null;status:TicketStatus;evidence_json:string};
 export async function concertHistory(db:WorkspaceDb,req:Request,id:string,now=nowIso(),catalog=false):Promise<ConcertHistoryResponse>{
@@ -119,6 +156,18 @@ export async function concertHistory(db:WorkspaceDb,req:Request,id:string,now=no
  })};
 }
 export function createConcertControllers(getDb= getWorkspaceDb){
- return {list:async(req:Request)=>{try{return success(await listConcerts(getDb(),req));}catch(e){return failure(e);}},history:async(req:Request,id:string)=>{try{return success(await concertHistory(getDb(),req,id));}catch(e){return failure(e);}}};
+ return {list:async(req:Request)=>{
+  let stage:"database_config"|"database_read"="database_config";
+  try{
+   const query=concertQuery(req);
+   const db=getDb();
+   stage="database_read";
+   return success(await readConcerts(db,query,nowIso()));
+  }catch(e){
+   if(e instanceof WorkspaceError&&e.status<500)return failure(e);
+   reportCatalogFailure("concerts",stage,e);
+   return failure(new WorkspaceError("WORKSPACE_UNAVAILABLE","Concert catalog unavailable.",503));
+  }
+ },history:async(req:Request,id:string)=>{try{return success(await concertHistory(getDb(),req,id));}catch(e){return failure(e);}}};
 }
 export const concertControllers=createConcertControllers();

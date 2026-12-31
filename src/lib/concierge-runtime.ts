@@ -1,0 +1,327 @@
+import {
+  API_PATHS,
+  eventDetailPath,
+  type AssistantResponse,
+  type Event,
+  type Locale,
+} from "../contracts/eventlink.ts";
+import { apiRequest, jsonBody } from "./api.ts";
+import { isAssistant, isWatchlist, isEventDetailFor } from "./validate.ts";
+import { assistantRequest } from "./assistant-history.ts";
+import { normalizeWords, parseTurn, type Conversation } from "./concierge.ts";
+import { compareEvents, shortlist, requestFor } from "./concierge-actions.ts";
+import { recommend } from "./recommendations.ts";
+import { vietnamDayStart } from "./event-lifecycle.ts";
+import { discoveryOffers } from "./discovery.ts";
+import { safeUrl, dateTime } from "./format.ts";
+
+export type LocalContext = {
+  turn: Conversation;
+  events: Event[];
+  selected?: string;
+  privateList?: boolean;
+};
+export type ChatTurn = {
+  question: string;
+  response: AssistantResponse;
+  local?: LocalContext;
+};
+
+function reply(
+  answer: string,
+  events: Event[] = [],
+  tools: string[] = [],
+): AssistantResponse {
+  return {
+    answer,
+    events,
+    evidence: [],
+    warnings: [],
+    suggestedActions: [],
+    toolTrace: tools.map((name) => ({
+      name,
+      status: "completed",
+      detail: null,
+    })),
+  };
+}
+async function details(id: string, signal: AbortSignal) {
+  return (
+    await apiRequest(
+      eventDetailPath(id),
+      isEventDetailFor(id),
+      { signal },
+      4500,
+    )
+  ).event;
+}
+// No model access to the watchlist. Read only on an explicit user action.
+async function watchEvents(signal: AbortSignal) {
+  const { watches } = await apiRequest(
+    API_PATHS.watchlist,
+    isWatchlist,
+    { signal },
+    5000,
+  );
+  const ids = [
+    ...new Set(
+      watches
+        .filter((w) => w.enabled && /^[\w-]{1,128}$/.test(w.eventId))
+        .map((w) => w.eventId),
+    ),
+  ].slice(0, 5);
+  const results = await Promise.allSettled(
+    ids.map((id) => details(id, signal)),
+  );
+  signal.throwIfAborted();
+  return {
+    events: results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])),
+    partial: results.some((r) => r.status === "rejected"),
+  };
+}
+export async function concierge(
+  question: string,
+  history: ChatTurn[],
+  locale: Locale,
+  signal: AbortSignal,
+  mode: "chat" | "watch" | "prompt" = "chat",
+): Promise<ChatTurn> {
+  const now = Date.now(),
+    t = (vi: string, en: string) => (locale === "vi" ? vi : en);
+  const previous = history.at(-1),
+    prior = previous?.local;
+  const turn = { ...parseTurn(question, now, prior?.turn), locale };
+  const old = prior?.events ?? previous?.response.events ?? [];
+  const done = (
+    answer: string,
+    shown: Event[] = [],
+    names: string[] = [],
+    events = shown,
+    selected?: string,
+    privateList = false,
+  ): ChatTurn => ({
+    question,
+    response: reply(answer, shown, names),
+    local: { turn, events, selected, privateList },
+  });
+  const hold = (answer: string): ChatTurn => ({
+    question,
+    response: reply(answer),
+    local: prior ?? { turn: parseTurn("", now), events: old },
+  });
+  const blocked = t(
+    "Chưa thay đổi gì. Hãy mở chi tiết hoặc Theo dõi để kiểm tra và xác nhận.",
+    "Nothing changed. Review the event or Watchlist and confirm there.",
+  );
+  if (turn.intent === "blocked") return hold(blocked);
+  if (turn.intent === "clarify")
+    return hold(
+      t(
+        "Chọn một thành phố, nhóm 1–50 người và 2–5 sự kiện khi so sánh.",
+        "Choose one city, 1–50 people and 2–5 events for comparison.",
+      ),
+    );
+  const { prefs, query } = requestFor(turn);
+  const miss = t(
+    "Chưa có lịch đủ bằng chứng khớp yêu cầu. Thử đổi ngày, địa điểm hoặc giá vé.",
+    "No sourced dates match. Try a different day, location or ticket limit.",
+  );
+  const noPick = t(
+    "Chọn số thứ tự của sự kiện trong danh sách vừa xem.",
+    "Pick an event number from the latest list.",
+  );
+  if (mode === "watch") {
+    const list = await watchEvents(signal);
+    const events = shortlist(list.events, turn, Date.now()).map((p) => p.event);
+    return done(
+      (events.length
+        ? t(
+            "Gợi ý theo bộ lọc trong 5 lịch đang theo dõi đầu tiên.",
+            "Matches within your first five active watches.",
+          )
+        : miss) +
+        (list.partial
+          ? t(" Một số lịch chưa đọc được.", " Some details could not be read.")
+          : ""),
+      events,
+      ["get_watchlist", ...(list.events.length ? ["get_event_details"] : [])],
+      events,
+      undefined,
+      true,
+    );
+  }
+  if (/\b(theo doi|watchlist|my watches)\b/.test(normalizeWords(question)))
+    return hold(
+      t(
+        "Chọn “Dùng lịch theo dõi” nếu bạn đồng ý đọc các lịch đã lưu.",
+        "Choose “Use watchlist” to allow reading your saved dates.",
+      ),
+    );
+  if (["detail", "countdown", "standing"].includes(turn.intent)) {
+    const ref =
+      turn.index !== undefined
+        ? old[turn.index]
+        : (old.find((e) => e.id === prior?.selected) ??
+          (old.length === 1 ? old[0] : undefined));
+    if (!ref) return hold(noPick);
+    const event = await details(ref.id, signal);
+    if (!shortlist([event], turn, Date.now()).length) return hold(miss);
+    const place =
+      [event.venue, event.city].filter(Boolean).join(", ") ||
+      t("Chưa rõ địa điểm", "Unknown venue");
+    let answer =
+      event.title + " · " + place + " · " + dateTime(event.startsAt, locale);
+    if (turn.intent === "countdown") {
+      const days =
+        (vietnamDayStart(Date.parse(event.startsAt!)) - vietnamDayStart(now)) /
+        86400000;
+      answer +=
+        " · " +
+        (days > 0
+          ? t("Còn " + days + " ngày", days === 1 ? "1 day left" : days + " days left")
+          : Date.parse(event.startsAt!) <= now
+            ? t("Đã qua giờ bắt đầu", "Start time passed")
+            : t("Diễn ra hôm nay", "Today"));
+    }
+    if (turn.intent === "standing") {
+      const offer = discoveryOffers(event, now).find(
+        (o) =>
+          o.seatingType === "standing" &&
+          o.status !== "SOLD_OUT" &&
+          o.status !== "CLOSED_OR_ENDED" &&
+          o.priceMin !== null &&
+          event.evidence.some(
+            (e) =>
+              o.evidenceIds.includes(e.id) &&
+              e.claim === "ticket_offer" &&
+              safeUrl(e.url)?.startsWith("https://") &&
+              /\b(standing|khu dung|ve dung)\b/.test(
+                normalizeWords(e.excerpt ?? ""),
+              ),
+          ),
+      );
+      answer +=
+        " · " +
+        (offer
+          ? t("Khu đứng theo nguồn vé", "Sourced standing area") +
+            " " +
+            offer.category
+          : t("Chưa xác minh được khu đứng.", "No verified standing section."));
+    }
+    return done(
+      answer,
+      [event],
+      ["get_event_details"],
+      old.map((e) => (e.id === event.id ? event : e)),
+      event.id,
+      prior?.privateList,
+    );
+  }
+  // The three existing shortcuts have server-specific parsing and quota UX.
+  const model = (filtered: boolean) =>
+    apiRequest(
+      API_PATHS.assistant,
+      isAssistant,
+      {
+        ...jsonBody({
+          ...assistantRequest(
+            question,
+            history.filter((h) => !h.local),
+            locale,
+          ),
+          ...(filtered ? { constraints: query } : {}),
+        }),
+        signal,
+      },
+      15000,
+    );
+  if (mode === "prompt" || turn.intent === "model") {
+    const response = await model(false);
+    return { question, response };
+  }
+  const planning = turn.intent === "plan",
+    comparing = turn.intent === "compare";
+  const names: string[] = [];
+  let incomplete = false,
+    unavailable = false;
+  let events: Event[] = [];
+  if ((planning || comparing) && old.length) events = old;
+  else {
+    try {
+      const result = await recommend(prefs, locale, signal, true, query);
+      events = result.items.map((p) => p.event);
+      incomplete = result.incomplete;
+      names.push("recommend_events");
+    } catch (error) {
+      signal.throwIfAborted();
+      if (turn.wheelchair || turn.near || prior?.privateList) throw error;
+      unavailable = true;
+    }
+  }
+  let picks = shortlist(events, turn, Date.now());
+  if (
+    !picks.length &&
+    !turn.wheelchair &&
+    !turn.near &&
+    !prior?.privateList &&
+    !((planning || comparing) && old.length)
+  ) {
+    try {
+      const more = await model(true);
+      picks = shortlist(more.events, turn, Date.now());
+      names.push(
+        ...more.toolTrace
+          .filter((s) => s.status === "completed")
+          .map((s) => s.name),
+      );
+    } catch (error) {
+      signal.throwIfAborted();
+      if (unavailable || !events.length) throw error;
+      incomplete = true;
+    }
+  }
+  if (comparing) {
+    picks = compareEvents(picks, turn.count);
+    if (!picks.length)
+      return hold(
+        t(
+          "Cần ít nhất hai lịch có nguồn để so sánh.",
+          "At least two sourced events are needed to compare.",
+        ),
+      );
+    names.push("compare_events");
+  }
+  const result = picks.map((p) => p.event);
+  // Planning operations run in the panel as the user adjusts estimates.
+  // Do not claim tool calls here before the panel has run.
+  const intro = !result.length
+    ? miss
+    : comparing
+      ? t("So sánh các suất đã chọn", "Compare these dates")
+      : planning
+        ? t("Lịch trình gợi ý", "Suggested itinerary")
+        : t("Lịch phù hợp", "Matching dates");
+  const answer = [
+    intro,
+    turn.city,
+    [turn.dateFrom, turn.dateTo].filter(Boolean).join(" – "),
+    turn.freeOnly ? t("Miễn phí", "Free") : null,
+    turn.near
+      ? t(
+          "Đối chiếu tên địa điểm, chưa có khoảng cách từ vị trí của bạn.",
+          "Matched by venue name. Distance from you is unknown.",
+        )
+      : null,
+    incomplete ? t("Kết quả chưa đầy đủ.", "Partial results.") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return done(
+    answer,
+    result,
+    names,
+    result,
+    undefined,
+    !!prior?.privateList && events === old,
+  );
+}

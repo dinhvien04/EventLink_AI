@@ -1,4 +1,5 @@
 "use client";
+import {Toast} from "./feedback";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowDownUp,
@@ -373,9 +374,7 @@ export function Impact() {
         </div>
         {Boolean(mutationError) && <ErrorNotice error={mutationError} />}
         {message && (
-          <p role="status" className="notice success">
-            {message}
-          </p>
+          <Toast className="notice success">{message}</Toast>
         )}
       </section>
       <section className="panel">

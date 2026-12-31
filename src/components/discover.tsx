@@ -1,4 +1,5 @@
 "use client";
+import { useListReturn, useRememberList } from "@/lib/list-return";
 import { useState, type FormEvent } from "react";
 import { Stage } from "./stage";
 import { AssistantSpot } from "./spotlight";
@@ -32,7 +33,7 @@ import { observationClock, useConcertClock } from "@/lib/concert-clock";
 import { DiscoveryControls, DiscoveryPager } from "./discovery-controls";
 import { DiscoveryCatalog } from "./discovery-catalog";
 import {
-  Busy,
+  EventSkeleton,
   Empty,
   ErrorNotice,
   EventCard,
@@ -41,21 +42,27 @@ import {
 } from "./common";
 export function Discover() {
   const { locale, t } = useI18n();
-  const [keyword, setKeyword] = useState("");
-  const [city, setCity] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [budget, setBudget] = useState("");
-  const [free, setFree] = useState(false);
-  const [access, setAccess] = useState(false);
-  const [category, setCategory] = useState<EventCategory | undefined>();
-  const [advanced, setAdvanced] = useState(false);
-  const [result, setResult] = useState<SearchEventsResponse | null>(null);
+  const point = useListReturn();
+  const initial = point?.discover;
+  const [keyword, setKeyword] = useState(initial?.keyword ?? "");
+  const [city, setCity] = useState(initial?.city ?? "");
+  const [dateFrom, setDateFrom] = useState(initial?.dateFrom ?? "");
+  const [dateTo, setDateTo] = useState(initial?.dateTo ?? "");
+  const [budget, setBudget] = useState(initial?.budget ?? "");
+  const [free, setFree] = useState(initial?.free ?? false);
+  const [access, setAccess] = useState(initial?.access ?? false);
+  const [category, setCategory] = useState<EventCategory | undefined>(initial?.category);
+  const [advanced, setAdvanced] = useState(initial?.advanced ?? false);
+  const [result, setResult] = useState<SearchEventsResponse | null>(initial?.result ?? null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [validation, setValidation] = useState<"dates" | "budget" | null>(null);
-  const [localFilters, setLocalFilters] = useState<DiscoveryFilters>(defaultDiscoveryFilters);
-  const [searchPage, setSearchPage] = useState(1);
+  const [localFilters, setLocalFilters] = useState<DiscoveryFilters>(initial?.localFilters ?? defaultDiscoveryFilters);
+  const [searchPage, setSearchPage] = useState(initial?.searchPage ?? 1);
+  useRememberList("discover", {
+    keyword, city, dateFrom, dateTo, budget, free, access, category, advanced,
+    result, localFilters, searchPage,
+  });
   const now = useConcertClock();
   const through = observationClock(now);
   const filtered = result ? filterDiscovery(result.events, e => e, localFilters, now, result.freshness.stale, through) : [];
@@ -313,7 +320,7 @@ export function Discover() {
             {t("Quay lại danh mục sự kiện", "Back to event catalog")}
           </button>}
           {pending ? (
-            <Busy label={t("Đang tìm sự kiện…", "Finding events…")} />
+            <EventSkeleton label={t("Đang tìm sự kiện…", "Finding events…")} />
           ) : error ? (
             <ErrorNotice context="search" error={error} onRetry={() => void search()} />
           ) : result ? (
@@ -341,6 +348,10 @@ export function Discover() {
                 </>
               ) : result.discoveryLeads?.length ? null : (
                 <Empty
+                  action={<button type="button" className="button secondary"
+                    onClick={() => document.querySelector<HTMLInputElement>(".main-search input")?.focus()}>
+                    {t("Sửa từ khóa", "Edit search")}
+                  </button>}
                   title={t(
                     "Chưa tìm được sự kiện có đủ thông tin xác minh",
                     "No verifiable events found",
@@ -371,7 +382,7 @@ export function Discover() {
               <Sources evidence={result.evidence} />
             </>
           ) : (
-            <DiscoveryCatalog />
+            <DiscoveryCatalog initial={point?.catalog} />
           )}
         </section>
       </div>

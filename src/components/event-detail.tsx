@@ -1,5 +1,6 @@
 "use client";
-import { useSearchParams } from "next/navigation";
+import { eventOrigin } from "@/lib/list-return";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { eventArtwork } from "@/lib/event-artwork";
@@ -38,13 +39,16 @@ import {
   officialConcertUrl,
   officialSellerUrl,
 } from "@/lib/concerts";
-import { useConcertClock } from "@/lib/concert-clock";
+import { Venue } from "./map/venue";
+import { RelatedEvents } from "./related-events";
+import { scheduleState } from "@/lib/event-map";
+import { observationClock, useConcertClock } from "@/lib/concert-clock";
 import { calendarTime } from "@/lib/concert-calendar";
 import { ConcertCalendarAction } from "./concert-calendar-action";
 import { ConcertHistoryView } from "./concert-history";
 import {
   Busy,
-  DiscoverLink,
+  EventSkeleton,
   ErrorNotice,
   OfferPrice,
   PageHeading,
@@ -57,6 +61,8 @@ export function EventDetail({ id }: { id: string }) {
   const { locale, t, lowData } = useI18n();
   const now = useConcertClock();
   const fromDiscover = useSearchParams().get("from") === "discover";
+  const router = useRouter();
+  const [origin] = useState(() => eventOrigin(id));
   const cached = useCachedEvent(id);
   const [attempt, setAttempt] = useState(0);
   const [detail, setDetail] = useState<
@@ -113,6 +119,27 @@ export function EventDetail({ id }: { id: string }) {
   const [watching, setWatching] = useState(false);
   const [watchError, setWatchError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
+  const destination = origin ?? (event?.category === "concert" && !fromDiscover ? "/concerts" : "/");
+  const backLink = (
+    <Link
+      className="back-link"
+      href={destination}
+      onNavigate={(navigation) => {
+        if (!origin) return;
+        navigation.preventDefault();
+        router.back();
+      }}
+    >
+      <ArrowLeft size={16} aria-hidden="true" />
+      {destination === "/map"
+        ? t("Quay lại bản đồ", "Back to map")
+        : destination === "/concerts/calendar"
+        ? t("Quay lại lịch concert", "Back to concert calendar")
+        : destination === "/concerts"
+          ? t("Quay lại Concert Hub", "Back to Concert Hub")
+          : t("Quay lại khám phá", "Back to Discover")}
+    </Link>
+  );
   if (!event)
     return (
       <>
@@ -125,24 +152,34 @@ export function EventDetail({ id }: { id: string }) {
                 error={detail.error}
                 onRetry={retry}
               />
-              <DiscoverLink />
+              {backLink}
             </>
           ) : (
-            <Busy
-              label={t("Đang tải chi tiết sự kiện…", "Loading event details…")}
-            />
+            <>
+              {backLink}
+              <EventSkeleton variant="detail"
+                label={t("Đang tải chi tiết sự kiện…", "Loading event details…")} />
+            </>
           )}
         </div>
       </>
     );
   const e = event;
   const concert = e.category === "concert";
-  const calendar = concert && confirmed && calendarTime(
+  const lifecycle = confirmed ? scheduleState(e, observationClock(now)) : null;
+  const active = confirmed && !lifecycle;
+  const notice = {
+    ended: t("Sự kiện đã kết thúc.", "This event has ended."),
+    past: t("Đã qua ngày tổ chức. Chưa rõ giờ kết thúc.", "The scheduled date has passed. End time unknown."),
+    cancelled: t("Sự kiện đã bị hủy.", "This event has been cancelled."),
+    postponed: t("Sự kiện đã hoãn. Hãy kiểm tra lịch mới tại nguồn.", "This event is postponed. Check the source for updates."),
+  };
+  const calendar = active && calendarTime(
     { event: e, lastSyncedAt: null }, "performance", now,
   );
   const selectedOffer = e.offers.find((o) => o.id === selected);
   const preview = selectedOffer ?? (e.offers.length === 1 ? e.offers[0] : undefined);
-  const passOffer = preview && confirmed
+  const passOffer = preview && active
     ? currentConcertOffer(preview, e.evidence, now)
     : undefined;
   // Keep the full event name intact for search and assistive technology.
@@ -159,7 +196,7 @@ export function EventDetail({ id }: { id: string }) {
     verification.warnings.includes("TICKET_VERIFICATION_UNAVAILABLE");
   async function verify() {
     if (
-      !confirmed ||
+      !active ||
       verifying ||
       (verifyError && !canRetry) ||
       verification?.status === "UNKNOWN"
@@ -196,7 +233,7 @@ export function EventDetail({ id }: { id: string }) {
     }
   }
   async function watch() {
-    if (!confirmed || !consent || watching || saved) return;
+    if (!active || !consent || watching || saved) return;
     setWatching(true);
     setWatchError(null);
     try {
@@ -231,9 +268,9 @@ export function EventDetail({ id }: { id: string }) {
         <ErrorNotice context="event" error={detail.error} onRetry={retry} />
       )}
       {detail.status === "loading" && (
-        <Busy
-          label={t("Đang tải chi tiết sự kiện…", "Loading event details…")}
-        />
+        <p role="status" className="muted">
+          {t("Đang tải chi tiết sự kiện…", "Loading event details…")}
+        </p>
       )}
       <section className={`detail-hero ${styles.hero}`} aria-labelledby="event-name">
         {!lowData && (
@@ -242,13 +279,8 @@ export function EventDetail({ id }: { id: string }) {
           </div>
         )}
         <div className={styles.tools}>
-          <Link href={concert && !fromDiscover ? "/concerts" : "/"} className="back-link">
-            <ArrowLeft size={16} aria-hidden="true" />
-            {concert && !fromDiscover
-              ? t("Quay lại Concert Hub", "Back to Concert Hub")
-              : t("Quay lại khám phá", "Back to Discover")}
-          </Link>
-          {confirmed && <PassActions event={e} offer={passOffer} />}
+          {backLink}
+          {confirmed && <PassActions event={e} offer={passOffer} viewOnly={!active} />}
         </div>
         <div className={styles.caption}>
           <span className={styles.kind}>{categoryLabel(e.category, locale)}</span>
@@ -280,13 +312,7 @@ export function EventDetail({ id }: { id: string }) {
         </div>
         <div className="action-row">
           <SourceLink
-            url={
-              concert
-                ? confirmed
-                  ? officialConcertUrl(e, now)
-                  : null
-                : e.officialUrl
-            }
+            url={active && safeUrl(e.officialUrl)?.startsWith("https://") ? officialConcertUrl(e, now) : null}
           >
             {t("Website chính thức", "Official website")}
           </SourceLink>
@@ -300,7 +326,8 @@ export function EventDetail({ id }: { id: string }) {
         </div>
         {!lowData && <small className={styles.credit}>{t("Ảnh minh họa", "Illustrative artwork")}</small>}
       </section>
-      {confirmed && <TicketStub event={e} offer={passOffer} />}
+      {lifecycle && <p className="notice caution" role="status">{notice[lifecycle]}</p>}
+      {active && <TicketStub event={e} offer={passOffer} />}
       <div className="notice neutral">
         <Clock3 size={20} aria-hidden="true" />
         <p>
@@ -315,7 +342,7 @@ export function EventDetail({ id }: { id: string }) {
               )}
         </p>
       </div>
-      <div className="detail-grid">
+      <div className={`detail-grid ${styles.details}`}>
         <div className="aside-stack">
           {(e.description || e.organizer || calendar) && (
             <section className={`panel ${styles.about}`}>
@@ -331,7 +358,7 @@ export function EventDetail({ id }: { id: string }) {
               )}
             </section>
           )}
-          <section className="panel">
+          {!lifecycle && <section className="panel">
             <h2>{t("Vé và đăng ký", "Tickets & registration")}</h2>
             {e.offers.length === 0 ? (
               <p className="muted">
@@ -388,7 +415,7 @@ export function EventDetail({ id }: { id: string }) {
                     {confirmed && o.explanation && <p>{o.explanation}</p>}
                     {concert ? (
                       <>
-                        {confirmed && officialSellerUrl(o, e.evidence, now) ? (
+                        {confirmed && officialSellerUrl(o, e.evidence, now)?.startsWith("https://") ? (
                           <SourceLink
                             url={officialSellerUrl(o, e.evidence, now)}
                           >
@@ -426,9 +453,13 @@ export function EventDetail({ id }: { id: string }) {
                         </button>
                       </>
                     ) : (
-                      <SourceLink url={confirmed ? o.bookingUrl : null}>
-                        {t("Link đăng ký", "Registration link")}
-                      </SourceLink>
+                      confirmed && officialSellerUrl(o, e.evidence, now)?.startsWith("https://") ? (
+                        <SourceLink url={officialSellerUrl(o, e.evidence, now)}>
+                          {t("Link đăng ký", "Registration link")}
+                        </SourceLink>
+                      ) : (
+                        <p className="muted">{t("Chưa xác minh liên kết đăng ký.", "Registration link unverified.")}</p>
+                      )
                     )}
                     {o.evidenceIds.length > 0 && (
                       <Sources
@@ -566,7 +597,7 @@ export function EventDetail({ id }: { id: string }) {
                 )}
               </p>
             )}
-          </section>
+          </section>}
           <section className="panel">
             <h2>
               <Accessibility size={23} aria-hidden="true" />
@@ -592,8 +623,10 @@ export function EventDetail({ id }: { id: string }) {
           <section className="panel">
             <Sources evidence={e.evidence} />
           </section>
+          {confirmed && <RelatedEvents event={e} now={observationClock(now)} />}
         </div>
         <aside className="aside-stack">
+          {confirmed && <Venue event={e} now={observationClock(now)} />}
           <div className="panel">
             <Bookmark className="accent-icon" aria-hidden="true" />
             <h3>{t("Theo dõi cơ hội", "Watch this opportunity")}</h3>
@@ -606,7 +639,7 @@ export function EventDetail({ id }: { id: string }) {
             <label className="check-line">
               <input
                 type="checkbox"
-                disabled={!confirmed || watching || saved}
+                disabled={!active || watching || saved}
                 checked={consent}
                 onChange={(ev) => setConsent(ev.target.checked)}
               />
@@ -619,7 +652,7 @@ export function EventDetail({ id }: { id: string }) {
             </label>
             <button
               className="button primary"
-              disabled={!confirmed || !consent || watching || saved}
+              disabled={!active || !consent || watching || saved}
               onClick={() => void watch()}
             >
               {watching

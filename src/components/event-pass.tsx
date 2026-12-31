@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   AudioLines,
+  Copy,
   Pause,
   Play,
   Rotate3D,
@@ -114,6 +115,7 @@ type PassProps = {
   event: Event;
   /** Only pass offers that are current, validated and safe for display. */
   offer?: TicketOffer;
+  viewOnly?: boolean;
 };
 
 function PassPrice({ offer }: Pick<PassProps, "offer">) {
@@ -155,9 +157,12 @@ function PassCard({ event, offer }: PassProps) {
   const { t, locale, lowData } = useI18n();
   const still = useStill();
   const [turn, setTurn] = useState(0);
+  const [open, setOpen] = useState(false);
   const back = Math.abs(turn) % 2 === 1;
-  const start = useRef<number | null>(null);
-  const dragged = useRef(false);
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const ticket = useRef<HTMLButtonElement>(null);
+  const frame = useRef<number | null>(null);
+  const suppressClick = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const place =
     [event.venue, event.city].filter(Boolean).join(", ") ||
@@ -176,51 +181,76 @@ function PassCard({ event, offer }: PassProps) {
   const flip = back
     ? t("Xem mặt trước", "Show front")
     : t("Lật mặt sau", "Show back");
-  function tilt(element: HTMLButtonElement, x: number, y: number) {
-    element.style.setProperty("--tilt", x + "deg");
-    element.style.setProperty("--pitch", y + "deg");
-    element.style.setProperty("--shine", 42 + x * 1.3 + "%");
+  function resetPose() {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    start.current = null;
+    const el = ticket.current;
+    if (!el) return;
+    delete el.dataset.dragging;
+    for (const key of ["--tilt", "--pitch", "--drag", "--shine"])
+      el.style.removeProperty(key);
   }
+  useEffect(() => {
+    if (still) resetPose();
+    return resetPose;
+  }, [still]);
+
   function move(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary) return;
     const el = e.currentTarget;
-    if (start.current !== null) {
-      const delta = e.clientX - start.current;
-      if (Math.abs(delta) > 5) dragged.current = true;
-      if (!still)
-        tilt(
-          el,
-          Math.max(-180, Math.min(180, (200 * delta) / el.offsetWidth)),
-          0,
-        );
-    } else if (e.pointerType === "mouse" && !still) {
+    const { clientX, clientY, pointerType } = e;
+    const origin = start.current;
+    if (origin) {
+      if (e.pointerId !== origin.id) return;
+      if (Math.hypot(clientX - origin.x, clientY - origin.y) > 6)
+        suppressClick.current = true;
+      if (!suppressClick.current) return;
+    } else if (pointerType !== "mouse") return;
+    if (still || !dialog.current?.open) return;
+
+    // Keep hover tilt separate from the flip, coalescing high-rate pointer moves.
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
       const box = el.getBoundingClientRect();
-      tilt(
-        el,
-        ((e.clientX - box.left - box.width / 2) * 28) / box.width,
-        ((box.top + box.height / 2 - e.clientY) * 20) / box.height,
-      );
-    }
+      if (!box.width || !box.height) return;
+      if (origin) {
+        const drag = Math.max(-1, Math.min(1, (clientX - origin.x) / box.width));
+        el.dataset.dragging = "true";
+        el.style.setProperty("--drag", drag * 180 + "deg");
+      } else {
+        const x = (clientX - box.left) / box.width - 0.5;
+        const y = (clientY - box.top) / box.height - 0.5;
+        el.style.setProperty("--tilt", x * 26 + "deg");
+        el.style.setProperty("--pitch", -y * 18 + "deg");
+        el.style.setProperty("--shine", 48 + x * 74 + "%");
+      }
+    });
   }
   function end(e: PointerEvent<HTMLButtonElement>) {
-    if (!e.isPrimary) return;
-    const el = e.currentTarget;
-    if (start.current !== null && e.type === "pointerup") {
-      const fraction = (e.clientX - start.current) / el.offsetWidth;
-      if (Math.abs(fraction) > 0.19) {
-        dragged.current = true;
-        setTurn((n) => n + Math.sign(fraction));
+    const origin = start.current;
+    if (!origin || e.pointerId !== origin.id) return;
+    const dx = e.clientX - origin.x;
+    const dy = e.clientY - origin.y;
+    if (Math.hypot(dx, dy) > 6) suppressClick.current = true;
+    if (e.type === "pointerup") {
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > e.currentTarget.offsetWidth * 0.19) {
+        setTurn((n) => n + Math.sign(dx));
+      } else if (e.pointerType === "touch" && !suppressClick.current) {
+        // A tap during a swipe transition may not generate a compatibility click.
+        // Handle the completed touch once, keeping native keyboard activation.
+        suppressClick.current = true;
+        setTurn((n) => n + 1);
       }
     }
-    start.current = null;
-    delete el.dataset.dragging;
-    tilt(el, 0, 0);
+    resetPose();
   }
   return (
     <>
       <button
         type="button"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {setOpen(true); dialog.current?.showModal();}}
         aria-haspopup="dialog"
       >
         <Ticket size={19} aria-hidden="true" />
@@ -230,7 +260,7 @@ function PassCard({ event, offer }: PassProps) {
         ref={dialog}
         className={styles.dialog}
         aria-labelledby="pass-title"
-        onClose={() => setTurn(0)}
+        onClose={() => { resetPose(); setTurn(0); setOpen(false); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
@@ -251,82 +281,84 @@ function PassCard({ event, offer }: PassProps) {
         <div className={styles.space}>
           <button
             type="button"
+            ref={ticket}
             className={styles.ticket}
+            data-still={still}
             aria-describedby="pass-notice"
             onPointerDown={(e) => {
               if (!e.isPrimary || e.button !== 0) return;
-              start.current = e.clientX;
-              dragged.current = false;
+              resetPose();
+              start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+              suppressClick.current = false;
               e.currentTarget.setPointerCapture(e.pointerId);
-              e.currentTarget.dataset.dragging = "true";
             }}
             onPointerMove={move}
             onPointerUp={end}
             onPointerCancel={end}
-            onPointerLeave={(e) => {
-              if (start.current === null) end(e);
+            onLostPointerCapture={end}
+            onPointerLeave={() => {
+              if (start.current === null) resetPose();
             }}
             onClick={(e) => {
-              if (!e.detail || !dragged.current) setTurn((n) => n + 1);
-              dragged.current = false;
+              if (!e.detail || !suppressClick.current) setTurn((n) => n + 1);
+              suppressClick.current = false;
             }}
           >
-            <span
-              className={styles.inner}
-              style={{
-                transform:
-                  "rotateX(var(--pitch,0deg)) rotateY(calc(" +
-                  turn * 180 +
-                  "deg + var(--tilt,0deg)))",
-              }}
-            >
-              <span className="sr-only">{flip}</span>
-              <span className={styles.front} aria-hidden={back}>
-                <span className={styles.art}>
-                  {!lowData && (
-                    <Image
-                      fill
-                      unoptimized
-                      src={eventArtwork(event)}
-                      draggable={false}
-                      alt=""
-                    />
-                  )}
+            <span className={styles.lean}>
+              <span
+                className={styles.inner}
+                style={{
+                  transform: `rotateY(calc(${turn * 180}deg + var(--drag, 0deg)))`,
+                }}
+              >
+                <span className="sr-only">{flip}</span>
+                <span className={styles.front} aria-hidden={back}>
+                  <span className={styles.art}>
+                    {open && !lowData && (
+                      <Image
+                        fill
+                        unoptimized
+                        src={eventArtwork(event)}
+                        draggable={false}
+                        alt=""
+                      />
+                    )}
+                    <span className={styles.row}>
+                      {mark}
+                      <span>{categoryLabel(event.category, locale)}</span>
+                    </span>
+                    <span className={styles.stamp}>
+                      <AudioLines aria-hidden="true" />
+                    </span>
+                    <strong>{event.title}</strong>
+                  </span>
+                  <span className={styles.where}>
+                    <b>{time}</b>
+                    <span>{place}</span>
+                  </span>
+                  <span className={styles.bottom}>
+                    <span className={styles.barcode} aria-hidden="true" />
+                    <b>DEMO</b>
+                  </span>
+                </span>
+                <span className={styles.back} aria-hidden={!back}>
                   <span className={styles.row}>
                     {mark}
-                    <span>{categoryLabel(event.category, locale)}</span>
+                    <span>DEMO</span>
                   </span>
-                  <span className={styles.stamp}>
-                    <AudioLines aria-hidden="true" />
+                  <strong>{time}</strong>
+                  <PassLine label={t("Sự kiện", "Event")}>{event.title}</PassLine>
+                  <PassLine label={t("Địa điểm", "Venue")}>{place}</PassLine>
+                  <PassLine
+                    label={
+                      offer?.category || t("Giá tham khảo", "Reference price")
+                    }
+                  >
+                    <PassPrice offer={offer} />
+                  </PassLine>
+                  <span className={styles.bottom}>
+                    {t("Bản xem trước", "Preview")} <Ticket aria-hidden="true" />
                   </span>
-                  <strong>{event.title}</strong>
-                </span>
-                <span className={styles.where}>
-                  <b>{time}</b>
-                  <span>{place}</span>
-                </span>
-                <span className={styles.bottom}>
-                  <span className={styles.barcode} aria-hidden="true" />
-                  <b>DEMO</b>
-                </span>
-              </span>
-              <span className={styles.back} aria-hidden={!back}>
-                <span className={styles.row}>
-                  {mark}
-                  <span>DEMO</span>
-                </span>
-                <strong>{time}</strong>
-                <PassLine label={t("Sự kiện", "Event")}>{event.title}</PassLine>
-                <PassLine label={t("Địa điểm", "Venue")}>{place}</PassLine>
-                <PassLine
-                  label={
-                    offer?.category || t("Giá tham khảo", "Reference price")
-                  }
-                >
-                  <PassPrice offer={offer} />
-                </PassLine>
-                <span className={styles.bottom}>
-                  {t("Bản xem trước", "Preview")} <Ticket aria-hidden="true" />
                 </span>
               </span>
             </span>
@@ -377,10 +409,12 @@ export function PassActions(props: PassProps) {
   const { t } = useI18n();
   const [fallback, setFallback] = useState("");
   const [copied, setCopied] = useState(false);
-  async function share() {
+  async function share(copyOnly = false) {
+    setCopied(false);
+    setFallback("");
     const url = window.location.origin + window.location.pathname;
     try {
-      if (navigator.share) {
+      if (!copyOnly && navigator.share) {
         await navigator.share({ title: props.event.title, url });
       } else {
         await navigator.clipboard.writeText(url);
@@ -393,13 +427,17 @@ export function PassActions(props: PassProps) {
   }
   return (
     <div className={styles.actions}>
-      <PassCard {...props} />
+      {!props.viewOnly && <PassCard {...props} />}
       <button
         type="button"
         aria-label={t("Chia sẻ sự kiện", "Share event")}
         onClick={() => void share()}
       >
         <Share2 size={17} />
+      </button>
+      <button type="button" aria-label={t("Sao chép liên kết", "Copy link")}
+        title={t("Sao chép liên kết", "Copy link")} onClick={() => void share(true)}>
+        <Copy size={17} />
       </button>
       {copied && <small role="status">{t("Đã sao chép", "Copied")}</small>}
       {fallback && (

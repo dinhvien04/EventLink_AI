@@ -1,5 +1,7 @@
+import { mapPage, mapCursor, publicPoint, type MapFilter } from "./catalog-map.ts";
 import type { CatalogSearchResponse, SearchEventsRequest } from "../../contracts/eventlink.ts";
-import { vietnamCity, type TrustPolicy } from "../events/extraction.ts";
+import type { TrustPolicy } from "../events/extraction.ts";
+import { catalogLocation, cities, foldCatalog } from "../../lib/catalog-location.ts";
 import { publicCatalogEvent } from "../events/catalog-view.ts";
 import { InputError, parseSearch } from "../events/validation.ts";
 import { authoritative, getCatalogEvents } from "./catalog.ts";
@@ -9,15 +11,14 @@ import { reviewedSecondaryScheduleUrls } from "../events/reviewed-schedule-urls.
 import { activeCatalogWindow } from "./catalog-lifecycle.ts";
 
 export const catalogEnabled = () => process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED === "1";
-export const foldCatalog = (value: string) => value.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
-const cityAliases = [
- ["ha noi","hanoi"],["ho chi minh","hcm","hcmc","sai gon","saigon"],["da nang","danang"],
- ["hai phong","haiphong"],["da lat","dalat"],["quy nhon"],["quang ngai"],["can tho"],["hue"],["nha trang"],
- ["vung tau"],["bien hoa"],["buon ma thuot"],["ha long"],
-];
-function cities(value:string) {
- const key=vietnamCity(value), aliases=cityAliases.find(a=>a[0]===key);
- return [...new Set([foldCatalog(value),...(aliases??[]).flatMap(a=>[a,"tp "+a,"thanh pho "+a,a+" city"])])];
+export { foldCatalog };
+export function catalogCityFilter(city:string) {
+ const {aliases, vietnamOnly: vn}=catalogLocation(city);
+ return {
+   predicate:"workspace_catalog_fold(e.city) IN ("+aliases.map(()=>"?").join(",")+")"+
+     (vn?" AND (e.country IS NULL OR workspace_catalog_fold(e.country) IN ('vn','viet nam','vietnam'))":""),
+   aliases,
+ };
 }
 // Only parse an anchored category phrase. Never remove arbitrary city or
 // stop words from a title. Quoted keywords keep their literal meaning.
@@ -73,7 +74,7 @@ export function catalogQueryParams(url:URL){
  decodeCursor(cursor); // Reject malformed input before the route resolves its database.
  return {search:parseSearch(raw),limit,cursor};
 }
-export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy}={}):Promise<CatalogSearchResponse>{
+export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy;map?:MapFilter}={}):Promise<CatalogSearchResponse>{
  const limit=opts.limit??12;
  if(!Number.isInteger(limit)||limit<1||limit>20)throw new InputError("Invalid catalog limit.");
  const cursor=decodeCursor(opts.cursor), trust=opts.trust??manualCatalogTrust();
@@ -84,9 +85,8 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  const params:SqlValue[]=[...secondaryUrls,now];
  const add=(predicate:string,...values:SqlValue[])=>{conditions.push(predicate);params.push(...values);};
  if(search.city){
-  const alias=cities(search.city);
-  add("workspace_catalog_fold(e.city) IN ("+alias.map(()=>"?").join(",")+")",...alias);
-  if(vietnamCity(search.city))add("(e.country IS NULL OR workspace_catalog_fold(e.country) IN ('vn','viet nam','vietnam'))");
+  const {predicate,aliases}=catalogCityFilter(search.city);
+  add(predicate,...aliases);
  }
  if(search.categories?.length)add("e.category IN ("+search.categories.map(()=>"?").join(",")+")",...search.categories);
  if(search.dateFrom)add("e.starts_at>=?",localMidnight(search.dateFrom));
@@ -110,7 +110,9 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
   else add("(e.starts_at IS NULL OR e.starts_at>? OR (e.starts_at=? AND e.id>?))",cursor.starts_at,cursor.starts_at,cursor.id);
  }
  // Bounded candidate hydration; a page may be sparse after current trust/price checks.
- const candidates=await rows<Candidate>(db,"SELECT e.id,e.starts_at FROM workspace_events e WHERE "+conditions.join(" AND ")+" ORDER BY e.starts_at ASC NULLS LAST,e.id LIMIT ?",...params,limit+1);
+ const markers=opts.map?await mapPage(db,opts.map,conditions.join(" AND "),params,now,limit):null;
+ const points=new Map(markers?.map(row=>[row.id,row]));
+ const candidates=markers??await rows<Candidate>(db,"SELECT e.id,e.starts_at FROM workspace_events e WHERE "+conditions.join(" AND ")+" ORDER BY e.starts_at ASC NULLS LAST,e.id LIMIT ?",...params,limit+1);
  const selected=candidates.slice(0,limit);
  const events=(await getCatalogEvents(db,selected.map(r=>r.id),now)).flatMap(entry=>{
   // Re-evaluate current reviewed hosts rather than treating old authority as perpetual.
@@ -123,11 +125,18 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
   if(search.accessibilityPreferences?.length&&(event.accessibility.status!=="verified"||!search.accessibilityPreferences.every(p=>foldCatalog(event.accessibility.details??"").includes(foldCatalog(p)))))return [];
   if(search.freeOnly&&!event.offers.some(o=>o.priceMin===0&&o.priceMax===0))return [];
   if(search.maxBudget!==undefined&&!event.offers.some(o=>o.priceMax!==null&&o.priceMax<=search.maxBudget!&&(o.currency==="VND"||o.priceMax===0)))return [];
+  if(opts.map){
+    const point=points.get(entry.id);
+    if(!point||point.city!==event.city||point.venue!==event.venue)return [];
+    const location=publicPoint(point,!!opts.map.near);
+    if(!location)return [];
+    return [Object.assign(event,{location})];
+  }
   return [event];
  });
  const evidence=[...new Map(events.flatMap(e=>e.evidence).map(e=>[e.id,e])).values()];
  const checkedAt=evidence.map(e=>e.retrievedAt).sort().at(-1)??null;
- return {events,evidence,persistedEventIds:events.map(e=>e.id),freshness:{checkedAt,stale:true},searchSource:"catalog",warnings:[events.length?"CATALOG_SNAPSHOT":"CATALOG_EMPTY",...(search.accessibilityPreferences?.length?["CATALOG_ACCESSIBILITY_UNCONFIRMED"]:[])],nextCursor:candidates.length>limit?encodeCursor(selected.at(-1)!):null};
+ return {events,evidence,persistedEventIds:events.map(e=>e.id),freshness:{checkedAt,stale:true},searchSource:"catalog",warnings:[events.length?"CATALOG_SNAPSHOT":"CATALOG_EMPTY",...(search.accessibilityPreferences?.length?["CATALOG_ACCESSIBILITY_UNCONFIRMED"]:[])],nextCursor:candidates.length>limit?(markers?mapCursor(markers[limit-1]):encodeCursor(selected.at(-1)!)):null};
 }
 
 /** Interactive search only. GET pagination still returns exactly one keyset page.
