@@ -79,3 +79,27 @@ test("offline recovery preserves released facts and audits only new, distinct pe
   assert.equal(db.sqlite.prepare("SELECT title FROM workspace_events WHERE id=?").get(original.event.id)?.title,original.event.title);
   assert.equal(db.sqlite.prepare("SELECT count(*) AS n FROM workspace_catalog_imports").get()?.n,70);
 });
+
+test("a ledger failure rolls back the new occurrence and its evidence, then a retry is idempotent",async t=>{
+  const db=new SqliteWorkspace();
+  t.after(()=>db.close());
+  await loadRelease(db,now);
+  const item:ReviewedCatalogItem=read("nationwide-research-round2/release/catalog-batch-04").items[0];
+  item.occurrenceKey+="-rollback";
+  item.event.id="event_abcdefabcdefabcdefabcdef";
+  item.event.startsAt="2027-01-09T12:30:00.000Z";
+  item.event.endsAt="2027-01-09T14:10:00.000Z";
+  item.event.evidence.forEach(e=>e.id="rollback-"+e.id);
+  const run=async()=>(await checkNewEvents(db,{version:1,items:[item]},now))[0].status;
+  const counts=()=>["workspace_events","workspace_evidence","workspace_catalog_imports"].map(table=>
+    db.sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get()?.n);
+  const before=counts();
+  db.sqlite.exec("CREATE TEMP TRIGGER stop_ledger BEFORE INSERT ON workspace_catalog_imports BEGIN SELECT RAISE(ABORT,'stop ledger'); END");
+  assert.equal(await run(),"CONFLICT_OR_INVALID");
+  assert.deepEqual(counts(),before);
+  db.sqlite.exec("DROP TRIGGER stop_ledger");
+  assert.equal(await run(),"INSERT_AND_REPLAY_OK");
+  assert.equal(await run(),"REPLAYED");
+  assert.equal(counts()[0],70);
+  assert.equal(counts()[2],70);
+});

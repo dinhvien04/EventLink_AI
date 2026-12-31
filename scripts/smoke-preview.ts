@@ -7,7 +7,7 @@ const production = "https://eventlink-ai.vercel.app";
 export function target(input: string, live = false) {
   const url = new URL(input);
   if ((input !== url.origin && input !== url.origin + "/") ||
-    !(live ? url.origin === production : /^https:\/\/eventlink-ai-[a-z0-9-]+\.vercel\.app$/.test(url.origin))) {
+    !(live ? url.origin === production : /^https:\/\/eventlink-(?:ai-[a-z0-9-]+|[a-z0-9]{9}-dinhvien04s-projects)\.vercel\.app$/.test(url.origin))) {
     throw Error("Unsupported deployment");
   }
   return url.origin;

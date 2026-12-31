@@ -19,6 +19,11 @@ test("requires a specific Preview or explicit production mode with canonical ori
     preview + ".example.org", "https://other.vercel.app", "https://localhost"]) {
     assert.throws(() => target(input));
   }
+  const hashPreview = "https://eventlink-7whlbgy6d-dinhvien04s-projects.vercel.app";
+  assert.equal(target(hashPreview), hashPreview);
+  assert.throws(() => target(hashPreview.replace("dinhvien04s", "untrusted")));
+  assert.throws(() => target(hashPreview.replace("7whlbgy6d", "not-a-hash")));
+  assert.throws(() => target(hashPreview, true));
   assert.equal(target(preview + "/"), preview);
   assert.equal(target(production, true), production);
   assert.throws(() => target(preview, true));
