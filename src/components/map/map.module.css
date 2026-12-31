@@ -393,3 +393,16 @@
 .related a { display: grid; gap: 5px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .related a:hover strong {color: var(--lime)}
 .related h3 {color:var(--lime);margin-top:14px}
+.zoom button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.cycle {
+  width: fit-content;
+  background: #262d1b;
+  color: var(--lime);
+  border-radius: 12px;
+  border: 1px solid #525f3b;
+  padding: 8px 12px;
+  font-weight: 700;
+}

@@ -162,9 +162,9 @@ function Facts({ row }: { row: MapRow }) {
 export function EventMap() {
   const { t, locale } = useI18n();
   const restored = useListReturn()?.map;
-  const [state, setState] = useState<MapSnapshot & { mapUnavailable?: boolean }>(
-    restored ?? empty,
-  );
+  const [state, setState] = useState<
+    MapSnapshot & { mapUnavailable?: boolean }
+  >(restored ?? empty);
   const { events, filters, persisted, cursor, selected, expanded } = state;
   useRememberList("map", state);
   const [loading, setLoading] = useState(!restored);
@@ -175,7 +175,7 @@ export function EventMap() {
     "idle",
   );
   const locationSeq = useRef(0);
-  const [usedLocation, setUsedLocation] = useState(false);
+
   const [batch, setBatch] = useState<{
     catalog: string | null;
     map?: string | null;
@@ -283,6 +283,15 @@ export function EventMap() {
     [rows],
   );
   const current = rows.find((r) => r.event.id === selected);
+  const sameVenue = current?.point
+    ? rows.filter(
+        ({ point }) =>
+          point &&
+          point.latitude === current.point?.latitude &&
+          point.longitude === current.point.longitude,
+      )
+    : [];
+  const position = current ? sameVenue.indexOf(current) : -1;
   const select = useCallback((id?: string) => {
     setState((prev) => ({
       ...prev,
@@ -302,7 +311,18 @@ export function EventMap() {
     (view: MapSnapshot["view"]) => setState((p) => ({ ...p, view })),
     [],
   );
+  function stopLocation() {
+    locationSeq.current++;
+    setOrigin(undefined);
+    setLocation("idle");
+    setRadius(10);
+  }
+  function resetView() {
+    stopLocation();
+    setState((prev) => ({ ...prev, view: undefined, selected: undefined }));
+  }
   function change(patch: Partial<typeof filters>) {
+    if (location === "pending") stopLocation();
     setState((prev) => ({
       ...prev,
       filters: { ...prev.filters, ...patch },
@@ -312,13 +332,12 @@ export function EventMap() {
     list.current?.scrollTo(0, 0);
   }
   function locate() {
-    const seq = ++locationSeq.current;
     if (origin || location === "pending") {
-      setOrigin(undefined);
-      setLocation("idle");
+      resetView();
       return;
     }
-    if (!pins.length) return;
+    if (!pins.length || state.mapUnavailable || loading) return;
+    const seq = ++locationSeq.current;
     setLocation("pending");
     function denied() {
       if (locationSeq.current === seq) setLocation("denied");
@@ -331,7 +350,6 @@ export function EventMap() {
           const { latitude, longitude } = coords;
           if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180))
             return denied();
-          setUsedLocation(true);
           setOrigin({ latitude, longitude });
           setLocation("idle");
           change({});
@@ -367,7 +385,10 @@ export function EventMap() {
             <select
               aria-label={t("Bán kính", "Radius")}
               value={radius}
-              onChange={(e) => setRadius(Number(e.target.value))}
+              onChange={(e) => {
+                setRadius(Number(e.target.value));
+                change({});
+              }}
             >
               {[2, 5, 10, 20, 50].map((k) => (
                 <option key={k} value={k}>
@@ -379,7 +400,11 @@ export function EventMap() {
           <button
             className="button primary"
             onClick={locate}
-            disabled={!pins.length && !origin && location !== "pending"}
+            disabled={
+              (!pins.length || loading || state.mapUnavailable) &&
+              !origin &&
+              location !== "pending"
+            }
             aria-pressed={!!origin}
           >
             <LocateFixed size={18} />
@@ -430,7 +455,13 @@ export function EventMap() {
           value={filters.budget}
           onChange={(e) => change({ budget: e.target.value })}
         />
-        <button type="button" onClick={() => change(defaults)}>
+        <button
+          type="button"
+          onClick={() => {
+            change(defaults);
+            if (origin) resetView();
+          }}
+        >
           {t("Xóa lọc", "Reset")}
         </button>
       </div>
@@ -526,6 +557,7 @@ export function EventMap() {
                     <Watch id={row.event.id} />
                   ) : (
                     <Link
+                      prefetch={false}
                       href={"/events/" + encodeURIComponent(row.event.id)}
                       className="text-button"
                     >
@@ -536,7 +568,9 @@ export function EventMap() {
               </article>
             ))}
             {loading && <Busy />}
-            {!loading && !!error && <ErrorNotice error={error} onRetry={more} />}
+            {!loading && !!error && (
+              <ErrorNotice error={error} onRetry={more} />
+            )}
             {!loading && !error && !rows.length && (
               <p>
                 {t(
@@ -557,8 +591,11 @@ export function EventMap() {
             pins={pins}
             selected={current?.event.id}
             onSelect={select}
-            initial={restored?.view}
-            onView={usedLocation ? undefined : saveView}
+            // Discard the GPS viewport and tile opt-in when switching modes.
+            key={origin ? "near" : "public"}
+            initial={origin ? undefined : state.view}
+            onReset={resetView}
+            onView={origin ? undefined : saveView}
             origin={origin}
             radius={radius}
           />
@@ -571,6 +608,20 @@ export function EventMap() {
               >
                 <X size={17} />
               </button>
+              {sameVenue.length > 1 && (
+                <button
+                  className={styles.cycle}
+                  aria-label={t("Suất tiếp theo tại đây", "Next event here")}
+                  onClick={() =>
+                    select(
+                      sameVenue[(position + 1) % sameVenue.length].event.id,
+                    )
+                  }
+                >
+                  {t("Cùng địa điểm", "At this venue")} · {position + 1}/
+                  {sameVenue.length} →
+                </button>
+              )}
               <Facts row={current} />
               <div className={styles.actions}>
                 <Link

@@ -4,7 +4,7 @@ import L from "leaflet";
 import type { MultiPolygon } from "geojson";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
-import { Layers, Minus, Plus, Scan } from "lucide-react";
+import { Focus, Layers, Minus, Plus, Scan } from "lucide-react";
 import { useI18n } from "@/i18n/locale";
 import { groupPoints, type Position, type VenuePoint } from "@/lib/event-map";
 import { categoryLabel } from "@/lib/event-labels";
@@ -21,7 +21,8 @@ export type View = { lat: number; lng: number; zoom: number };
 type Props = {
   pins: Pin[];
   selected?: string;
-  onSelect?: (id: string) => void;
+  onSelect?: (id?: string) => void;
+  onReset?: () => void;
   initial?: View;
   onView?: (view: View) => void;
   origin?: Position;
@@ -67,6 +68,7 @@ export default function Atlas({
   pins,
   selected,
   onSelect,
+  onReset,
   initial,
   onView,
   origin,
@@ -107,7 +109,9 @@ export default function Atlas({
     const redraw = () => setZoom(m.getZoom());
     redraw();
     m.on("zoomend", redraw);
-    const resize = new ResizeObserver(() => m.invalidateSize({ pan: false }));
+    const resize = new ResizeObserver(() =>
+      m.invalidateSize({ animate: false }),
+    );
     resize.observe(node);
     setMap(m);
     return () => {
@@ -257,6 +261,16 @@ export default function Atlas({
       layer.remove();
     };
   }, [map, zoom, pins, selected, onSelect, t, locale]);
+  function fitPins() {
+    if (!map || !pins.length) return;
+    onSelect?.();
+    map.fitBounds(L.latLngBounds(pins.map((p) => latlng(p.point))), {
+      maxZoom: 14,
+      paddingTopLeft: [32, 62],
+      paddingBottomRight: [62, 62],
+      animate: false,
+    });
+  }
   return (
     <div className={styles.atlas}>
       <div
@@ -283,10 +297,25 @@ export default function Atlas({
         <button
           type="button"
           aria-label={t("Xem toàn quốc", "Show Vietnam")}
-          onClick={() => map && home(map)}
+          title={t("Xem toàn quốc", "Show Vietnam")}
+          onClick={() => {
+            if (map) home(map);
+            onReset?.();
+          }}
         >
           <Scan size={18} />
         </button>
+        {!mini && (
+          <button
+            type="button"
+            disabled={!map || !pins.length}
+            aria-label={t("Vừa khung các ghim", "Fit results")}
+            title={t("Vừa khung các ghim", "Fit results")}
+            onClick={fitPins}
+          >
+            <Focus size={18} />
+          </button>
+        )}
       </div>
       <button
         type="button"
