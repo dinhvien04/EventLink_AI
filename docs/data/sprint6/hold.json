@@ -1,0 +1,764 @@
+{
+  "input": "docs/data/sprint5/events.json",
+  "reviewedAt": "2026-12-31T05:37:54.705Z",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "rights": "HOLD_PERMISSION",
+  "automationAllowed": false,
+  "rows": [
+    {
+      "candidateId": "s5-c-01-001",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 92",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-52-002",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 93",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-75-003",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 94",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-40-004",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 95",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-37-005",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 96",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-31-006",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 97",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-007",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 98",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-008",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 99",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-38-009",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 100",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-42-010",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 103",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-48-011",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 102",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-24-012",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 101",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-37-013",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 105",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-014",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 104",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-52-015",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 106",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-24-016",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 107",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-37-017",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 108",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-018",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 109",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-31-019",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 110",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-48-020",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 111",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-75-021",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 112",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-022",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 113",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-38-023",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 114",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-42-024",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 115",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-025",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 116",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-40-026",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 117",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-37-027",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 118",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-028",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.1 MT 119",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-48-029",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 120",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-42-030",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 121",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-75-031",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 122",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-032",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 123",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-52-033",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 124",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-37-034",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 125",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-035",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 126",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-52-036",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 127",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-40-037",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 128",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-31-038",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 129",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-37-039",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 131",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-040",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 130",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-041",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 132",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-24-042",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 133",
+      "status": "HOLD_UNVERIFIED",
+      "issue": "CONDITIONAL_ACL"
+    },
+    {
+      "candidateId": "s5-c-01-043",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 134",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-38-044",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 135",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-24-045",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 136",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-40-046",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 137",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-48-047",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 138",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-37-048",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 139",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-049",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 140",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-48-050",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 141",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-75-051",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 142",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-37-052",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 143",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-053",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 144",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-52-054",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 145",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-42-055",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 146",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-01-056",
+      "sourceId": "s5-vpf1",
+      "evidence": "PDF p.2 MT 147",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-80-057",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 92",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-058",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 93",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-68-059",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 94",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-19-060",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 95",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-33-061",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 96",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "proposedTitle": "V.League 2 · Công an nhân dân – Xuân Thiện Phú Thọ"
+    },
+    {
+      "candidateId": "s5-c-79-062",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 97",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-92-063",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 98",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-064",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 99",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-065",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 100",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-46-066",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 101",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-25-067",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 102",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "proposedTitle": "V.League 2 · Xuân Thiện Phú Thọ – Thép Cần Thơ"
+    },
+    {
+      "candidateId": "s5-c-52-068",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 103",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-56-069",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 104",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-33-070",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 105",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-071",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 106",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "proposedTitle": "V.League 2 · Bình Minh Sài Gòn – Xuân Thiện Phú Thọ"
+    },
+    {
+      "candidateId": "s5-c-52-072",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 107",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-80-073",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 108",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-56-074",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 109",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-92-075",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 110",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-68-076",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 111",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-33-077",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 112",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-078",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 113",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-25-079",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 114",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "proposedTitle": "V.League 2 · Xuân Thiện Phú Thọ – Quy Nhơn United"
+    },
+    {
+      "candidateId": "s5-c-46-080",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 115",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-33-081",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 116",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-19-082",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 117",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-083",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 118",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-084",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.3 MT 119",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-68-085",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 120",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "proposedTitle": "V.League 2 · Lâm Đồng – Xuân Thiện Phú Thọ"
+    },
+    {
+      "candidateId": "s5-c-79-086",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 121",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-80-087",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 122",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-56-088",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 123",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-33-089",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 124",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-090",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 125",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-091",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 126",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-092",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 127",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-92-093",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 128",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-46-094",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 129",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-19-095",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 130",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-80-096",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 131",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "proposedTitle": "V.League 2 · Long An – Xuân Thiện Phú Thọ"
+    },
+    {
+      "candidateId": "s5-c-52-097",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 132",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-33-098",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 133",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-099",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 134",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-25-100",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 135",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "proposedTitle": "V.League 2 · Xuân Thiện Phú Thọ – TP. Hồ Chí Minh"
+    },
+    {
+      "candidateId": "s5-c-46-101",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 136",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-52-102",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 137",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-56-103",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 138",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-19-104",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 139",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-33-105",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 140",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-80-106",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 141",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-107",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 142",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-68-108",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 143",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-56-109",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 144",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-110",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 145",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "proposedTitle": "V.League 2 · Becamex TP. HCM – Xuân Thiện Phú Thọ"
+    },
+    {
+      "candidateId": "s5-c-79-111",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 146",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-33-112",
+      "sourceId": "s5-vpf2",
+      "evidence": "PDF p.4 MT 147",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-75-113",
+      "sourceId": "s5-chonthanh",
+      "evidence": "WEB_INDEX · 2027-01-27",
+      "status": "HOLD_UNVERIFIED",
+      "issue": "TENTATIVE_NO_CONFIRMED_START"
+    },
+    {
+      "candidateId": "s5-c-19-114",
+      "sourceId": "s5-yenphong",
+      "evidence": "WEB_INDEX · 2027-02-12",
+      "status": "HOLD_UNVERIFIED",
+      "issue": "TENTATIVE_NO_CONFIRMED_START"
+    },
+    {
+      "candidateId": "s5-c-79-115",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh B2",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-116",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh A, B1",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-117",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh B1",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-118",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh A2",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-119",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh A1",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-120",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh B",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-121",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh B2",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-122",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh A2",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-123",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh A2",
+      "status": "HOLD_SOURCE_RIGHTS"
+    },
+    {
+      "candidateId": "s5-c-79-124",
+      "sourceId": "s5-secc",
+      "evidence": "SECC · SECC, sảnh B",
+      "status": "HOLD_SOURCE_RIGHTS"
+    }
+  ]
+}

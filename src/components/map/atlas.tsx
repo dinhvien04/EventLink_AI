@@ -4,7 +4,7 @@ import L from "leaflet";
 import type { MultiPolygon } from "geojson";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
-import { Layers, Minus, Plus, Scan } from "lucide-react";
+import { Focus, Layers, Minus, Plus, Scan } from "lucide-react";
 import { useI18n } from "@/i18n/locale";
 import { groupPoints, type Position, type VenuePoint } from "@/lib/event-map";
 import { categoryLabel } from "@/lib/event-labels";
@@ -21,7 +21,8 @@ export type View = { lat: number; lng: number; zoom: number };
 type Props = {
   pins: Pin[];
   selected?: string;
-  onSelect?: (id: string) => void;
+  onSelect?: (id?: string) => void;
+  onReset?: () => void;
   initial?: View;
   onView?: (view: View) => void;
   origin?: Position;
@@ -67,6 +68,7 @@ export default function Atlas({
   pins,
   selected,
   onSelect,
+  onReset,
   initial,
   onView,
   origin,
@@ -107,7 +109,9 @@ export default function Atlas({
     const redraw = () => setZoom(m.getZoom());
     redraw();
     m.on("zoomend", redraw);
-    const resize = new ResizeObserver(() => m.invalidateSize({ pan: false }));
+    const resize = new ResizeObserver(() =>
+      m.invalidateSize({ animate: false }),
+    );
     resize.observe(node);
     setMap(m);
     return () => {
@@ -162,9 +166,27 @@ export default function Atlas({
   useEffect(() => {
     if (!map || street) return;
     const layer = L.layerGroup().addTo(map);
+    // Place text around the actual projected pins without moving the city
+    // anchor. Avoid layout reads while dragging or zooming the map.
+    const points = pins.map(({ point }) => map.project(latlng(point), zoom));
     for (const [name, y, x, min] of labels) {
       if (zoom < min) continue;
+      const anchor = map.project([y, x], zoom);
+      const width = 12 + name.length * 9;
+      const shift = [0, 42, -42].find((offset) =>
+        points.every(
+          (p) =>
+            p.x < anchor.x - width * 0.15 - 28 ||
+            p.x > anchor.x + width * 0.85 + 28 ||
+            Math.abs(p.y - anchor.y - offset) > 37,
+        ),
+      );
+      if (shift === undefined) continue;
       const text = document.createElement("span");
+      if (shift) {
+        text.dataset.shifted = "true";
+        text.style.translate = "0 " + shift + "px";
+      }
       text.textContent = name;
       L.marker([y, x], {
         interactive: false,
@@ -180,7 +202,7 @@ export default function Atlas({
     return () => {
       layer.remove();
     };
-  }, [map, zoom, street]);
+  }, [map, zoom, street, pins]);
   useEffect(() => {
     if (!map || !origin || !radius) return;
     const circle = L.circle(latlng(origin), {
@@ -257,6 +279,16 @@ export default function Atlas({
       layer.remove();
     };
   }, [map, zoom, pins, selected, onSelect, t, locale]);
+  function fitPins() {
+    if (!map || !pins.length) return;
+    onSelect?.();
+    map.fitBounds(L.latLngBounds(pins.map((p) => latlng(p.point))), {
+      maxZoom: 14,
+      paddingTopLeft: [32, 62],
+      paddingBottomRight: [62, 62],
+      animate: false,
+    });
+  }
   return (
     <div className={styles.atlas}>
       <div
@@ -283,10 +315,25 @@ export default function Atlas({
         <button
           type="button"
           aria-label={t("Xem toàn quốc", "Show Vietnam")}
-          onClick={() => map && home(map)}
+          title={t("Xem toàn quốc", "Show Vietnam")}
+          onClick={() => {
+            if (map) home(map);
+            onReset?.();
+          }}
         >
           <Scan size={18} />
         </button>
+        {!mini && (
+          <button
+            type="button"
+            disabled={!map || !pins.length}
+            aria-label={t("Vừa khung các ghim", "Fit results")}
+            title={t("Vừa khung các ghim", "Fit results")}
+            onClick={fitPins}
+          >
+            <Focus size={18} />
+          </button>
+        )}
       </div>
       <button
         type="button"
@@ -312,7 +359,11 @@ export default function Atlas({
         </small>
       )}
       <div className={styles.credit}>
-        {street ? (
+        {(street ||
+          pins.some(
+            (p) =>
+              new URL(p.point.sourceUrl).hostname === "www.openstreetmap.org",
+          )) && (
           <a
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
@@ -320,7 +371,8 @@ export default function Atlas({
           >
             © OpenStreetMap contributors
           </a>
-        ) : (
+        )}
+        {!street && (
           <>
             <a
               href="https://www.naturalearthdata.com/"

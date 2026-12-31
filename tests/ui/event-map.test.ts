@@ -148,3 +148,27 @@ test("nearby pins cluster in screen space without losing simultaneous performanc
     [3, 1],
   );
 });
+
+test("province search follows catalog aliases without assigning a locality to a province", () => {
+  const events = ["Vân Đồn", "Móng Cái", "Quảng Ninh", "Hạ Long", "Hà Nội"].map(
+    (city) => ({ ...event, city, id: city, venue: "TEST", location: null }),
+  );
+  const search = (search: string) =>
+    mapRows(events, { ...defaults, search }, now).map((r) => r.event.city);
+  assert.deepEqual(search("tỉnh Quảng Ninh"), [
+    "Vân Đồn",
+    "Móng Cái",
+    "Quảng Ninh",
+    "Hạ Long",
+  ]);
+  assert.deepEqual(search("van don"), ["Vân Đồn"]);
+  assert.deepEqual(search("Hanoi City"), ["Hà Nội"]);
+});
+
+test("screen clusters preserve the earliest matching anchor across grid boundaries", () => {
+  const pins = [45, 124, 85, 170, 44, 0].map((x) => ({ x, y: 42 }));
+  assert.deepEqual(
+    groupPoints(pins).map((group) => group.map((p) => p.x)),
+    [[45, 85, 44, 0], [124], [170]],
+  );
+});
