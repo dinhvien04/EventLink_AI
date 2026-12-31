@@ -598,3 +598,46 @@ test("city label stays readable when a cluster covers the city anchor", async ({
     b = await label.boundingBox();
   expect(a!.y + a!.height <= b!.y || b!.y + b!.height <= a!.y).toBe(true);
 });
+
+test("Sprint 7 map highlights clusters, restores list, expands, and preserves rows offline", async ({
+  page,
+  context,
+}) => {
+  const requests = await setup(page);
+  await page.goto("/map?eventId=far");
+  await expect(page.locator("main aside img")).toBeVisible();
+  await page.getByRole("button", { name: "Xem toàn quốc" }).click();
+  await page.locator("#map-list article").first().hover();
+  await expect(
+    page.locator('[data-kind="cluster"][data-highlight="true"]'),
+  ).toHaveCount(1);
+  await page.getByRole("button", { name: "Danh sách", exact: true }).click();
+  await expect(page.locator(".leaflet-container")).toHaveCount(0);
+  await page.getByRole("button", { name: "Bản đồ", exact: true }).click();
+  await expect(page.locator("#map-list")).not.toBeVisible();
+  await page.getByRole("button", { name: "Toàn màn hình" }).click();
+  await expect(page.locator('[data-full="true"]')).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[data-full="true"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Kết hợp" }).click();
+  await context.setOffline(true);
+  await expect(page.getByText(/Đang ngoại tuyến/)).toBeVisible();
+  await expect(page.locator("#map-list article")).toHaveCount(4);
+  await context.setOffline(false);
+  expect(requests()).toBe(1);
+});
+test("Sprint 7 drag sheet handle in either direction", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await page.goto("/map");
+  const handle = page.locator('[aria-controls="map-list"]');
+  for (const delta of [64, -64]) {
+    await handle.scrollIntoViewIfNeeded();
+    const box = (await handle.boundingBox())!;
+    await page.mouse.move(box.x + 40, box.y + 16);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 40, box.y + 16 + delta, { steps: 4 });
+    await page.mouse.up();
+    await expect(handle).toHaveAttribute("aria-expanded", String(delta < 0));
+  }
+});
