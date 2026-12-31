@@ -162,7 +162,9 @@ function Facts({ row }: { row: MapRow }) {
 export function EventMap() {
   const { t, locale } = useI18n();
   const restored = useListReturn()?.map;
-  const [state, setState] = useState(restored ?? empty);
+  const [state, setState] = useState<MapSnapshot & { mapUnavailable?: boolean }>(
+    restored ?? empty,
+  );
   const { events, filters, persisted, cursor, selected, expanded } = state;
   useRememberList("map", state);
   const [loading, setLoading] = useState(!restored);
@@ -176,7 +178,7 @@ export function EventMap() {
   const [usedLocation, setUsedLocation] = useState(false);
   const [batch, setBatch] = useState<{
     catalog: string | null;
-    map: string | null;
+    map?: string | null;
   }>();
   const list = useRef<HTMLDivElement>(null);
   const clock = observationClock(useConcertClock());
@@ -235,16 +237,19 @@ export function EventMap() {
     }
     async function run() {
       setLoading(true);
-      setError(undefined);
+      if (batch?.catalog !== null) setError(undefined);
       const [general, points] = await Promise.allSettled([
         load(false, batch?.catalog),
         load(true, batch?.map),
       ]);
       if (signal.aborted) return;
       if (general.status === "rejected") setError(general.reason);
-      // The optional map endpoint may not be enabled. Keep list-only operation.
-      if (points.status === "rejected")
-        setState((prev) => ({ ...prev, mapCursor: null }));
+      // Keep the last successful page and its cursor for a map-only retry.
+      if (batch?.map !== null)
+        setState((prev) => ({
+          ...prev,
+          mapUnavailable: points.status === "rejected",
+        }));
       setLoading(false);
     }
     void run();
@@ -313,6 +318,7 @@ export function EventMap() {
       setLocation("idle");
       return;
     }
+    if (!pins.length) return;
     setLocation("pending");
     function denied() {
       if (locationSeq.current === seq) setLocation("denied");
@@ -337,8 +343,9 @@ export function EventMap() {
       denied();
     }
   }
+  const nextMap = state.mapUnavailable ? null : state.mapCursor;
   function more() {
-    setBatch({ catalog: cursor ?? (error ? "" : null), map: state.mapCursor });
+    setBatch({ catalog: cursor ?? (error ? "" : null), map: nextMap });
   }
   const count =
     t("Sự kiện", "Events") +
@@ -372,6 +379,7 @@ export function EventMap() {
           <button
             className="button primary"
             onClick={locate}
+            disabled={!pins.length && !origin && location !== "pending"}
             aria-pressed={!!origin}
           >
             <LocateFixed size={18} />
@@ -427,6 +435,32 @@ export function EventMap() {
         </button>
       </div>
       <p role="status" className={styles.info}>
+        {!loading && state.mapUnavailable && (
+          <>
+            {t(
+              "Không tải được dữ liệu bản đồ. Bạn vẫn có thể tìm theo thành phố hoặc địa điểm.",
+              "Map data unavailable. You can still search by city or venue.",
+            )}{" "}
+            <button
+              className="text-button"
+              onClick={() =>
+                setBatch({ catalog: null, map: state.mapCursor ?? undefined })
+              }
+            >
+              {t("Thử tải lại bản đồ", "Retry map")}
+            </button>
+            <br />
+          </>
+        )}
+        {!loading && !state.mapUnavailable && !origin && !pins.length && (
+          <>
+            {t(
+              "Chưa có sự kiện nào có tọa độ trong kết quả này.",
+              "No events in these results have coordinates.",
+            )}
+            <br />
+          </>
+        )}
         {location === "denied"
           ? t(
               "Không lấy được vị trí. Nhập thành phố hoặc địa điểm để tìm thủ công.",
@@ -502,7 +536,7 @@ export function EventMap() {
               </article>
             ))}
             {loading && <Busy />}
-            {!!error && <ErrorNotice error={error} onRetry={more} />}
+            {!loading && !!error && <ErrorNotice error={error} onRetry={more} />}
             {!loading && !error && !rows.length && (
               <p>
                 {t(
@@ -511,7 +545,7 @@ export function EventMap() {
                 )}
               </p>
             )}
-            {(cursor || state.mapCursor) && !loading && !error && (
+            {(cursor || nextMap) && !loading && !error && (
               <button className="button secondary" onClick={more}>
                 {t("Tải thêm lịch", "Load more schedules")}
               </button>
