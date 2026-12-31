@@ -178,7 +178,7 @@ export async function concierge(
       answer +=
         " · " +
         (days > 0
-          ? t("Còn " + days + " ngày", days + " days left")
+          ? t("Còn " + days + " ngày", days === 1 ? "1 day left" : days + " days left")
           : Date.parse(event.startsAt!) <= now
             ? t("Đã qua giờ bắt đầu", "Start time passed")
             : t("Diễn ra hôm nay", "Today"));

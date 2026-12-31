@@ -96,3 +96,121 @@ test("A5 · a filtered outage cannot replace sports with the concert fallback", 
   expect(topics).toEqual([null, "sports", "sports"]);
   expect(unexpected).toEqual([]);
 });
+
+test("A5 · a rate-limited first page stays on the same endpoint and needs explicit retry", async ({ page }) => {
+  const unexpected = await observe(page);
+  let attempts = 0;
+  await page.route("**/api/concerts?*", route => {
+    unexpected.push("unexpected fallback on 429");
+    return outage(route);
+  });
+  await page.route("**/api/catalog/events?*", route =>
+    ++attempts === 1 ? outage(route, 429) : catalog(route, [fixture("after-limit")]));
+  await page.goto("/");
+  const region = page.locator("#catalog");
+  await expect(region.getByRole("alert")).toContainText("giới hạn");
+  expect(attempts).toBe(1);
+  await region.getByRole("button", { name: "Thử lại" }).click();
+  await expect(region.getByRole("article")).toContainText("TEST / after-limit");
+  expect(attempts).toBe(2);
+  expect(unexpected).toEqual([]);
+});
+
+test("A5 · midnight in Vietnam, sparse pages, distinct showtimes and repeated cursor", async ({ page }) => {
+  const unexpected = await observe(page);
+  const token = "TEST/a+b=?&";
+  const cursors: (string | null)[] = [];
+  const priorDay = { ...fixture("yesterday"), startsAt: "2030-01-01T16:50:00.000Z" };
+  const ended = { ...priorDay, id: "ended", title: "TEST / ended", endsAt: checkedAt };
+  const festival = { ...priorDay, id: "spanning", title: "TEST / festival", endsAt: "2030-01-03T10:00:00.000Z" };
+  const early = { ...fixture("morning"), title: "TEST / encore", startsAt: "2030-01-01T17:00:00.000Z" };
+  const late = { ...fixture("evening"), title: early.title };
+  await page.route("**/api/catalog/events?*", route => {
+    const cursor = new URL(route.request().url()).searchParams.get("cursor");
+    cursors.push(cursor);
+    return catalog(route, cursor ? [festival, early, late] : [priorDay, ended], token);
+  });
+  await page.goto("/");
+  const region = page.locator("#catalog");
+  const more = region.getByRole("button", { name: "Xem thêm lịch" });
+  await expect(more).toBeVisible();
+  await expect(region.getByRole("article")).toHaveCount(0);
+  await more.click();
+  await expect(region.getByRole("article")).toHaveCount(3);
+  await expect(region.getByRole("heading", { name: festival.title })).toHaveCount(1);
+  const shows = region.getByRole("link", { name: early.title, exact: true });
+  await expect(shows).toHaveCount(2);
+  await expect(shows.first()).toHaveAttribute("href", /\/events\/morning\b/);
+  await expect(shows.last()).toHaveAttribute("href", /\/events\/evening\b/);
+  await expect(more).toHaveCount(0);
+  expect(cursors).toEqual([null, token]);
+  expect(unexpected).toEqual([]);
+});
+
+test("A5 · the latest topic wins even when the previous response arrives last", async ({ page }) => {
+  const unexpected = await observe(page);
+  const pending = Promise.withResolvers<void>();
+  const issued = Promise.withResolvers<void>();
+  const settled = Promise.withResolvers<void>();
+  await page.route("**/api/catalog/events?*", async route => {
+    const topic = new URL(route.request().url()).searchParams.get("categories");
+    if (topic === "concert") {
+      issued.resolve();
+      await pending.promise;
+      try {
+        await catalog(route, [fixture("late-response")]);
+      } finally {
+        settled.resolve();
+      }
+      return;
+    }
+    return catalog(route, [fixture(topic || "initial", "sports")]);
+  });
+  await page.goto("/");
+  const region = page.locator("#catalog");
+  await expect(region.getByRole("article")).toContainText("TEST / initial");
+  const sports = region.getByRole("button", { name: "Thể thao", exact: true });
+  try {
+    await region.getByRole("button", { name: "Âm nhạc", exact: true }).click();
+    await issued.promise;
+    await expect(region).toHaveAttribute("aria-busy", "true");
+    await sports.click();
+    await expect(region.getByRole("article")).toContainText("TEST / sports");
+  } finally {
+    pending.resolve();
+  }
+  await settled.promise;
+  await expect(sports).toHaveAttribute("aria-pressed", "true");
+  await expect(region.getByRole("article")).toHaveCount(1);
+  await expect(region).not.toContainText("TEST / late-response");
+  expect(unexpected).toEqual([]);
+});
+
+test("A5 · the catalog remains usable at seven widths with reduced motion and data saver", async ({ page }) => {
+  const unexpected = await observe(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const event = fixture("layout");
+  await page.route("**/api/catalog/events?*", route => catalog(route, [event]));
+  await page.goto("/");
+  const region = page.locator("#catalog");
+  await expect(region.getByRole("article")).toContainText("Chưa rõ giá");
+  await page.getByRole("button", { name: "Tiết kiệm dữ liệu" }).click();
+  await expect(region.getByRole("article").locator("img")).toHaveCount(0);
+  const details = region.getByRole("link", { name: "Chi tiết sự kiện" });
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+    await test.step(String(width) + "px", async () => {
+      await page.setViewportSize({ width, height: 844 });
+      await details.focus();
+      await expect(details).toBeFocused();
+      await expect(details).toBeInViewport();
+      await expect.poll(() => page.evaluate(() => {
+        const root = document.documentElement;
+        return root.scrollWidth - root.clientWidth;
+      })).toBeLessThanOrEqual(1);
+    });
+  }
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  await expect(region.getByRole("article")).toContainText("Price unknown");
+  await expect(region.getByRole("link", { name: "Event details" })).toBeVisible();
+  expect(unexpected).toEqual([]);
+});

@@ -1,3 +1,5 @@
+import {stageReview} from "./review.ts";
+import {isDiscoveryVisible} from "../../../lib/event-lifecycle.ts";
 import { configuredTrust, trusted } from "../../events/extraction.ts";
 import { discoveryPermissions } from "../../auto-discovery/permissions.ts";
 import type { AutoDiscoveryStore, DiscoveryLease, DiscoveryObservation } from "../../auto-discovery/port.ts";
@@ -15,13 +17,14 @@ const checkWarning=(value:string)=>/^[A-Z][A-Z0-9_]{0,79}$/.test(value)?value:"D
 /** One canonical durable queue and catalog. Only insert new, directly evidenced
  * events; ambiguous occurrences or existing catalog identities are reviewed
  * by the operator/collector, not overwritten by broad discovery. */
-export function createDiscoveryStore(db:WorkspaceDb,env:Record<string,string|undefined>=process.env):AutoDiscoveryStore {
- const permission=discoveryPermissions(env,configuredTrust(env));
+export function createDiscoveryStore(db:WorkspaceDb,env:Record<string,string|undefined>=process.env,options:{reviewOnly?:boolean}={}):AutoDiscoveryStore {
+ const trust=configuredTrust(env);
+ const permission=discoveryPermissions(env,trust);
  const hasFence=(job:DiscoveryLease,now:string)=>one(db,"SELECT 1 FROM workspace_event_discovery_jobs WHERE "+live,...args(job,now));
  function validate(obs:DiscoveryObservation,now:string){
   const event=obs.event,url=canonicalUrl(event.officialUrl);
   if(!url||url!==event.officialUrl||!event.startsAt||event.offers.length||
-   !fresh(obs.observedAt,now,120_000)||!event.evidence.some(e=>e.url===url&&e.claim==="event_identity"&&trusted(e.sourceType)&&fresh(e.retrievedAt,now,120_000)))return false;
+   !fresh(obs.observedAt,now,120_000)||!event.evidence.some(e=>e.url===url&&e.claim==="event_identity"&&trusted(e.sourceType)&&e.sourceType===trust.sourceType(url)&&fresh(e.retrievedAt,now,120_000)))return false;
   return event.evidence.every(e=>{
    const grant=permission.source(e.url,now);
    return !!grant&&obs.permissions.some(p=>p.url===e.url&&p.permissionRef===grant.permissionRef&&p.expiresAt===grant.expiresAt&&p.expiresAt>now);
@@ -40,6 +43,13 @@ export function createDiscoveryStore(db:WorkspaceDb,env:Record<string,string|und
     // The collector or reviewed import owns existing identities and observations.
     const where="id=? OR official_url=? OR (starts_at=? AND workspace_catalog_fold(title)=workspace_catalog_fold(?) AND workspace_catalog_fold(city)=workspace_catalog_fold(?) AND workspace_catalog_fold(venue)=workspace_catalog_fold(?))";
     const identity:SqlValue[]=[event.id,url,event.startsAt,event.title,event.city,event.venue];
+    if(!isDiscoveryVisible(event,Date.parse(now)))continue;
+    if(options.reviewOnly){
+     const entry=await stageReview(db,job,obs,where,identity,now);
+     if(entry)statements.push(entry);
+     continue;
+    }
+    if(obs.scheduleState && obs.scheduleState!=="EventScheduled")continue;
     if(await one(db,"SELECT id FROM workspace_events WHERE "+where+" LIMIT 1",...identity)||await one(db,"SELECT id FROM workspace_concert_sources WHERE url=? LIMIT 1",url))continue;
     await reserveCatalogIngest(db,now);
     statements.push(assertion(db,"NOT EXISTS(SELECT 1 FROM workspace_events WHERE "+where+") AND NOT EXISTS(SELECT 1 FROM workspace_concert_sources WHERE url=?)",...identity,url),...catalogEventStatements(event,now));saved++;

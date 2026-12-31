@@ -1,0 +1,28 @@
+[
+  {
+    "eventId": "event_663c0797f3c4470980ef2616",
+    "venue": "Sân vận động Mỹ Đình",
+    "city": "Hà Nội",
+    "latitudeE6": 21020556,
+    "longitudeE6": 105763889,
+    "sourceUrl": "https://www.wikidata.org/wiki/Q1150956",
+    "policyUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+    "permissionRef": "CC0-1.0 Wikidata Q1150956 P625 rev 2473484006",
+    "verifiedAt": "2026-12-31T04:48:30.000Z",
+    "expiresAt": "2027-01-02T17:00:00.000Z",
+    "status": "PENDING_REVIEW"
+  },
+  {
+    "eventId": "event_65d43dc7b0317891ce24c285",
+    "venue": "Cảng hàng không quốc tế Vân Đồn",
+    "city": "Vân Đồn",
+    "latitudeE6": 21120693,
+    "longitudeE6": 107415390,
+    "sourceUrl": "https://ourairports.com/airports/VVVD/",
+    "policyUrl": "https://ourairports.com/data/",
+    "permissionRef": "OurAirports Public Domain VVVD",
+    "verifiedAt": "2026-12-31T04:48:30.000Z",
+    "expiresAt": "2027-02-06T17:00:00.000Z",
+    "status": "PENDING_REVIEW"
+  }
+]

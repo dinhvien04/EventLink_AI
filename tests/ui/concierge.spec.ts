@@ -152,3 +152,19 @@ test("compare, plan for two, explicit estimates and Planner handoff", async ({
   ).toEqual(expect.arrayContaining(["360000", "20000", "60000"]));
   expect(count()).toEqual({ calls: 0, reads: 0 });
 });
+
+test("English countdown uses singular for one day", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  const count = await mock(page);
+  await send(page, "concert Hà Nội");
+  await expect(page.locator(".chat-turn article")).toHaveCount(2);
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  const answer = await send(page, "How many days until the second event?");
+  await expect(answer).toContainText("Second hall");
+  await expect(answer).toContainText("1 day left");
+  await page.getByRole("button", { name: /Switch to Vietnamese/ }).click();
+  const vi = await send(page, "Còn bao nhiêu ngày nữa tới sự kiện đó?");
+  await expect(vi).toContainText("Second hall");
+  await expect(vi).toContainText("Còn 1 ngày");
+  expect(count()).toEqual({ calls: 0, reads: 0 });
+});
