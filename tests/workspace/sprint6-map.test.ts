@@ -1,3 +1,4 @@
+import {mapPage,mapParams} from "../../src/server/db/catalog-map.ts";
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {readFileSync} from "node:fs";
@@ -62,4 +63,16 @@ test("concurrent map reads are bounded before SQL and capacity is released",asyn
   }finally{waiting.resolve();}
   assert.ok((await Promise.all(busy)).every(r=>r.status===200));
   assert.equal((await request()).status,200);
+});
+
+test("a marker on an inclusive six-decimal boundary is retained without rounding adjacent bounds",async t=>{
+  const db=new SqliteWorkspace();
+  t.after(()=>db.close());
+  db.sqlite.exec(readFileSync("migrations/neon/0009_catalog_locations.sql","utf8"));
+  const spy=t.mock.method(db,"query");
+  for(const [south,expected] of [[16.000001,16000001],[16.0000011,16000002]]){
+    const {map}=mapParams({bbox:[105,south,106,17]});
+    await mapPage(db,map,"1=1",[],new Date().toISOString(),1);
+    assert.equal(spy.mock.calls.at(-1)?.arguments[0].params?.[0],expected);
+  }
 });
