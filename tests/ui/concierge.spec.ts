@@ -182,9 +182,7 @@ test("persisted Quảng Ninh schedule answers a venue follow-up without AI or ti
       officialUrl: null,
       offers: [],
       accessibility: { status: "unknown", details: null, evidenceIds: [] },
-      evidence: [
-        { ...show.evidence[0], sourceType: "secondary", url: source },
-      ],
+      evidence: [{ ...show.evidence[0], sourceType: "secondary", url: source }],
     },
     pair[1],
   ]);
@@ -200,6 +198,33 @@ test("persisted Quảng Ninh schedule answers a venue follow-up without AI or ti
   );
   await expect(await send(page, "Cái đầu tiên diễn ở đâu?")).toContainText(
     "Quảng trường 30/10",
+  );
+  expect(count()).toEqual({ calls: 0, reads: 0 });
+});
+
+test("Sprint 7 compares local picks, copies the real reply and keeps the selected ID", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const count = await mock(page);
+  const answer = await send(page, "Cuối tuần này hn có concert nào?");
+  await page.getByText("So sánh sự kiện (2)").click();
+  await expect(page.locator(".compare-events section")).toHaveCount(2);
+  await expect(page.locator(".compare-events")).toContainText("Second hall");
+  await page.getByRole("button", { name: "Sao chép câu trả lời" }).click();
+  await expect(page.getByRole("button", { name: "Đã sao chép" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    await answer.textContent(),
+  );
+  const links = page.locator(".event-routes").nth(1);
+  await expect(links.locator("a").first()).toHaveAttribute(
+    "href",
+    "/map?eventId=" + pair[1].id,
+  );
+  await expect(links.locator("a").last()).toHaveAttribute(
+    "href",
+    "/planner?eventId=" + pair[1].id,
   );
   expect(count()).toEqual({ calls: 0, reads: 0 });
 });

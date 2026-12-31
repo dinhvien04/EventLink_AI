@@ -288,9 +288,9 @@ export default function Atlas({
   useEffect(() => {
     const badge = hovered && badges.current.get(hovered);
     if (!badge) return;
-    badge.dataset.highlight = "true";
+    badge.setAttribute("data-highlight", "true");
     return () => {
-      delete badge.dataset.highlight;
+      badge.removeAttribute("data-highlight");
     };
   }, [hovered, map, zoom, pins, selected, onSelect, t, locale]);
   function fitPins() {
