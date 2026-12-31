@@ -1,0 +1,373 @@
+[
+  {
+    "eventId": "event_d94500479b6a12a60cf187d7",
+    "city": "Đồng Nai",
+    "venue": "Khu đô thị SwanBay, Đại Phước",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_ab1ccfaae707e6b11e1fec53",
+    "city": "TP. Hồ Chí Minh",
+    "venue": "Công viên Trung tâm Thành phố mới, phường Bình Dương",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_842e14ada0c1512dd309150b",
+    "city": "Hà Nội",
+    "venue": "Quảng trường phía Đông, phố đi bộ Hồ Hoàn Kiếm",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_5c95fd0edb0f7b5e78fc89c5",
+    "city": "TP. Hồ Chí Minh",
+    "venue": "Trung tâm Thành phố mới Bình Dương",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_6f324c489eb0c887ed80380e",
+    "city": "TP. Hồ Chí Minh",
+    "venue": "Đầu hầm sông Sài Gòn",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_b1dd935856d0dd758cd48cb2",
+    "city": "TP. Hồ Chí Minh",
+    "venue": "Quảng trường tháp Tam Thắng",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_04defd1ca56796804c8210d7",
+    "city": "Mường Phăng",
+    "venue": "Khu tưởng niệm Đại tướng Võ Nguyên Giáp",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_0a7ad28dd5d1a35f9fe77b11",
+    "city": "Mường Phăng",
+    "venue": "Đảo Đào Hoa, hồ Pá Khoang",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_3680d0f92a2458b9320a2af1",
+    "city": "Quảng Ninh",
+    "venue": "Khu di tích Bạch Đằng",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_c04e399b676284ad9311d123",
+    "city": "Quảng Ninh",
+    "venue": "Khu di tích Yên Tử",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_e9adb3643bdd77562ce137ef",
+    "city": "Quảng Ninh",
+    "venue": "Khu di tích Ngọa Vân",
+    "status": "PENDING",
+    "reason": "AREA"
+  },
+  {
+    "eventId": "event_13b0055ba98305b9f533147f",
+    "city": "Đà Nẵng",
+    "venue": "Phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_43d5e89627caeb88811ab051",
+    "city": "Đà Nẵng",
+    "venue": "Phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_9bd20475b36d7de7e14529e2",
+    "city": "Đà Nẵng",
+    "venue": "Sân khấu vòng bán nguyệt phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_15b2b2fa52ebdd441d5d3f28",
+    "city": "Đà Nẵng",
+    "venue": "Phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_4ac51fa8f3a217036f5cbb60",
+    "city": "Đà Nẵng",
+    "venue": "Phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_c94dfde481f27d6202cfa03a",
+    "city": "Đà Nẵng",
+    "venue": "Phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_2d4d9bfc8e3ad86da1f5c832",
+    "city": "Đà Nẵng",
+    "venue": "Sân khấu chính phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_13ff223a445a460e9567bccc",
+    "city": "Đà Nẵng",
+    "venue": "Phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_cf24083cd15a3773f5ceb302",
+    "city": "Đà Nẵng",
+    "venue": "Phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_b60fc1adec8df1705f70416b",
+    "city": "Đà Nẵng",
+    "venue": "Sân khấu chính phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_ab1445c52b79b98ace480cc7",
+    "city": "Đà Nẵng",
+    "venue": "Phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_d3bbad155150e952c22a71cc",
+    "city": "Đà Nẵng",
+    "venue": "Phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_7356ecec7bc5b00307cf5475",
+    "city": "Đà Nẵng",
+    "venue": "Sân khấu chính phố đi bộ Bạch Đằng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_b2b505b62959daa04f8ccbb6",
+    "city": "Lạng Sơn",
+    "venue": "Sân khấu đường Hùng Vương, phường Lương Văn Tri",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_090bd17919404fa3d5b5d987",
+    "city": "TP. Hồ Chí Minh",
+    "venue": "Góc đường Nguyễn Văn Của và Bình Đông, phường Phú Định",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_3dfb8e74b7eb88f096300c22",
+    "city": "TP. Hồ Chí Minh",
+    "venue": "Phố đi bộ Nguyễn Huệ, đoạn Lê Lợi – Tôn Đức Thắng",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_0087ef74e586d3a5a6133648",
+    "city": "Lạng Sơn",
+    "venue": "Sân khấu Không gian văn hóa đường Hùng Vương",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_b1d5d5fdb375782a518bb1ae",
+    "city": "Lạng Sơn",
+    "venue": "Sân khấu Không gian văn hóa đường Hùng Vương",
+    "status": "PENDING",
+    "reason": "STAGE"
+  },
+  {
+    "eventId": "event_a9c99130b6957a451679ff86",
+    "city": "Hà Nội",
+    "venue": "Hồ Văn Quán, phường Hà Đông",
+    "status": "PENDING",
+    "reason": "AMBIGUOUS"
+  },
+  {
+    "eventId": "event_29f7667a5afd7b33478e92ad",
+    "city": "Đà Nẵng",
+    "venue": "Cầu Nguyễn Văn Trỗi",
+    "status": "PENDING",
+    "reason": "AMBIGUOUS"
+  },
+  {
+    "eventId": "event_44752158d0623ec47db0ff70",
+    "city": "Hà Nội",
+    "venue": "Nhà hát Khăn Quàng Đỏ, 36 Lý Thái Tổ",
+    "status": "PENDING",
+    "reason": "AMBIGUOUS"
+  },
+  {
+    "eventId": "event_e6c86bc29cd8bdb844326c86",
+    "city": "Móng Cái",
+    "venue": "Cửa khẩu quốc tế Móng Cái",
+    "status": "PENDING",
+    "reason": "AMBIGUOUS"
+  },
+  {
+    "eventId": "event_fde6dd11bc0a906291eba10e",
+    "city": "Tuần Châu",
+    "venue": "Cảng tàu khách Tuần Châu",
+    "status": "PENDING",
+    "reason": "AMBIGUOUS"
+  },
+  {
+    "eventId": "event_309d7564ff8d096f61e41370",
+    "city": "Buôn Ma Thuột",
+    "venue": "Biệt điện Bảo Đại, 02 Y Ngông",
+    "status": "PENDING",
+    "reason": "AMBIGUOUS"
+  },
+  {
+    "eventId": "event_1f7fce6320b1b83afb141249",
+    "city": "Hưng Yên",
+    "venue": "HTX Cây cảnh Bách Thuận, xã Tân Thuận",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_3c68c7f66efc9a93c8c3295c",
+    "city": "Hưng Yên",
+    "venue": "HTX Cây cảnh Bách Thuận, xã Tân Thuận",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_12d2cdf0fcd36900114d802a",
+    "city": "Hà Nội",
+    "venue": "Vườn hoa X1, trung tâm xã Sóc Sơn",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_c7d21daf4eb343c7331eaa96",
+    "city": "Hạ Long",
+    "venue": "Quảng trường 30/10",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_bb6b239ca2a714fb3221f8b5",
+    "city": "Hưng Yên",
+    "venue": "HTX Cây cảnh Bách Thuận, xã Tân Thuận",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_e431fc51ad417ecd3738b608",
+    "city": "Điện Biên Phủ",
+    "venue": "Quảng trường 7/5",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_e428d164e2d19c193691d033",
+    "city": "Điện Biên Phủ",
+    "venue": "Quảng trường 7/5",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_2279d2533afa719d128b59c9",
+    "city": "Điện Biên Phủ",
+    "venue": "Quảng trường 7/5",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_4b78a9c7090102787f8d7152",
+    "city": "Điện Biên Phủ",
+    "venue": "Quảng trường 7/5",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_38742c6895ce137b89e89841",
+    "city": "Đình Lập",
+    "venue": "Quảng trường Trung tâm văn hóa, thể thao xã, thôn Đại An",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_88a12a7a85362f4bb4188292",
+    "city": "Đình Lập",
+    "venue": "Sân doanh trại Ban Chỉ huy quân sự huyện cũ, thôn Tân Tiến",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_27008a49c8353844604133b8",
+    "city": "Đình Lập",
+    "venue": "Đình Háng Slấp",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_1d9d56a2e57b9bb22d14da61",
+    "city": "Đình Lập",
+    "venue": "Đình Tà Hón",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_4ee13ce00befee8f2d8ce01b",
+    "city": "Buôn Ma Thuột",
+    "venue": "Trung tâm Ngã Sáu, phường Buôn Ma Thuột",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_983f840808f52a264f29fcc4",
+    "city": "Đắk Lắk",
+    "venue": "Quảng trường 10-3, phường Buôn Ma Thuột",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_6c77bf5edbf650366eb54bb1",
+    "city": "Đắk Lắk",
+    "venue": "Khách sạn Mường Thanh Luxury Buôn Ma Thuột",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_33b0cc1ea676bfba7b3f196c",
+    "city": "Đắk Lắk",
+    "venue": "Quảng trường 10-3, phường Buôn Ma Thuột",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  },
+  {
+    "eventId": "event_ce30e2f6636be66b73260862",
+    "city": "Đắk Lắk",
+    "venue": "Quảng trường 10-3, phường Buôn Ma Thuột",
+    "status": "PENDING",
+    "reason": "NO_POINT"
+  }
+]

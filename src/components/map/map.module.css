@@ -273,6 +273,11 @@
   color: #ddd;
 }
 .credit {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 100%;
+  flex-wrap: wrap;
   right: 0;
   bottom: 0;
 }
@@ -285,7 +290,7 @@
 }
 .popup {
   left: 16px;
-  bottom: 32px;
+  bottom: 44px;
   border: 1px solid #50505c;
   border-radius: 19px;
   padding: 16px 44px 16px 16px;

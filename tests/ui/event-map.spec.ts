@@ -519,3 +519,57 @@ test("503 midway preserves mapped schedules and retries the failed cursor only",
     "yes",
   );
 });
+
+test("late GPS cannot override a manual filter, and OSM pin credit needs no tiles", async ({
+  page,
+}) => {
+  const events = [
+    fixture("osm", {
+      location: {
+        latitude: 21,
+        longitude: 105,
+        sourceUrl: "https://www.openstreetmap.org/way/242518341",
+        verifiedAt: at,
+      },
+    }),
+    items[2],
+  ];
+  await setup(page, events);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: (accept: PositionCallback) => {
+          document.body.dataset.requested = "yes";
+          window.addEventListener(
+            "fixture-fix",
+            () =>
+              accept({
+                coords: { latitude: 21, longitude: 105 },
+              } as GeolocationPosition),
+            { once: true },
+          );
+        },
+      },
+    });
+  });
+  let tiles = 0;
+  await page.route("https://tile.openstreetmap.org/**", (r) => {
+    tiles++;
+    return r.abort();
+  });
+  await page.goto("/map");
+  await expect(
+    page.getByRole("link", { name: /OpenStreetMap contributors/ }),
+  ).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+  await page.getByRole("button", { name: "Gần tôi" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-requested", "yes");
+  await page.getByRole("searchbox").fill("danang");
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-fix")));
+  await expect(page.locator("#map-list article")).toHaveCount(1);
+  await expect(page.locator("#map-list")).toContainText("TEST FIXTURE far");
+  await expect(page.getByRole("button", { name: "Gần tôi" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(tiles).toBe(0);
+});

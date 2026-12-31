@@ -341,7 +341,11 @@ export default function Atlas({
         </small>
       )}
       <div className={styles.credit}>
-        {street ? (
+        {(street ||
+          pins.some(
+            (p) =>
+              new URL(p.point.sourceUrl).hostname === "www.openstreetmap.org",
+          )) && (
           <a
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
@@ -349,7 +353,8 @@ export default function Atlas({
           >
             © OpenStreetMap contributors
           </a>
-        ) : (
+        )}
+        {!street && (
           <>
             <a
               href="https://www.naturalearthdata.com/"
