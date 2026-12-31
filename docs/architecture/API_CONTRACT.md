@@ -1,6 +1,6 @@
 # Shared API contract v1
 
-Canonical definitions: `src/contracts/eventlink.ts`. This is the scaffold for agents B, C and lead to consume, not implementation of backend endpoints. In keeping with PROJECT_PLAN.md §9, coordinate incompatible edits with the lead.
+Canonical definitions live in [the shared TypeScript contract](../../src/contracts/eventlink.ts). Check the [implemented routes](../../src/app/api/) before changing request or response types. Older planning notes are historical.
 
 - All endpoints return JSON `{ "ok": true, "data": ... }` or `{ "ok": false, "error": { "code": "...", "message": "..." } }` and appropriate HTTP status.
 - UTC ISO timestamps, nullable unknown factual fields, no invented prices/availability/accessibility; evidence attached to claims. No tokens in JSON.

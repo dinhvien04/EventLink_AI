@@ -71,8 +71,8 @@ Open [localhost:3000](http://localhost:3000). You can start the interface withou
 
 Use [`.env.example`](.env.example) as a starting point for an untracked `.env.local`. Use an isolated development database. Keep provider credentials on the server.
 
-- [Database readiness](docs/archive/sprint-06/SPRINT6_DATABASE_READINESS.md) covers the runtime role and required schema.
-- [Map activation](docs/archive/sprint-06/SPRINT6_MAP_ACTIVATION.md) covers the separate map flag, venue review and rollback.
+- [Database readiness](docs/deployment/NEON.md) covers the runtime role and required schema.
+- [Map activation](docs/deployment/VERCEL.md) covers the separate map flag, venue review and rollback.
 - [Workers AI configuration](src/server/ai/workers-ai.ts) defines the required account, token and model settings.
 
 The browser tests use fixtures. Leave paid services and scheduled collection disabled for test runs.
