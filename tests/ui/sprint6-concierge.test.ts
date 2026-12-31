@@ -16,6 +16,7 @@ for (const [text, city, reject] of [
   ["concert thua thien hue", "Huế", "Hội An"],
   ["concert lam dong", "Đà Lạt", "Nha Trang"],
   ["concert o Ba Ria - Vung Tau", "Vũng Tàu", "TP.HCM"],
+  ["concert o Ba Ria - Vung Tau", "Bà Rịa", "Bình Dương"],
   ["concert hcm", "Bình Dương", "Bình Phước"],
   ["concert Ha Long Quang Ninh", "Hạ Long", "Vân Đồn"],
 ]) test(text + " preserves the most specific area", () => {
@@ -56,6 +57,7 @@ for (const [question,expected] of [
   assert.equal(first.response.events.length,1);
   const reply=await concierge("vé đứng thì sao?",[first],"vi",signal);
   assert.equal(reply.response.answer.includes("Standing A"),expected);
+  assert.deepEqual(reply.response.events.flatMap(e => e.offers.map(o => o.id)), expected ? ["standing"] : []);
 });
 
 test("#73: persisted press evidence cannot migrate across IDs or unlock ticket actions",()=>{

@@ -42,6 +42,7 @@ const aliases = new Map([
   ...["tp hcm", "tphcm", "hcm", "hcmc", "sai gon", "saigon", "sg"].map(
     (x) => [x, "Hồ Chí Minh"] as const,
   ),
+  ["bariavungtau", "Bà Rịa - Vũng Tàu"] as const,
   ["dalat", "Đà Lạt"] as const,
   ["haiphong", "Hải Phòng"] as const,
   ["danang", "Đà Nẵng"] as const,
@@ -113,10 +114,12 @@ export function parseTurn(
 ): Conversation {
   const q = normalizeWords(message);
   const prev = /bat dau lai|tim moi|start over/.test(q) ? undefined : prior;
+  // A compound province name is one mention, not a second, narrower city.
+  const locationText = q.replace(/\bba ria vung tau\b/g, "bariavungtau");
   const mentioned = [
     ...new Set(
       [...aliases]
-        .filter(([token]) => (" " + q + " ").includes(" " + token + " "))
+        .filter(([token]) => (" " + locationText + " ").includes(" " + token + " "))
         .map(([, city]) => city === "Thừa Thiên Huế" ? "Huế" : city),
     ),
   ];

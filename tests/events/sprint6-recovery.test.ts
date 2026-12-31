@@ -61,3 +61,38 @@ test("Sprint 6: each original HOLD has exactly one decision and reviewed source"
   // A zero-row release queue must not be passed to importReviewedCatalog.
   assert.deepEqual(ready, { version: 1, items: [] });
 });
+
+test("concert leads stay separate from reviewed releases and preserve individual performances", () => {
+  const data = read("docs/data/sprint6/concerts.json");
+  assert.equal(data.permissionStatus, "HOLD_PERMISSION");
+  assert.equal(data.automationAllowed, false);
+  assert.equal(data.displayAllowed, false);
+  assert.ok(Number.isFinite(Date.parse(data.reviewedAt)));
+  const ids = new Set<string>();
+  const slots = new Set<string>();
+  const counts: Record<string, number> = {};
+  for (const e of input.events) historical.add(key(e.title, e.localStartDate));
+  for (const e of data.records) {
+    assert.ok(e.candidateId && !ids.has(e.candidateId));
+    ids.add(e.candidateId);
+    assert.equal(e.category, "concert");
+    assert.equal(e.timezone, "Asia/Ho_Chi_Minh");
+    assert.ok(e.city && e.venue && e.title && e.notes && e.sourceType);
+    for (const link of [e.sourceUrl, ...e.alsoChecked]) {
+      const url = new URL(link);
+      assert.equal(url.protocol, "https:");
+      assert.ok(!url.username && !url.password);
+    }
+    assert.ok(e.localStartDate >= "2027-01-01" && e.localStartDate <= "2027-06-30");
+    assert.equal(e.startsAt === null, e.reviewStatus === "HOLD_MISSING_DATE");
+    if (e.startsAt) assert.equal(ict(e.startsAt), e.localStartDate);
+    if (e.endsAt) assert.ok(e.startsAt && Date.parse(e.endsAt) > Date.parse(e.startsAt));
+    assert.deepEqual([e.priceMin, e.priceMax, e.ticketStatus, e.freeAdmission], [null, null, "UNKNOWN", null]);
+    assert.ok(!historical.has(key(e.title, e.localStartDate)), e.candidateId);
+    const slot = [foldCatalog(e.title), foldCatalog(e.venue), e.startsAt ?? e.localStartDate].join("|");
+    assert.ok(!slots.has(slot));
+    slots.add(slot);
+    counts[e.reviewStatus] = (counts[e.reviewStatus] ?? 0) + 1;
+  }
+  assert.deepEqual(counts, {HOLD_SOURCE_RIGHTS: 11, HOLD_MISSING_DATE: 2, HOLD_UNVERIFIED: 29});
+});

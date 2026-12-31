@@ -186,7 +186,7 @@ export async function concierge(
             ? t("Đã qua giờ bắt đầu", "Start time passed")
             : t("Diễn ra hôm nay", "Today"));
     }
-    let shown = event;
+    let shown = [event];
     if (turn.intent === "standing") {
       // Reapply the same constraints to each standing tier. An affordable
       // seated offer cannot establish that a standing tier fits the budget.
@@ -202,7 +202,7 @@ export async function concierge(
         ) &&
         shortlist([{ ...event, offers: [o] }], turn, checkedAt)?.[0]?.offer
       );
-      shown = { ...event, offers: offer ? [offer] : [] };
+      shown = offer ? [{ ...event, offers: [offer] }] : [];
       answer +=
         " · " +
         (offer
@@ -213,7 +213,7 @@ export async function concierge(
     }
     return done(
       answer,
-      [shown],
+      shown,
       ["get_event_details"],
       old.map((e) => (e.id === event.id ? event : e)),
       event.id,
