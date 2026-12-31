@@ -18,6 +18,7 @@ SELECT current_database(), current_user, pg_is_in_recovery(),
        to_regclass('public.workspace_review_pending') AS pending;
 SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls
 FROM pg_roles WHERE rolname='eventlink_runtime';
+SELECT has_column_privilege('eventlink_runtime','public.workspace_concert_sources','last_success_at','SELECT') AS concerts_sync;
 SELECT has_table_privilege('eventlink_runtime', t, 'SELECT'), t
 FROM unnest(ARRAY['public.workspace_events','public.workspace_evidence',
                   'public.workspace_offers','public.workspace_concert_meta']) AS t;
