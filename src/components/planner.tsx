@@ -37,6 +37,9 @@ export function Planner({ eventId,fromConcierge }: { eventId?: string;fromConcie
   const [handoff,setHandoff]=useState<"waiting"|"applied"|"expired">("waiting");
   const [ticket, setTicket] = useState("");
   const [travel, setTravel] = useState("");
+  const [itemize, setItemize] = useState(false);
+  const [meals, setMeals] = useState("");
+  const [incidentals, setIncidentals] = useState("");
   const [extra, setExtra] = useState("");
   const [minutes, setMinutes] = useState("");
   const [mode, setMode] = useState<TravelMode>("public_transport");
@@ -46,22 +49,32 @@ export function Planner({ eventId,fromConcierge }: { eventId?: string;fromConcie
   const [pending, setPending] = useState(false);
   const values = [
     {
+      color: "#d1ff4d",
       label: t("Vé / đăng ký", "Ticket / registration"),
       value: ticket,
       set: setTicket,
       icon: Ticket,
     },
     {
+      color: "#6adce8",
       label: t("Đi lại khứ hồi", "Round-trip travel"),
       value: travel,
       set: setTravel,
       icon: Bus,
     },
-    {
-      label: t("Chi phí khác", "Other expenses"),
-      value: extra,
-      set: setExtra,
+    ...(itemize ? [{
+      color: "#ff92cc",
+      label: t("Ăn uống", "Meals"),
+      value: meals,
+      set: setMeals,
       icon: Utensils,
+    }] : []),
+    {
+      color: "#ffc277",
+      label: itemize ? t("Phát sinh", "Incidentals") : t("Chi phí khác", "Other expenses"),
+      value: itemize ? incidentals : extra,
+      set: itemize ? setIncidentals : setExtra,
+      icon: Wallet,
     },
   ];
   const local = totalAmounts(values.map((v) => parseAmount(v.value)));
@@ -150,7 +163,7 @@ export function Planner({ eventId,fromConcierge }: { eventId?: string;fromConcie
               const draft=takeDraft(eventId);
               if(!draft){setHandoff("expired");return}
               const display=(v?:number|null)=>v==null?"":String(v);
-              setTicket(display(draft.tickets));setTravel(display(draft.travel));setExtra(display(draft.food));setBudget(display(draft.budget));
+              setTicket(display(draft.tickets));setTravel(display(draft.travel));setItemize(true);setMeals(display(draft.food));setIncidentals("");setBudget(display(draft.budget));
               invalidate();setHandoff("applied");
             }}>{t("Điền dự toán nhóm từ Trợ lý","Use group estimate from Assistant")}</button>:handoff==="applied"?t("Các khoản là tổng của nhóm cho cả lịch trình. Sự kiện liên kết là điểm đầu. Kiểm tra lại trước khi gửi.","These estimates cover the entire group itinerary. The linked event is the first stop. Review before sending."):t("Dự toán đã hết hạn. Hãy lập lại trong Trợ lý.","Estimate expired. Rebuild it in Assistant.")}
           </div>}
@@ -191,6 +204,16 @@ export function Planner({ eventId,fromConcierge }: { eventId?: string;fromConcie
                 />
               </label>
             ))}
+            <div className="split-costs">
+              <button type="button" className="button secondary" aria-pressed={itemize}
+                onClick={() => { setItemize(!itemize); invalidate(); }}>
+                <Utensils size={16} aria-hidden="true" />
+                {t("Tách tiền ăn và phát sinh", "Itemize meals and incidentals")}
+              </button>
+              <small>{itemize
+                ? t("Hai khoản này thay cho chi phí khác. Để trống nếu chưa rõ.", "These replace other expenses. Leave unknown amounts blank.")
+                : t("Chi phí khác gồm ăn uống và phát sinh.", "Other expenses include meals and incidentals.")}</small>
+            </div>
             <div className="field-pair">
               <label className="field">
                 {t("Phương tiện", "Travel mode")}
@@ -286,11 +309,22 @@ export function Planner({ eventId,fromConcierge }: { eventId?: string;fromConcie
                 )}
               </p>
             )}
+            {local.partial !== null && local.partial > 0 && (
+              <figure className="cost-figure">
+                <figcaption>{t("Phân bổ phần đã nhập", "Breakdown of known costs")}</figcaption>
+                <div aria-hidden="true">
+                  {values.map(v => {
+                    const amount = parseAmount(v.value);
+                    return amount ? <span key={v.label} style={{flexGrow: amount, backgroundColor: v.color}} /> : null;
+                  })}
+                </div>
+              </figure>
+            )}
             <div className="budget-divider" />
             <dl className="budget-breakdown">
               {values.map((v) => (
                 <div key={v.label}>
-                  <dt>{v.label}</dt>
+                  <dt><i aria-hidden="true" style={{backgroundColor: v.color}} />{v.label}</dt>
                   <dd>{money(parseAmount(v.value), "VND", locale)}</dd>
                 </div>
               ))}
@@ -299,6 +333,12 @@ export function Planner({ eventId,fromConcierge }: { eventId?: string;fromConcie
                 <dd>{money(limit, "VND", locale)}</dd>
               </div>
             </dl>
+            {remaining === null && local.partial !== null && limit !== null && local.partial > limit && (
+              <div className="budget-result over" role="status">
+                {t("Đã vượt ngân sách ít nhất ", "Over budget by at least ")}
+                {money(local.partial - limit, "VND", locale)}
+              </div>
+            )}
             {remaining !== null ? (
               <div className={"budget-result " + (remaining < 0 ? "over" : "")}>
                 {remaining < 0
