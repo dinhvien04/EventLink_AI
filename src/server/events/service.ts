@@ -1,4 +1,5 @@
-import { isDiscoveryVisible } from "../../lib/event-lifecycle.ts";
+import { compareOccurrences } from "./occurrence.ts";
+import { eventLifecycle } from "../../lib/event-lifecycle.ts";
 import type {
   Event,
   DiscoveryLead,
@@ -39,8 +40,9 @@ import {
   parseVerify,
 } from "./validation.ts";
 function visibleResult(item:ExtractedEvent,now:number){
-  return item.scheduleState!=="EventCancelled" && item.scheduleState!=="EventPostponed" &&
-    item.scheduleState!=="conflict" && isDiscoveryVisible(item.event,now);
+  const notice = item.scheduleState === "EventCancelled" ? "CANCELLED" :
+    item.scheduleState === "EventPostponed" ? "POSTPONED" : undefined;
+  return item.scheduleState !== "conflict" && eventLifecycle(item.event, now, notice).visible;
 }
 const categoryTerms: Record<EventCategory, string> = {
   education: "workshop hội thảo đào tạo",
@@ -160,31 +162,18 @@ function duplicate(a: ExtractedEvent, b: ExtractedEvent): boolean {
     y = b.event;
   if (x.country && y.country && normalizeIdentity(x.country) !== normalizeIdentity(y.country) &&
       ![x.country,y.country].every(c => /^(vn|viet nam|vietnam)$/.test(normalizeIdentity(c)))) return false;
-  if (x.id === y.id) return true;
-  if (
-    normalizeIdentity(x.title) !== normalizeIdentity(y.title) ||
-    !a.localDate ||
-    a.localDate !== b.localDate
-  )
-    return false;
-  // Multiple sessions on the same day are distinct. A date-only notice can only merge if source URL and title match.
   if (x.startsAt && y.startsAt && x.startsAt !== y.startsAt) return false;
-  if (
-    x.city &&
-    y.city &&
-    cityIdentity(x.city) !== cityIdentity(y.city)
-  )
-    return false;
-  if (
-    x.venue &&
-    y.venue &&
-    normalizeIdentity(x.venue) !== normalizeIdentity(y.venue)
-  )
-    return false;
-  return (
-    a.sourceUrl === b.sourceUrl ||
-    Boolean(x.startsAt && y.startsAt && x.venue && y.venue && x.city && y.city)
-  );
+  if (a.localDate && b.localDate && a.localDate !== b.localDate) return false;
+  const compare = (item: ExtractedEvent) => ({
+    ...item.event, localStartDate: item.localDate, sourceUrl: item.sourceUrl,
+    artistNames: item.concertDetails?.artistNames,
+  });
+  const match = compareOccurrences(compare(a),compare(b));
+  if (match.decision === "MATCH") return true;
+  // Do not collapse uncertain cross-source matches or two shows sharing a listing.
+  return x.id === y.id && a.sourceUrl === b.sourceUrl &&
+    x.startsAt === y.startsAt && x.venue === y.venue && x.city === y.city &&
+    normalizeIdentity(x.title) === normalizeIdentity(y.title) && x.category === y.category;
 }
 export function dedupeEvents(items: ExtractedEvent[]): ExtractedEvent[] {
   const merged: ExtractedEvent[] = [];
