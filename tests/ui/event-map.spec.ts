@@ -189,11 +189,7 @@ test("map clusters, list filters, popup, explicit watch, detail and list restora
   expect(requests()).toBe(before);
 });
 
-test("denied location is opt-in, mobile sheet, bilingual manual venue search and axe", async ({
-  page,
-}) => {
-  await setup(page);
-  await page.setViewportSize({ width: 375, height: 812 });
+async function denyLocation(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "geolocation", {
       value: {
@@ -204,6 +200,14 @@ test("denied location is opt-in, mobile sheet, bilingual manual venue search and
       },
     });
   });
+}
+
+test("denied location is opt-in, mobile sheet, bilingual manual venue search and axe", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await denyLocation(page);
   await page.goto("/map");
   await expect(page.locator(".leaflet-container")).toBeVisible();
   await expect(page.locator("body")).not.toHaveAttribute(
@@ -260,26 +264,62 @@ test("near me uses only a granted fix and no personal coordinates in storage or 
       ]),
     ),
   ).not.toContain("21.01123");
+  await page.getByRole("searchbox").fill("da nang");
+  await expect(list.getByRole("article")).toHaveCount(0);
   await page.getByText("Tắt vị trí").click();
+  await expect(list.getByRole("article")).toHaveCount(1);
+  await page.getByRole("searchbox").clear();
   await expect(list.getByRole("article")).toHaveCount(4);
 });
 
-test("optional map disabled leaves catalog available without approximating venue coordinates", async ({
+test("map outage keeps manual search available and retries only the map", async ({
   page,
 }) => {
-  await setup(page);
-  await page.route("**/api/catalog/map", (r) =>
-    r.fulfill({
-      status: 503,
-      json: { ok: false, error: { code: "SERVICE_UNAVAILABLE" } },
-    }),
+  const requests = await setup(page);
+  await denyLocation(page);
+  await page.route(
+    "**/api/catalog/map",
+    (r) =>
+      r.fulfill({
+        status: 503,
+        json: { ok: false, error: { code: "SERVICE_UNAVAILABLE" } },
+      }),
+    { times: 1 },
   );
   await page.goto("/map");
+  await expect(page.getByText(/Không tải được dữ liệu bản đồ/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gần tôi" })).toBeDisabled();
   await expect(page.locator("#map-list article")).toHaveCount(4);
   await expect(page.locator("#map-list article").first()).toContainText(
     "Chưa có tọa độ",
   );
   await expect(page.locator(".leaflet-marker-icon[title]")).toHaveCount(0);
+  await page.getByRole("searchbox").fill("da nang");
+  await expect(page.locator("#map-list article")).toHaveCount(1);
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  await expect(page.getByText(/Map data unavailable/)).toBeVisible();
+  await page.getByRole("button", { name: "Retry map" }).click();
+  await expect(page.getByRole("button", { name: "Near me" })).toBeEnabled();
+  await expect(page.getByText(/Map data unavailable/)).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toHaveValue("da nang");
+  await expect(page.locator(".leaflet-marker-icon[title*='far']")).toHaveCount(1);
+  await expect(page.locator("body")).not.toHaveAttribute("data-requested", "yes");
+  expect(requests()).toBe(1);
+});
+
+test("an empty map is distinct from an outage and does not use location", async ({
+  page,
+}) => {
+  await setup(page, [fixture("unmapped", { location: null })]);
+  await denyLocation(page);
+  await page.goto("/map");
+  await expect(page.getByText(/Chưa có sự kiện nào có tọa độ/)).toBeVisible();
+  await expect(page.locator("#map-list article")).toHaveCount(1);
+  await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
+  await expect(page.getByText(/No events in these results have coordinates/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry map" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Near me" })).toBeDisabled();
+  await expect(page.locator("body")).not.toHaveAttribute("data-requested", "yes");
 });
 
 test("workshop detail shows matching map, secure links, share, copy, calendar and distinct schedules", async ({
