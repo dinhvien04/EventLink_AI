@@ -1,0 +1,1956 @@
+{
+  "asOf": "2026-12-31T06:30:00.000Z",
+  "total": 166,
+  "prior": 69,
+  "status": {
+    "HOLD_MISSING_DATE": 2,
+    "HOLD_SOURCE_RIGHTS": 132,
+    "HOLD_UNVERIFIED": 32
+  },
+  "province": {
+    "Bắc Ninh": 4,
+    "Cần Thơ": 4,
+    "Gia Lai": 9,
+    "Huế": 4,
+    "Hà Nội": 32,
+    "Hà Tĩnh": 4,
+    "Hưng Yên": 8,
+    "Hải Phòng": 4,
+    "Hồ Chí Minh": 39,
+    "Khánh Hòa": 8,
+    "Lâm Đồng": 8,
+    "Nghệ An": 5,
+    "Ninh Bình": 9,
+    "Phú Thọ": 3,
+    "Thanh Hóa": 3,
+    "Thái Nguyên": 5,
+    "Tây Ninh": 5,
+    "Vĩnh Long": 1,
+    "Đà Nẵng": 6,
+    "Đồng Nai": 5
+  },
+  "category": {
+    "concert": 42,
+    "culture": 2,
+    "exhibition": 10,
+    "sports": 112
+  },
+  "source": {
+    "bandsintown.com": 3,
+    "baotintuc.vn": 1,
+    "canthocrescendo.com": 1,
+    "chonthanh.dongnai.gov.vn": 1,
+    "concertcheck.vn": 18,
+    "eventflo.io": 1,
+    "lotusarena.com": 3,
+    "lululolashow.com": 4,
+    "music.apple.com": 1,
+    "secc.com.vn": 10,
+    "ticketgo.vn": 3,
+    "trixie.com.vn": 7,
+    "vpf.vn": 112,
+    "yenphong.thainguyen.gov.vn": 1
+  },
+  "need": {
+    "MISSING_TIME": 4,
+    "REVIEW_COLLISION": 2,
+    "RIGHTS_STORE_DISPLAY": 166,
+    "VERIFY_SCHEDULE": 32
+  },
+  "evidence": [
+    {
+      "id": "s5-c-01-001",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-52-002",
+      "province": "Gia Lai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-75-003",
+      "province": "Đồng Nai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-40-004",
+      "province": "Nghệ An",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-37-005",
+      "province": "Ninh Bình",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-31-006",
+      "province": "Hải Phòng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-007",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-008",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-38-009",
+      "province": "Thanh Hóa",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-42-010",
+      "province": "Hà Tĩnh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-48-011",
+      "province": "Đà Nẵng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-24-012",
+      "province": "Bắc Ninh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-37-013",
+      "province": "Ninh Bình",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-014",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-52-015",
+      "province": "Gia Lai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-24-016",
+      "province": "Bắc Ninh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-37-017",
+      "province": "Ninh Bình",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-018",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-31-019",
+      "province": "Hải Phòng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-48-020",
+      "province": "Đà Nẵng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-75-021",
+      "province": "Đồng Nai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-022",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-38-023",
+      "province": "Thanh Hóa",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-42-024",
+      "province": "Hà Tĩnh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-025",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-40-026",
+      "province": "Nghệ An",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-37-027",
+      "province": "Ninh Bình",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-028",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-48-029",
+      "province": "Đà Nẵng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-42-030",
+      "province": "Hà Tĩnh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-75-031",
+      "province": "Đồng Nai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-032",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-52-033",
+      "province": "Gia Lai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-37-034",
+      "province": "Ninh Bình",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-035",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-52-036",
+      "province": "Gia Lai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-40-037",
+      "province": "Nghệ An",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-31-038",
+      "province": "Hải Phòng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-37-039",
+      "province": "Ninh Bình",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-040",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-041",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-24-042",
+      "province": "Bắc Ninh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-043",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-38-044",
+      "province": "Thanh Hóa",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-24-045",
+      "province": "Bắc Ninh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-40-046",
+      "province": "Nghệ An",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-48-047",
+      "province": "Đà Nẵng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-37-048",
+      "province": "Ninh Bình",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-049",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-48-050",
+      "province": "Đà Nẵng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-75-051",
+      "province": "Đồng Nai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-37-052",
+      "province": "Ninh Bình",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-053",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-52-054",
+      "province": "Gia Lai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-42-055",
+      "province": "Hà Tĩnh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-01-056",
+      "province": "Hà Nội",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-80-057",
+      "province": "Tây Ninh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-058",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-68-059",
+      "province": "Lâm Đồng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-19-060",
+      "province": "Thái Nguyên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-33-061",
+      "province": "Hưng Yên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-062",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-92-063",
+      "province": "Cần Thơ",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-064",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-065",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-46-066",
+      "province": "Huế",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-25-067",
+      "province": "Phú Thọ",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-52-068",
+      "province": "Gia Lai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-56-069",
+      "province": "Khánh Hòa",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-33-070",
+      "province": "Hưng Yên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-071",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-52-072",
+      "province": "Gia Lai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-80-073",
+      "province": "Tây Ninh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-56-074",
+      "province": "Khánh Hòa",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-92-075",
+      "province": "Cần Thơ",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-68-076",
+      "province": "Lâm Đồng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-33-077",
+      "province": "Hưng Yên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-078",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-25-079",
+      "province": "Phú Thọ",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-46-080",
+      "province": "Huế",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-33-081",
+      "province": "Hưng Yên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-19-082",
+      "province": "Thái Nguyên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-083",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-084",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-68-085",
+      "province": "Lâm Đồng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-086",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-80-087",
+      "province": "Tây Ninh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-56-088",
+      "province": "Khánh Hòa",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-33-089",
+      "province": "Hưng Yên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-090",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-091",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-092",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-92-093",
+      "province": "Cần Thơ",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-46-094",
+      "province": "Huế",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-19-095",
+      "province": "Thái Nguyên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-80-096",
+      "province": "Tây Ninh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-52-097",
+      "province": "Gia Lai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-33-098",
+      "province": "Hưng Yên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-099",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-25-100",
+      "province": "Phú Thọ",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-46-101",
+      "province": "Huế",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-52-102",
+      "province": "Gia Lai",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-56-103",
+      "province": "Khánh Hòa",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-19-104",
+      "province": "Thái Nguyên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-33-105",
+      "province": "Hưng Yên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-80-106",
+      "province": "Tây Ninh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-107",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-68-108",
+      "province": "Lâm Đồng",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-56-109",
+      "province": "Khánh Hòa",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-110",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-111",
+      "province": "Hồ Chí Minh",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-33-112",
+      "province": "Hưng Yên",
+      "category": "sports",
+      "source": "vpf.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-75-113",
+      "province": "Đồng Nai",
+      "category": "culture",
+      "source": "chonthanh.dongnai.gov.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "MISSING_TIME",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-19-114",
+      "province": "Thái Nguyên",
+      "category": "culture",
+      "source": "yenphong.thainguyen.gov.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "MISSING_TIME",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-115",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-116",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-117",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-118",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-119",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-120",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-121",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "REVIEW_COLLISION"
+      ],
+      "matches": [
+        {
+          "id": "s5-c-79-124",
+          "decision": "REVIEW",
+          "score": 58,
+          "reasons": [
+            "similar_title",
+            "day",
+            "time",
+            "city"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s5-c-79-122",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-123",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s5-c-79-124",
+      "province": "Hồ Chí Minh",
+      "category": "exhibition",
+      "source": "secc.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "REVIEW_COLLISION"
+      ],
+      "matches": [
+        {
+          "id": "s5-c-79-121",
+          "decision": "REVIEW",
+          "score": 58,
+          "reasons": [
+            "similar_title",
+            "day",
+            "time",
+            "city"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s6-d-001",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "trixie.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-002",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "trixie.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-003",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "trixie.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-004",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "trixie.com.vn",
+      "status": "HOLD_MISSING_DATE",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "MISSING_TIME"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-005",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "trixie.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-006",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "trixie.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-007",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "trixie.com.vn",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-008",
+      "province": "Khánh Hòa",
+      "category": "concert",
+      "source": "lotusarena.com",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-009",
+      "province": "Khánh Hòa",
+      "category": "concert",
+      "source": "lotusarena.com",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-010",
+      "province": "Khánh Hòa",
+      "category": "concert",
+      "source": "lotusarena.com",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-011",
+      "province": "Lâm Đồng",
+      "category": "concert",
+      "source": "lululolashow.com",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-012",
+      "province": "Lâm Đồng",
+      "category": "concert",
+      "source": "lululolashow.com",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-013",
+      "province": "Lâm Đồng",
+      "category": "concert",
+      "source": "lululolashow.com",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-014",
+      "province": "Lâm Đồng",
+      "category": "concert",
+      "source": "lululolashow.com",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-015",
+      "province": "Cần Thơ",
+      "category": "concert",
+      "source": "canthocrescendo.com",
+      "status": "HOLD_SOURCE_RIGHTS",
+      "need": [
+        "RIGHTS_STORE_DISPLAY"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-016",
+      "province": "Hải Phòng",
+      "category": "concert",
+      "source": "ticketgo.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-017",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "ticketgo.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-018",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "ticketgo.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-019",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "music.apple.com",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-020",
+      "province": "Hồ Chí Minh",
+      "category": "concert",
+      "source": "eventflo.io",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-021",
+      "province": "Hồ Chí Minh",
+      "category": "concert",
+      "source": "bandsintown.com",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-022",
+      "province": "Hồ Chí Minh",
+      "category": "concert",
+      "source": "bandsintown.com",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-023",
+      "province": "Hồ Chí Minh",
+      "category": "concert",
+      "source": "bandsintown.com",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-024",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-025",
+      "province": "Hồ Chí Minh",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-026",
+      "province": "Nghệ An",
+      "category": "concert",
+      "source": "baotintuc.vn",
+      "status": "HOLD_MISSING_DATE",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "MISSING_TIME"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-027",
+      "province": "Ninh Bình",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-028",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-029",
+      "province": "Hồ Chí Minh",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-030",
+      "province": "Hồ Chí Minh",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-031",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-032",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-033",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-034",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-035",
+      "province": "Hồ Chí Minh",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-036",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-037",
+      "province": "Vĩnh Long",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-038",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-039",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-040",
+      "province": "Hà Nội",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-041",
+      "province": "Hồ Chí Minh",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    },
+    {
+      "id": "s6-d-042",
+      "province": "Đà Nẵng",
+      "category": "concert",
+      "source": "concertcheck.vn",
+      "status": "HOLD_UNVERIFIED",
+      "need": [
+        "RIGHTS_STORE_DISPLAY",
+        "VERIFY_SCHEDULE"
+      ],
+      "matches": []
+    }
+  ],
+  "release": {
+    "version": 1,
+    "items": []
+  },
+  "READY_IMPORT": [],
+  "remaining": 166
+}

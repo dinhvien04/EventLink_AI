@@ -1,4 +1,5 @@
 "use client";
+import { EventRoutes } from "./event-options";
 import Link from "next/link";
 import { useState } from "react";
 import type { Event } from "@/contracts/eventlink";
@@ -209,6 +210,7 @@ export function ConciergePanel({
                     </a>
                   )}
                 </div>
+                <EventRoutes event={e} />
               </article>
             );
           },

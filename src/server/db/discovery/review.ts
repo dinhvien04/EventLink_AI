@@ -16,7 +16,7 @@ export async function stageReview(db:WorkspaceDb,job:DiscoveryLease,obs:Discover
   const prior=matches[0];
   const state=obs.scheduleState??null;
   const paused=state==="EventPostponed"||state==="EventCancelled";
-  const conflict=matches.length>1 || (prior && (prior.official_url!==url || prior.title!==e.title));
+  const conflict=obs.identityConflict || matches.length>1 || (prior && (prior.official_url!==url || prior.title!==e.title));
   if(!prior && paused)return null;
   if(!conflict && prior && !state && prior.starts_at===e.startsAt && prior.ends_at===e.endsAt &&
      prior.venue===e.venue && prior.city===e.city)return null;

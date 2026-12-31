@@ -1,4 +1,6 @@
-import { isDiscoveryVisible } from "../../lib/event-lifecycle.ts";
+import { interpret, standingOffers } from "../db/catalog-intent.ts";
+import { compareOccurrences } from "./occurrence.ts";
+import { eventLifecycle } from "../../lib/event-lifecycle.ts";
 import type {
   Event,
   DiscoveryLead,
@@ -39,8 +41,9 @@ import {
   parseVerify,
 } from "./validation.ts";
 function visibleResult(item:ExtractedEvent,now:number){
-  return item.scheduleState!=="EventCancelled" && item.scheduleState!=="EventPostponed" &&
-    item.scheduleState!=="conflict" && isDiscoveryVisible(item.event,now);
+  const notice = item.scheduleState === "EventCancelled" ? "CANCELLED" :
+    item.scheduleState === "EventPostponed" ? "POSTPONED" : undefined;
+  return item.scheduleState !== "conflict" && eventLifecycle(item.event, now, notice).visible;
 }
 const categoryTerms: Record<EventCategory, string> = {
   education: "workshop hội thảo đào tạo",
@@ -160,31 +163,18 @@ function duplicate(a: ExtractedEvent, b: ExtractedEvent): boolean {
     y = b.event;
   if (x.country && y.country && normalizeIdentity(x.country) !== normalizeIdentity(y.country) &&
       ![x.country,y.country].every(c => /^(vn|viet nam|vietnam)$/.test(normalizeIdentity(c)))) return false;
-  if (x.id === y.id) return true;
-  if (
-    normalizeIdentity(x.title) !== normalizeIdentity(y.title) ||
-    !a.localDate ||
-    a.localDate !== b.localDate
-  )
-    return false;
-  // Multiple sessions on the same day are distinct. A date-only notice can only merge if source URL and title match.
   if (x.startsAt && y.startsAt && x.startsAt !== y.startsAt) return false;
-  if (
-    x.city &&
-    y.city &&
-    cityIdentity(x.city) !== cityIdentity(y.city)
-  )
-    return false;
-  if (
-    x.venue &&
-    y.venue &&
-    normalizeIdentity(x.venue) !== normalizeIdentity(y.venue)
-  )
-    return false;
-  return (
-    a.sourceUrl === b.sourceUrl ||
-    Boolean(x.startsAt && y.startsAt && x.venue && y.venue && x.city && y.city)
-  );
+  if (a.localDate && b.localDate && a.localDate !== b.localDate) return false;
+  const compare = (item: ExtractedEvent) => ({
+    ...item.event, localStartDate: item.localDate, sourceUrl: item.sourceUrl,
+    artistNames: item.concertDetails?.artistNames,
+  });
+  const match = compareOccurrences(compare(a),compare(b));
+  if (match.decision === "MATCH") return true;
+  // Do not collapse uncertain cross-source matches or two shows sharing a listing.
+  return x.id === y.id && a.sourceUrl === b.sourceUrl &&
+    x.startsAt === y.startsAt && x.venue === y.venue && x.city === y.city &&
+    normalizeIdentity(x.title) === normalizeIdentity(y.title) && x.category === y.category;
 }
 export function dedupeEvents(items: ExtractedEvent[]): ExtractedEvent[] {
   const merged: ExtractedEvent[] = [];
@@ -406,7 +396,11 @@ export class EventService {
   }
   async searchEvents(input: unknown, quota?:SequentialSearchQuota): Promise<SearchEventsResponse> {
     if(this.configuredRuntime&&this.usesCreditPriority&&!quota)throw new RetrievalError("UNAVAILABLE");
-    const req = parseSearch(input);
+    const parsed = parseSearch(input);
+    const at = new Date(this.now()).toISOString();
+    const intent = interpret(parsed,at);
+    if (intent.empty) return {events:[],evidence:[],warnings:["NO_VERIFIABLE_EVENT_FOUND"],freshness:{checkedAt:null,stale:true}};
+    const req = intent.constrained ? {...intent.search,keyword:parsed.keyword} : parsed;
     const budget = this.gate.start(true);
     const items: ExtractedEvent[] = [];
     const warnings: string[] = [];
@@ -519,6 +513,8 @@ export class EventService {
     }
     if (conflicted.size) warnings.push("CONCERT_IDENTITY_CONFLICT");
     const normalized = dedupeEvents(items.filter(x => !conflicted.has(x.event.id)))
+      .map(x => intent.standing ? {...x,event:{...x.event,offers:standingOffers(x.event,req,at)}} : x)
+      .filter(x => !intent.standing || x.event.offers.length > 0)
       .filter((x) => visibleResult(x,this.now()) && matchesSearch(x, req))
       .sort((a, b) => sourceRank(b.event) - sourceRank(a.event));
     const events = normalized.slice(0, 12).map((x) => {
@@ -566,7 +562,7 @@ export class EventService {
     )
       warnings.push("ACCESSIBILITY_NOT_VERIFIED");
     if (!events.length && !warnings.includes("SEARCH_UNAVAILABLE")) warnings.push("NO_VERIFIABLE_EVENT_FOUND");
-    const discoveryLeads = unverifiedLeads(discovery.hits.filter(hit=>{const url=canonicalUrl(hit.url);return !url||!expiredUrls.has(url)||activeUrls.has(url);}), req, events);
+    const discoveryLeads = intent.standing ? [] : unverifiedLeads(discovery.hits.filter(hit=>{const url=canonicalUrl(hit.url);return !url||!expiredUrls.has(url)||activeUrls.has(url);}), req, events);
     if (discoveryLeads.length) warnings.push("DISCOVERY_LEADS_UNVERIFIED");
     // Redacted per-request boundary counts, without query, URL, user data or keys.
     console.info("event_discovery", { providerAttempts:discovery.attempted, hits:discovery.hits.length,

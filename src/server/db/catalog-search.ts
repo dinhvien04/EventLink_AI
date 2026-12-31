@@ -1,3 +1,4 @@
+import { interpret, standingOffers } from "./catalog-intent.ts";
 import { mapPage, mapCursor, publicPoint, type MapFilter } from "./catalog-map.ts";
 import type { CatalogSearchResponse, SearchEventsRequest } from "../../contracts/eventlink.ts";
 import type { TrustPolicy } from "../events/extraction.ts";
@@ -44,21 +45,22 @@ function catalogIntent({keyword = "", city, categories}: SearchEventsRequest) {
   }
   return {concert:true, text};
 }
-type Candidate={id:string;starts_at:string|null};
+type Candidate={id:string;starts_at:string|null;relevance?:number};
 function decodeCursor(value:string|undefined):Candidate|null {
  if(value===undefined)return null;
  try{
   if(value.length>400||!/^[A-Za-z0-9_-]+$/.test(value))throw Error();
   const decoded: unknown = JSON.parse(Buffer.from(value,"base64url").toString("utf8"));
   if(!Array.isArray(decoded))throw Error();
-  const [at,id,...rest]=decoded;
+  const [at,id,relevance,...rest]=decoded;
+  if(relevance!==undefined && (!Number.isInteger(relevance)||relevance<0||relevance>4))throw Error();
   if(rest.length||typeof id!=="string"||!/^[a-zA-Z0-9_-]{1,128}$/.test(id)||!(at===null||typeof at==="string"&&new Date(at).toISOString()===at))throw Error();
-  const candidate = {id,starts_at:at};
+  const candidate = {id,starts_at:at,relevance};
   if (encodeCursor(candidate)!==value) throw Error();
   return candidate;
  }catch{throw new InputError("Invalid catalog cursor.");}
 }
-const encodeCursor=(c:Candidate)=>Buffer.from(JSON.stringify([c.starts_at,c.id])).toString("base64url");
+const encodeCursor=(c:Candidate)=>Buffer.from(JSON.stringify([c.starts_at,c.id,...(c.relevance===undefined?[]:[c.relevance])])).toString("base64url");
 const localMidnight=(value:string)=>new Date(value+"T00:00:00+07:00").toISOString();
 export function catalogQueryParams(url:URL){
  const q=url.searchParams, allowed=new Set(["keyword","city","dateFrom","dateTo","categories","freeOnly","maxBudget","locale","limit","cursor"]);
@@ -78,6 +80,8 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  const limit=opts.limit??12;
  if(!Number.isInteger(limit)||limit<1||limit>20)throw new InputError("Invalid catalog limit.");
  const cursor=decodeCursor(opts.cursor), trust=opts.trust??manualCatalogTrust();
+ const intent=interpret(search,now);
+ search=intent.search;
  const pg=db.dialect==="postgres";
  const secondaryUrls=reviewedSecondaryScheduleUrls.filter(url=>isReviewedSecondaryScheduleUrl(url));
  const secondaryPredicate=secondaryUrls.length?" OR (p.source_type='secondary' AND p.url IN ("+secondaryUrls.map(()=>"?").join(",")+"))":"";
@@ -95,24 +99,46 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  const {concert,text}=catalogIntent(search);
  if(concert)add("e.category='concert'");
  const words=[...new Set(text.split(" ").filter(Boolean))];
- if(search.keyword&&((!words.length&&!concert)||words.length>12))return {events:[],evidence:[],persistedEventIds:[],freshness:{checkedAt:null,stale:true},searchSource:"catalog",warnings:["CATALOG_EMPTY"],nextCursor:null};
+ if(intent.empty || (search.keyword&&((!words.length&&!concert)||words.length>12)))return {events:[],evidence:[],persistedEventIds:[],freshness:{checkedAt:null,stale:true},searchSource:"catalog",warnings:["CATALOG_EMPTY"],nextCursor:null};
  const eventText="workspace_catalog_fold(coalesce(e.title,'')||' '||coalesce(e.organizer,'')||' '||coalesce(e.venue,'')||' '||coalesce(e.city,''))";
  for(const word of words){
   if(pg)add("(to_tsvector('simple'::regconfig,"+eventText+") @@ to_tsquery('simple',?) OR e.id IN (SELECT m.event_id FROM workspace_concert_meta m WHERE to_tsvector('simple'::regconfig,workspace_catalog_fold(m.artist_names_json)) @@ to_tsquery('simple',?)))",word+":*",word+":*");
   else add("(instr(' '||"+eventText+",?)>0 OR EXISTS(SELECT 1 FROM workspace_concert_meta m WHERE m.event_id=e.id AND instr(' '||workspace_catalog_fold(m.artist_names_json),?)>0))"," "+word," "+word);
  }
+ if(intent.standing)add("EXISTS(SELECT 1 FROM workspace_offers seat WHERE seat.event_id=e.id AND seat.seating_type='standing')");
  if(search.freeOnly||search.maxBudget!==undefined){
   const cap=search.freeOnly?0:Math.floor(search.maxBudget!);
   add("EXISTS(SELECT 1 FROM workspace_offers o WHERE o.event_id=e.id AND (o.currency='VND' OR o.price_max=0) AND o.price_max<=? AND o.checked_at>=? AND o.checked_at<=?"+(search.freeOnly?" AND o.price_min=0":"")+")",cap,new Date(Date.parse(now)-21600000).toISOString(),now);
  }
+ // Rank before LIMIT. Include the rank in the keyset, with time and ID as stable ties.
+ const ranked=!opts.map && words.length>0;
+ const orderParams:SqlValue[]=[];
+ let rank="";
+ if(ranked){
+  const title="workspace_catalog_fold(e.title)";
+  rank=",CASE WHEN "+title+"=? THEN 4 WHEN "+title+" LIKE ? THEN 3 WHEN "+title+" LIKE ? THEN 2 "+
+    "WHEN EXISTS(SELECT 1 FROM workspace_concert_meta rm WHERE rm.event_id=e.id AND workspace_catalog_fold(rm.artist_names_json) LIKE ?) THEN 1 ELSE 0 END AS relevance";
+  orderParams.push(text,text+"%","%"+text+"%","%"+text+"%");
+ }
+ const pageParams:SqlValue[]=[];
+ let seek="";
  if(cursor){
-  if(cursor.starts_at===null)add("e.starts_at IS NULL AND e.id>?",cursor.id);
-  else add("(e.starts_at IS NULL OR e.starts_at>? OR (e.starts_at=? AND e.id>?))",cursor.starts_at,cursor.starts_at,cursor.id);
+  if(!ranked && cursor.relevance!==undefined)throw new InputError("Unexpected rank cursor.");
+  const after=cursor.starts_at===null?"starts_at IS NULL AND id>?":"starts_at IS NULL OR starts_at>? OR (starts_at=? AND id>?)";
+  if(ranked && cursor.relevance!==undefined){
+   seek=" WHERE relevance<? OR (relevance=? AND ("+after+"))";
+   pageParams.push(cursor.relevance,cursor.relevance);
+  }else seek=" WHERE "+after;
+  if(cursor.starts_at!==null)pageParams.push(cursor.starts_at,cursor.starts_at);
+  pageParams.push(cursor.id);
  }
  // Bounded candidate hydration; a page may be sparse after current trust/price checks.
  const markers=opts.map?await mapPage(db,opts.map,conditions.join(" AND "),params,now,limit):null;
  const points=new Map(markers?.map(row=>[row.id,row]));
- const candidates=markers??await rows<Candidate>(db,"SELECT e.id,e.starts_at FROM workspace_events e WHERE "+conditions.join(" AND ")+" ORDER BY e.starts_at ASC NULLS LAST,e.id LIMIT ?",...params,limit+1);
+ const candidates=markers??await rows<Candidate>(db,
+   "SELECT * FROM (SELECT e.id,e.starts_at"+rank+" FROM workspace_events e WHERE "+conditions.join(" AND ")+
+   ") ranked"+seek+" ORDER BY "+(ranked?"relevance DESC,":"")+"starts_at ASC NULLS LAST,id LIMIT ?",
+   ...orderParams,...params,...pageParams,limit+1);
  const selected=candidates.slice(0,limit);
  const events=(await getCatalogEvents(db,selected.map(r=>r.id),now)).flatMap(entry=>{
   // Re-evaluate current reviewed hosts rather than treating old authority as perpetual.
@@ -123,6 +149,10 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
   if(!event.officialUrl&&!(secondary&&event.evidence.some(e=>e.sourceType==="secondary"&&e.claim==="event_identity"&&e.url===entry.officialUrl)))return [];
   event.offers=event.offers.map(o=>({...o,status:"UNKNOWN",bookingUrl:o.bookingUrl&&authoritative(trust.sourceType(o.bookingUrl))&&evidence.some(e=>e.url===o.bookingUrl&&o.evidenceIds.includes(e.id))?o.bookingUrl:null,explanation:"Catalog snapshot; current availability is not verified."}));
   if(search.accessibilityPreferences?.length&&(event.accessibility.status!=="verified"||!search.accessibilityPreferences.every(p=>foldCatalog(event.accessibility.details??"").includes(foldCatalog(p)))))return [];
+  if(intent.standing){
+   event.offers=standingOffers(event,search,now);
+   if(!event.offers.length)return [];
+  }
   if(search.freeOnly&&!event.offers.some(o=>o.priceMin===0&&o.priceMax===0))return [];
   if(search.maxBudget!==undefined&&!event.offers.some(o=>o.priceMax!==null&&o.priceMax<=search.maxBudget!&&(o.currency==="VND"||o.priceMax===0)))return [];
   if(opts.map){

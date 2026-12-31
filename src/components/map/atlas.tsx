@@ -4,7 +4,7 @@ import L from "leaflet";
 import type { MultiPolygon } from "geojson";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
-import { Focus, Layers, Minus, Plus, Scan } from "lucide-react";
+import { LocateFixed, Focus, Layers, Minus, Plus, Scan } from "lucide-react";
 import { useI18n } from "@/i18n/locale";
 import { groupPoints, type Position, type VenuePoint } from "@/lib/event-map";
 import { categoryLabel } from "@/lib/event-labels";
@@ -21,6 +21,7 @@ export type View = { lat: number; lng: number; zoom: number };
 type Props = {
   pins: Pin[];
   selected?: string;
+  hovered?: string;
   onSelect?: (id?: string) => void;
   onReset?: () => void;
   initial?: View;
@@ -67,6 +68,7 @@ function latlng(p: Position): L.LatLngTuple {
 export default function Atlas({
   pins,
   selected,
+  hovered,
   onSelect,
   onReset,
   initial,
@@ -77,6 +79,7 @@ export default function Atlas({
 }: Props) {
   const { t, locale } = useI18n();
   const host = useRef<HTMLDivElement>(null);
+  const badges = useRef(new Map<string, HTMLElement>());
   const [map, setMap] = useState<L.Map>();
   const [street, setStreet] = useState(false);
   const [tileError, setTileError] = useState(false);
@@ -226,6 +229,7 @@ export default function Atlas({
   useEffect(() => {
     if (!map) return;
     const layer = L.layerGroup().addTo(map);
+    const lookup = badges.current;
     const projected = pins.map((pin) => {
       const point = map.project(latlng(pin.point), zoom);
       return { pin, x: point.x, y: point.y };
@@ -239,6 +243,7 @@ export default function Atlas({
         : Object.hasOwn(symbols, pin.category)
           ? symbols[pin.category]
           : "●";
+      for (const member of group) lookup.set(member.pin.id, badge);
       badge.dataset.kind = multi ? "cluster" : pin.category;
       if (selected === pin.id) badge.dataset.active = "true";
       const title = multi
@@ -276,9 +281,18 @@ export default function Atlas({
         });
     }
     return () => {
+      lookup.clear();
       layer.remove();
     };
   }, [map, zoom, pins, selected, onSelect, t, locale]);
+  useEffect(() => {
+    const badge = hovered && badges.current.get(hovered);
+    if (!badge) return;
+    badge.setAttribute("data-highlight", "true");
+    return () => {
+      badge.removeAttribute("data-highlight");
+    };
+  }, [hovered, map, zoom, pins, selected, onSelect, t, locale]);
   function fitPins() {
     if (!map || !pins.length) return;
     onSelect?.();
@@ -323,6 +337,18 @@ export default function Atlas({
         >
           <Scan size={18} />
         </button>
+        {origin && (
+          <button
+            type="button"
+            aria-label={t("Về vị trí của tôi", "Recenter on me")}
+            onClick={() => {
+              onSelect?.();
+              map?.panTo(latlng(origin), { animate: false });
+            }}
+          >
+            <LocateFixed size={18} />
+          </button>
+        )}
         {!mini && (
           <button
             type="button"
