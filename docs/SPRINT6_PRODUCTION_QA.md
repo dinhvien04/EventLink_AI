@@ -29,6 +29,8 @@ Chromium 158 qua Playwright mở dữ liệu và tài nguyên thật cùng origi
 
 ### P0 · Bản đồ chưa cấp dữ liệu ghim · Agent C và Principal
 
+**Đối chiếu với [PR #77 của Agent C](https://github.com/dinhvien04/EventLink_AI/pull/77)**. Agent C báo đã kiểm tra production ở chế độ chỉ đọc và thấy thiếu `EVENTLINK_CATALOG_MAP_ENABLED` cùng migration 0009. Theo thứ tự thực thi của route, thiếu cờ chặn trước SQL. Chỉ bật cờ khi bảng chưa có sẽ vẫn trả 503. QA đã tái hiện độc lập cả hai nhánh lỗi trên fixture, không có quyền xác nhận trực tiếp ENV hay schema production. Cần chuẩn bị bảng và quyền trước khi xét bật cờ.
+
 1. Truy cập `/map`. Xem request POST cùng origin, JSON `{"bbox":[101,6,118,24],"limit":20}`.
 2. Quan sát 503 trong khi catalog vẫn trả 200. Khi sẵn sàng, API phải trả 200 với danh sách rỗng hoặc điểm hợp lệ. Không dùng vị trí trung tâm tỉnh.
 3. Route ở main kiểm tra hai cờ rồi truy vấn DB. Cờ tắt, DB chưa cấu hình, thiếu bảng hoặc thiếu quyền có thể cho cùng phản hồi công khai. Không thể suy ra cờ map tắt chỉ từ HTTP. Catalog đang trả 200 cho thấy đường đọc catalog hoạt động tại lúc đo.

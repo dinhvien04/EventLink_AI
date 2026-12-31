@@ -71,7 +71,7 @@ Trong lúc phát triển, ca trang đầu rỗng chưa lấy ID thật ở trang
 
 ## Bàn giao cho Principal
 
-1. Xử lý P0 cùng Agent C qua log và DB thử nghiệm. Kiểm tra dữ liệu địa điểm riêng với B. Không chuyển PENDING thành tọa độ thật.
+1. Đối chiếu P0 với [#77](https://github.com/dinhvien04/EventLink_AI/pull/77). Agent C báo thiếu cờ map và 0009 trên production. Xác nhận migration và quyền qua DB thử nghiệm trước khi xem xét bật cờ. Kiểm tra dữ liệu địa điểm riêng với B. Không chuyển PENDING thành tọa độ thật.
 2. Nhận bản sửa Gần tôi từ #74, chạy lại test 503 giữa trang. Phối hợp chủ workspace rà tác dụng ghi của GET Watchlist. Không chạy kiểm tra tải production.
 3. Chạy smoke Preview sau khi có quyền. Chỉ Principal quyết định tích hợp, phát hành và kiểm tra lại sau deploy. Chưa xác minh Safari, thiết bị vật lý, cấp quyền vị trí thực hoặc nhà cung cấp AI.
 
