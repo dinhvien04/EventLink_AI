@@ -6,6 +6,9 @@ const preview = "https://eventlink-ai-qa-example.vercel.app";
 const production = "https://eventlink-ai.vercel.app";
 const event = (digit = "1") => ({
   id: "event_" + digit.repeat(24), title: "Fixture", startsAt: "2099-01-01T12:00:00Z", endsAt: null,
+  category: "concert", organizer: null, venue: "QA", city: "Hà Nội", country: "VN",
+  timezone: "Asia/Ho_Chi_Minh", officialUrl: null, evidence: [], offers: [],
+  accessibility: {status: "unknown", details: null, evidenceIds: []},
 });
 const ok = (data: unknown) => Response.json({ ok: true, data });
 const page = (events: unknown[], nextCursor: string | null = null) => ok({ events, nextCursor });
@@ -95,4 +98,46 @@ test("differentiate empty concerts from optional map outage and reject mismatche
   assert.equal(r.checks.find(x => x.name === "map")?.state,"UNAVAILABLE");
   assert.equal((await run(u => u.pathname === "/api/concerts" ? ok({items:[],nextCursor:null}) : undefined)).status,"FAIL");
   assert.equal((await run(u => u.pathname.startsWith("/api/events/") ? ok({event:event("2")}) : undefined)).status,"FAIL");
+});
+
+test("sparse first page can supply the only real detail ID on page two", async () => {
+  const r = await run(url => {
+    if (url.pathname === "/api/concerts") return ok({items:[],nextCursor:null});
+    if (url.pathname === "/api/catalog/events")
+      return url.searchParams.has("cursor") ? page([event()]) : page([],"next");
+  });
+  assert.ok(r.calls.includes("/api/events/" + event().id));
+  assert.equal(r.checks.find(c=>c.name === "catalog")?.state,"DATA");
+});
+
+test("duplicate IDs across pages, not across APIs, invalidate a deployment", async () => {
+  const r = await run(u => u.pathname === "/api/catalog/events"
+    ? page([event()],u.searchParams.has("cursor") ? null : "page2") : undefined);
+  assert.equal(r.checks.find(x=>x.name==="catalog")?.state,"DUPLICATE");
+  assert.equal(r.status,"FAIL");
+});
+
+test("optional map is ready only with validated venue points", async () => {
+  const point = {latitude:21,longitude:105,sourceUrl:"https://example.org/venue",verifiedAt:"2020-01-01T00:00:00Z"};
+  const probe = (location: unknown) => run(u => u.pathname === "/api/catalog/map"
+    ? page([{...event(),location}]) : undefined);
+  assert.equal((await run()).mapReady,false);
+  assert.equal((await probe(point)).mapReady,true);
+  assert.equal((await probe({...point,latitude:50})).status,"FAIL");
+  assert.equal((await probe({...point,sourceUrl:null})).status,"FAIL");
+});
+
+test("API-only SSO after HTML 200 stops before any more API or detail requests", async () => {
+  const r = await run(u => u.pathname === "/api/catalog/events" ? new Response(null,{status:401}) : undefined);
+  assert.equal(r.status,"BLOCKED");
+  assert.deepEqual(r.calls.filter(path=>path.startsWith("/api/")),["/api/catalog/events?limit=12"]);
+});
+
+test("smoke checks Watchlist HTML without calling private/session APIs, cron, AI or live lookup", async () => {
+  const { calls, status } = await run();
+  assert.equal(status,"PASS");
+  assert.ok(calls.includes("/watchlist"));
+  for (const path of calls.filter(x=>x.startsWith("/api/"))) {
+    assert.match(path,/^\/api\/(?:catalog\/events\?|catalog\/map$|concerts\?|events\/event_[0-9a-f]{24}$)/);
+  }
 });

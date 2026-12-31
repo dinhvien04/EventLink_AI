@@ -1,5 +1,7 @@
 // Node 24. Only fixed, public reads. Never print URLs, headers, IDs, cursors or response bodies.
 import { isDiscoveryVisible } from "../src/lib/event-lifecycle.ts";
+import { venuePoint } from "../src/lib/event-map.ts";
+import { isEvent } from "../src/lib/validate.ts";
 
 const production = "https://eventlink-ai.vercel.app";
 export function target(input: string, live = false) {
@@ -14,7 +16,7 @@ export function target(input: string, live = false) {
 type Requester = (url: URL, init: RequestInit) => Promise<Response>;
 type Check = {
   name: string; state: string; http?: number; rows?: number; pages?: number;
-  staleSnapshot?: boolean; expired?: number; required?: boolean;
+  staleSnapshot?: boolean; expired?: number;
 };
 const routes = [
   ["home", "/"], ["concertsPage", "/concerts"], ["calendar", "/concerts/calendar"],
@@ -102,12 +104,12 @@ export async function smoke(input: string, request: Requester = fetch, live = fa
       if (record(data.freshness) && data.freshness.stale === true) check.staleSnapshot = true;
       for (const item of list) {
         const event = name === "concerts" && record(item) ? item.event : item;
-        if (!record(event) || typeof event.id !== "string" || !/^event_[0-9a-f]{24}$/.test(event.id) ||
-          typeof event.title !== "string" || !event.title.trim()) return;
+        if (!isEvent(event) || !/^event_[0-9a-f]{24}$/.test(event.id) || !event.title.trim()) return;
         if (unique.has(event.id)) { check.state = "DUPLICATE"; return; }
         unique.add(event.id);
         check.rows = unique.size;
-        if (name !== "map" && i === 0 && unique.size === 1) ids.add(event.id);
+        if (name === "map" && !venuePoint(event, Date.now())) return;
+        if (name !== "map" && unique.size === 1) ids.add(event.id);
         const {startsAt, endsAt} = event;
         if (!(startsAt === null || typeof startsAt === "string" && Number.isFinite(Date.parse(startsAt))) ||
             !(endsAt === null || typeof endsAt === "string" && Number.isFinite(Date.parse(endsAt)))) return;
@@ -132,14 +134,15 @@ export async function smoke(input: string, request: Requester = fetch, live = fa
       const check = {name:"detailApi",state:"INVALID"};
       checks.push(check);
       const data = await read(check,"/api/events/" + id);
-      if (record(data) && record(data.event) && data.event.id === id) check.state = "OK";
+      if (record(data) && isEvent(data.event) && data.event.id === id) check.state = "OK";
       if (!protectedSite) await html("detailPage","/events/" + id);
     }
     if (!ids.size && !protectedSite) checks.push({name:"detail",state:"NO_ID"});
   }
   const failed = checks.some(c => !["OK","DATA"].includes(c.state) &&
     !(c.name === "map" && ["UNAVAILABLE","DISABLED","EMPTY"].includes(c.state)));
-  return {status:protectedSite ? "BLOCKED" : failed ? "FAIL" : "PASS", checks};
+  const mapReady = checks.some(c => c.name === "map" && c.state === "DATA");
+  return {status:protectedSite ? "BLOCKED" : failed ? "FAIL" : "PASS", mapReady, checks};
 }
 
 if (import.meta.main) {
