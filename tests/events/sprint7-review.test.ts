@@ -26,7 +26,7 @@ test("invalid dates, place, source and expired schedule are actionable",()=>{
   assert.ok(issues(r,Date.parse("2028-01-01")).includes("EXPIRED"));
 });
 test("operator-only decision must pass rights and real importer on scratch database",async()=>{
-  const item=JSON.parse(readFileSync("docs/nationwide-research-2026-12-29/release/catalog-batch-01.json","utf8")).items[0];
+  const item=JSON.parse(readFileSync("docs/data/research/nationwide-research-2026-12-29/release/catalog-batch-01.json","utf8")).items[0];
   const reviewRef="https://github.com/dinhvien04/EventLink_AI/commit/"+"a".repeat(40);
   item.event.id="event_"+"e".repeat(24);
   item.event.startsAt="2027-06-29T06:00:00.000Z";

@@ -21,9 +21,9 @@ test("Sprint 5 dry-run: distinct from both research rounds, HOLD cannot reach ca
   t.after(()=>db.close());
   const batch=read("docs/data/sprint5/events.json") as {events:Row[];sources:Source[];reviewedAt:string};
   const seen=new Set<string>(),ids=new Set<string>(),slots=new Set<string>();
-  for(const file of globSync("docs/nationwide-research*/**/events.json"))
+  for(const file of globSync("docs/data/research/nationwide-research*/**/events.json"))
     for(const e of read(file).events)seen.add(key(e.title,e.localStartDate));
-  for(const file of globSync("docs/nationwide-research*/**/catalog-batch-*.json"))
+  for(const file of globSync("docs/data/research/nationwide-research*/**/catalog-batch-*.json"))
     for(const {event:e} of read(file).items)if(e.startsAt)seen.add(key(e.title,ictDay(e.startsAt)));
   const sources=new Map(batch.sources.map(s=>[s.sourceId,s]));
   assert.equal(sources.size,batch.sources.length);

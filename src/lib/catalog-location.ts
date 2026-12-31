@@ -14,7 +14,7 @@ const cityAliases = [
 
 // Expand the requested province only. An event labelled with just a
 // province cannot be assigned to a specific locality inside it.
-// docs/nationwide-research-2026-12-29/province-map.json. Legacy names
+// docs/data/research/nationwide-research-2026-12-29/province-map.json. Legacy names
 // stay specific when requested. Only the current parent expands to them.
 export const provinceNames = [
   ["Hà Nội"],

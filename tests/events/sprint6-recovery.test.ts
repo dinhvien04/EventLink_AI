@@ -10,9 +10,9 @@ const ready = read("docs/data/sprint6/ready-import.json");
 const ict = (iso: string) => new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(0, 10);
 const historical = new Set<string>();
 const key = (name: string, day: string) => foldCatalog(name) + "|" + day;
-for (const path of globSync("docs/nationwide-research*/**/events.json"))
+for (const path of globSync("docs/data/research/nationwide-research*/**/events.json"))
   for (const e of read(path).events) historical.add(key(e.title, e.localStartDate));
-for (const path of globSync("docs/nationwide-research*/**/catalog-batch-*.json"))
+for (const path of globSync("docs/data/research/nationwide-research*/**/catalog-batch-*.json"))
   for (const { event: e } of read(path).items)
     if (e.startsAt) historical.add(key(e.title, ict(e.startsAt)));
 

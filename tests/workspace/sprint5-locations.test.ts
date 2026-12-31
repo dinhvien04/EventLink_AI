@@ -8,7 +8,7 @@ import {queryCatalog} from "../../src/server/db/catalog-search.ts";
 import {SqliteWorkspace} from "./sqlite-adapter.ts";
 
 const read=(file:string)=>JSON.parse(readFileSync("docs/"+file+".json","utf8"));
-const folder="nationwide-research-round2/release/";
+const folder="data/research/nationwide-research-round2/release/";
 const now="2027-01-01T00:00:00.000Z";
 
 // Only a rehearsal on an empty fixture. No runtime import path for pending points.

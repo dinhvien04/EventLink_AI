@@ -68,7 +68,7 @@ export function issues(r: Candidate, now: number) {
 }
 
 function released() {
-  return globSync("docs/nationwide-research*/release/catalog-batch-*.json").flatMap(file=>
+  return globSync("docs/data/research/nationwide-research*/release/catalog-batch-*.json").flatMap(file=>
     read(file).items.map(({event}:{event:Occurrence & {id:string}})=>({...event,candidateId:event.id}))) as
     (Occurrence & {candidateId:string})[];
 }

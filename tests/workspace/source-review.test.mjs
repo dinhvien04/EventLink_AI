@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateSourceReview } from "../../scripts/validate-source-review.mjs";
 
-const original = JSON.parse(readFileSync(new URL("../../docs/source-review/vietnam-2026-12-29.json", import.meta.url), "utf8"));
+const original = JSON.parse(readFileSync(new URL("../../docs/data/source-review/vietnam-2026-12-29.json", import.meta.url), "utf8"));
 const invalid = (name, mutate, pattern) => test(name, () => {
   const manifest = structuredClone(original);
   mutate(manifest);

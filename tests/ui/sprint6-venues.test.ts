@@ -18,7 +18,7 @@ const at = "2026-12-31T06:00:00.000Z";
 const catalog = new Map<string, Event>();
 for (let i = 1; i <= 7; i++) {
   const folder =
-    i <= 3 ? "nationwide-research-2026-12-29" : "nationwide-research-round2";
+    i <= 3 ? "data/research/nationwide-research-2026-12-29" : "data/research/nationwide-research-round2";
   for (const { event } of read(folder + "/release/catalog-batch-0" + i).items)
     catalog.set(event.id, event);
 }

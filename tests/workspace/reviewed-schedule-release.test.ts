@@ -10,7 +10,7 @@ import {manualCatalogTrust} from "../../src/server/events/manual-catalog-trust.t
 import {reviewedScheduleUrls,reviewedSecondaryScheduleUrls} from "../../src/server/events/reviewed-schedule-urls.ts";
 import type {ReviewedCatalogItem} from "../../src/server/db/catalog-import.ts";
 import {getCatalogEvent,requireWatchableCatalogEvent} from "../../src/server/db/catalog.ts";
-const dir=new URL("../../docs/nationwide-research-2026-12-29/release/",import.meta.url);
+const dir=new URL("../../docs/data/research/nationwide-research-2026-12-29/release/",import.meta.url);
 test("reviewed public schedules import without duplication, are searchable and expire; no live source trust",async t=>{
  const db=new SqliteWorkspace();t.after(()=>db.close());
  const old=process.env.EVENTLINK_MANUAL_CATALOG_URLS;
