@@ -12,10 +12,10 @@ export async function GET(request:Request){
     reportCatalogFailure("catalog","catalog_disabled");
     return Response.json({ok:false,error:{code:"SERVICE_UNAVAILABLE",message:"Danh mục sự kiện chưa được kích hoạt."}},{status:503,headers});
   }
-  const {search,limit,cursor}=catalogQueryParams(new URL(request.url));
+  const {search,limit,cursor,relations}=catalogQueryParams(new URL(request.url));
   const db=getWorkspaceDb();
   stage="database_read";
-  const data=await queryCatalog(db,search,new Date().toISOString(),{limit,cursor});
+  const data=await queryCatalog(db,search,new Date().toISOString(),{limit,cursor,relations});
   return Response.json({ok:true,data},{headers});
  }catch(e){
   const bad=e instanceof InputError;
