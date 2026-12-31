@@ -3,8 +3,8 @@ import { PostgresOperationError } from "./neon.ts";
 // Only fixed labels leave the server-side boundary. Never log requests,
 // environment values, driver messages, SQL, stacks or connection strings.
 export function reportCatalogFailure(
-  route: "catalog" | "concerts",
-  stage: "catalog_disabled" | "database_config" | "database_read",
+  route: "catalog" | "concerts" | "map",
+  stage: "catalog_disabled" | "map_disabled" | "database_config" | "database_read",
   error?: unknown,
 ) {
   let reason: string = stage;

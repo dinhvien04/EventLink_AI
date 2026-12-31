@@ -302,8 +302,13 @@ test("map outage keeps manual search available and retries only the map", async 
   await expect(page.getByRole("button", { name: "Near me" })).toBeEnabled();
   await expect(page.getByText(/Map data unavailable/)).toHaveCount(0);
   await expect(page.getByRole("searchbox")).toHaveValue("da nang");
-  await expect(page.locator(".leaflet-marker-icon[title*='far']")).toHaveCount(1);
-  await expect(page.locator("body")).not.toHaveAttribute("data-requested", "yes");
+  await expect(page.locator(".leaflet-marker-icon[title*='far']")).toHaveCount(
+    1,
+  );
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-requested",
+    "yes",
+  );
   expect(requests()).toBe(1);
 });
 
@@ -316,10 +321,15 @@ test("an empty map is distinct from an outage and does not use location", async 
   await expect(page.getByText(/Chưa có sự kiện nào có tọa độ/)).toBeVisible();
   await expect(page.locator("#map-list article")).toHaveCount(1);
   await page.getByRole("button", { name: /Chuyển sang tiếng Anh/ }).click();
-  await expect(page.getByText(/No events in these results have coordinates/)).toBeVisible();
+  await expect(
+    page.getByText(/No events in these results have coordinates/),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry map" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Near me" })).toBeDisabled();
-  await expect(page.locator("body")).not.toHaveAttribute("data-requested", "yes");
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-requested",
+    "yes",
+  );
 });
 
 test("workshop detail shows matching map, secure links, share, copy, calendar and distinct schedules", async ({
@@ -420,3 +430,171 @@ for (const cancelled of [false, true]) {
     },
   );
 }
+
+test("fit visible pins, reset nationwide, and browse shows sharing a venue on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const requests = await setup(page, [
+    fixture("one"),
+    fixture("two"),
+    items[2],
+  ]);
+  await page.goto("/map");
+  const stack = page.locator('.leaflet-marker-icon[title="2 sự kiện"]');
+  const fit = page.getByRole("button", { name: "Vừa khung các ghim" });
+  await expect(fit).toBeEnabled();
+  await page.getByRole("searchbox").fill("Hanoi City");
+  await fit.click();
+  const map = page.locator(".leaflet-container");
+  await expect(stack).toBeVisible();
+  await expect
+    .poll(async () => {
+      const marker = await stack.boundingBox(),
+        canvas = await map.boundingBox();
+      return Math.abs(
+        marker!.y + marker!.height / 2 - canvas!.y - canvas!.height / 2,
+      );
+    })
+    .toBeLessThan(3);
+  await stack.click();
+  const popup = page.locator("main aside");
+  await expect(popup).toContainText("TEST FIXTURE one");
+  await popup.getByRole("button", { name: "Suất tiếp theo tại đây" }).click();
+  await expect(popup).toContainText("TEST FIXTURE two");
+  await expect(
+    page.getByRole("button", { name: /Sự kiện .*có tọa độ/ }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("button", { name: "Xem toàn quốc" }).click();
+  await expect(popup).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toHaveValue("Hanoi City");
+  await page.getByRole("button", { name: "Xóa lọc" }).click();
+  await expect(page.locator("#map-list article")).toHaveCount(3);
+  expect(requests()).toBe(1);
+});
+
+test("503 midway preserves mapped schedules and retries the failed cursor only", async ({
+  page,
+}) => {
+  const requests = await setup(page);
+  const seen: (string | undefined)[] = [];
+  await page.route("**/api/catalog/map", (route) => {
+    const { cursor } = route.request().postDataJSON();
+    seen.push(cursor);
+    if (seen.length === 2)
+      return route.fulfill({
+        status: 503,
+        json: { ok: false, error: { code: "SERVICE_UNAVAILABLE" } },
+      });
+    const events = cursor ? [items[2]] : [items[0]];
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          events,
+          persistedEventIds: events.map((e) => e.id),
+          warnings: [],
+          evidence: [],
+          freshness: { checkedAt: at, stale: true },
+          nextCursor: cursor ? null : "next_2",
+        },
+      },
+    });
+  });
+  await denyLocation(page);
+  await page.goto("/map");
+  await expect(page.getByText(/Không tải được dữ liệu bản đồ/)).toBeVisible();
+  await expect(page.locator(".leaflet-marker-icon[title]")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Gần tôi" })).toBeDisabled();
+  await page.getByLabel("Ngày diễn ra").fill("2027-01-02");
+  await page.getByRole("button", { name: "Thử tải lại bản đồ" }).click();
+  await expect(page.locator(".leaflet-marker-icon[title]")).toHaveCount(2);
+  await expect(page.getByLabel("Ngày diễn ra")).toHaveValue("2027-01-02");
+  await expect(page.getByRole("button", { name: "Gần tôi" })).toBeEnabled();
+  expect(seen).toEqual([undefined, "next_2", "next_2"]);
+  expect(requests()).toBe(1);
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-requested",
+    "yes",
+  );
+});
+
+test("late GPS cannot override a manual filter, and OSM pin credit needs no tiles", async ({
+  page,
+}) => {
+  const events = [
+    fixture("osm", {
+      location: {
+        latitude: 21,
+        longitude: 105,
+        sourceUrl: "https://www.openstreetmap.org/way/242518341",
+        verifiedAt: at,
+      },
+    }),
+    items[2],
+  ];
+  await setup(page, events);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: (accept: PositionCallback) => {
+          document.body.dataset.requested = "yes";
+          window.addEventListener(
+            "fixture-fix",
+            () =>
+              accept({
+                coords: { latitude: 21, longitude: 105 },
+              } as GeolocationPosition),
+            { once: true },
+          );
+        },
+      },
+    });
+  });
+  let tiles = 0;
+  await page.route("https://tile.openstreetmap.org/**", (r) => {
+    tiles++;
+    return r.abort();
+  });
+  await page.goto("/map");
+  await expect(
+    page.getByRole("link", { name: /OpenStreetMap contributors/ }),
+  ).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+  await page.getByRole("button", { name: "Gần tôi" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-requested", "yes");
+  await page.getByRole("searchbox").fill("danang");
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-fix")));
+  await expect(page.locator("#map-list article")).toHaveCount(1);
+  await expect(page.locator("#map-list")).toContainText("TEST FIXTURE far");
+  await expect(page.getByRole("button", { name: "Gần tôi" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(tiles).toBe(0);
+});
+
+test("city label stays readable when a cluster covers the city anchor", async ({
+  page,
+}) => {
+  const location = {
+    latitude: 21.0245,
+    longitude: 105.84117,
+    sourceUrl,
+    verifiedAt: at,
+  };
+  await setup(page, [
+    fixture("one", { location }),
+    fixture("two", { location }),
+  ]);
+  await page.goto("/map");
+  const marker = page.locator('.leaflet-marker-icon[title="2 sự kiện"]');
+  await expect(marker).toBeVisible();
+  const label = page
+    .locator(".leaflet-marker-icon")
+    .getByText("Hà Nội", { exact: true });
+  await expect(label).toBeVisible();
+  const a = await marker.boundingBox(),
+    b = await label.boundingBox();
+  expect(a!.y + a!.height <= b!.y || b!.y + b!.height <= a!.y).toBe(true);
+});

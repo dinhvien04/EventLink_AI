@@ -67,7 +67,14 @@ export async function mapPage(db:WorkspaceDb,map:MapFilter,where:string,params:S
     distance=`CAST(round(12742017600.0*asin(sqrt(CASE WHEN ${h}>1 THEN 1 ELSE ${h} END))) AS BIGINT)`;
     for(let i=0;i<2;i++)args.push(...[latitude,latitude,latitude,longitude,longitude].map(String));
   }
-  args.push(Math.ceil(s*1e6),Math.floor(n*1e6),Math.ceil(w*1e6),Math.floor(e*1e6),now,now,...params);
+  // Compare in the original units. Multiplication alone can turn an exact
+  // inclusive edge such as 16.000001 into 16000001.000000002.
+  function edge(value:number,lower:boolean){
+    const nearest=Math.round(value*1e6);
+    if(lower)return nearest/1e6<value?nearest+1:nearest;
+    return nearest/1e6>value?nearest-1:nearest;
+  }
+  args.push(edge(s,true),edge(n,false),edge(w,true),edge(e,false),now,now,...params);
   let filter="mm<=?";
   args.push((map.near?.radiusKm??0)*1e6);
   if(map.after){

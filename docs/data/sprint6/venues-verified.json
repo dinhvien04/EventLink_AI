@@ -1,0 +1,53 @@
+[
+  {
+    "eventId": "event_663c0797f3c4470980ef2616",
+    "venue": "Sân vận động Mỹ Đình",
+    "city": "Hà Nội",
+    "address": "Đường Lê Đức Thọ, Mỹ Đình, Hà Nội",
+    "addressUrl": "https://sovhtt.hanoi.gov.vn/san-van-dong-my-dinh-dia-diem-thi-dau-mon-dien-kinh-va-bong-da-nam-sea-games-31/",
+    "latitudeE6": 21020556,
+    "longitudeE6": 105763806,
+    "sourceUrl": "https://www.wikidata.org/wiki/Q1150956",
+    "policyUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+    "permissionRef": "CC0-1.0 Wikidata Q1150956 P625 rev 2588328394",
+    "method": "P625",
+    "confidence": "HIGH",
+    "verifiedAt": "2026-12-31T05:41:24.000Z",
+    "expiresAt": "2027-01-02T17:00:00.000Z",
+    "status": "PENDING_REVIEW"
+  },
+  {
+    "eventId": "event_f79765abaf6b3d4d4c9b6e34",
+    "venue": "Trường đua F1, Khu liên hợp thể thao quốc gia Mỹ Đình",
+    "city": "Hà Nội",
+    "address": "Khu liên hợp thể thao quốc gia Mỹ Đình, Hà Nội",
+    "addressUrl": "https://hanoigo.hanoi.gov.vn/event/heineken-countdown-2027-ha-noi-toa-sang",
+    "latitudeE6": 21016597,
+    "longitudeE6": 105765736,
+    "sourceUrl": "https://www.wikidata.org/wiki/Q58395249",
+    "policyUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+    "permissionRef": "CC0-1.0 Wikidata Q58395249 P625 rev 2539745788",
+    "method": "P625",
+    "confidence": "MEDIUM",
+    "verifiedAt": "2026-12-31T05:41:24.000Z",
+    "expiresAt": "2026-12-31T17:15:00.000Z",
+    "status": "PENDING_REVIEW"
+  },
+  {
+    "eventId": "event_65d43dc7b0317891ce24c285",
+    "venue": "Cảng hàng không quốc tế Vân Đồn",
+    "city": "Vân Đồn",
+    "address": "Khu vực Đoàn Kết, Vân Đồn, Quảng Ninh",
+    "addressUrl": "https://vandonairport.vn/lien-he/?lang=en",
+    "latitudeE6": 21120693,
+    "longitudeE6": 107415390,
+    "sourceUrl": "https://ourairports.com/airports/VVVD/",
+    "policyUrl": "https://ourairports.com/data/",
+    "permissionRef": "Public Domain OurAirports VVVD",
+    "method": "airport reference point",
+    "confidence": "HIGH",
+    "verifiedAt": "2026-12-31T05:41:24.000Z",
+    "expiresAt": "2027-02-06T17:00:00.000Z",
+    "status": "PENDING_REVIEW"
+  }
+]

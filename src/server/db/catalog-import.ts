@@ -70,7 +70,7 @@ function normalizeItem(input:unknown,source:Source,now:string){
  * source are required. No public POST, crawler, cron, notifications or provider calls.
  * Each entry is atomic; earlier successful entries are retained if a later entry fails.
  * Replay the exact same artifact after an ambiguous response; never blindly retry writes. */
-export async function importReviewedCatalog(db:WorkspaceDb,input:unknown,expectedReviewRef:string,now:string){
+export async function importReviewedCatalog(db:WorkspaceDb,input:unknown,expectedReviewRef:string,now:string,mode:"reviewed"|"insert-only"="reviewed"){
  const manifest=obj(input);exactKeys(manifest,["version","reviewRef","items"]);
  const reviewRef=string(manifest.reviewRef,"reviewRef",200);
  if(manifest.version!==1||!/^https:\/\/github\.com\/dinhvien04\/EventLink_AI\/commit\/[a-f0-9]{40}$/.test(reviewRef)||reviewRef!==expectedReviewRef)throw unreviewed();
@@ -90,7 +90,8 @@ export async function importReviewedCatalog(db:WorkspaceDb,input:unknown,expecte
   if(existing?.observed_at===at)throw conflict();
   const guard=invariant(db,"EXISTS(SELECT 1 FROM workspace_concert_sources WHERE id=? AND url=? AND kind='event' AND enabled=0"+(db.dialect==="postgres"?" FOR UPDATE":"")+")",sourceId,source.url);
   const ledger=invariant(db,"NOT EXISTS(SELECT 1 FROM workspace_catalog_imports WHERE source_id=? AND ((occurrence_key=? AND (event_id<>? OR observed_at>=?)) OR (event_id=? AND occurrence_key<>?)))",sourceId,occurrenceKey,event.id,at,event.id,occurrenceKey);
-  const identity=invariant(db,"NOT EXISTS(SELECT 1 FROM workspace_events WHERE id=? AND (official_url IS NULL OR official_url<>? OR updated_at>=?))",event.id,source.url,at);
+  // Recovery batches may add an occurrence or replay it, never revise existing facts.
+  const identity=mode==="insert-only"?invariant(db,"NOT EXISTS(SELECT 1 FROM workspace_events WHERE id=?)",event.id):invariant(db,"NOT EXISTS(SELECT 1 FROM workspace_events WHERE id=? AND (official_url IS NULL OR official_url<>? OR updated_at>=?))",event.id,source.url,at);
   // Never silently merge different IDs on weak title matches. Flag exact known
   // occurrence collisions for A/B reconciliation; distinct times are allowed.
   const dedup=event.startsAt&&event.city&&event.venue?invariant(db,"NOT EXISTS(SELECT 1 FROM workspace_events WHERE id<>? AND starts_at=? AND workspace_catalog_fold(title)=workspace_catalog_fold(?) AND workspace_catalog_fold(city)=workspace_catalog_fold(?) AND workspace_catalog_fold(venue)=workspace_catalog_fold(?))",event.id,event.startsAt,event.title,event.city,event.venue):null;

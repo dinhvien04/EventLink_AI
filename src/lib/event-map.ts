@@ -4,6 +4,7 @@ import { isSearch } from "./validate.ts";
 import { safeUrl } from "./format.ts";
 import { DETAIL_AGE } from "./concerts.ts";
 import { discoveryOffers } from "./discovery.ts";
+import { matchesCatalogLocation } from "./catalog-location.ts";
 import { isDiscoveryVisible } from "./event-lifecycle.ts";
 
 export type Position = { latitude: number; longitude: number };
@@ -111,6 +112,7 @@ export function mapRows(
       return [];
     if (
       query &&
+      !matchesCatalogLocation(filters.search, event.city, event.country) &&
       ![event.venue, event.city, event.title, event.area].some(
         (s) => typeof s === "string" && norm(s).includes(query),
       )
@@ -154,11 +156,30 @@ export function mapRows(
 export type MapRow = ReturnType<typeof mapRows>[number];
 
 export function groupPoints<T extends { x: number; y: number }>(points: T[]) {
+  // Index only anchors. Check neighbouring cells in screen space and keep
+  // the original first-match order even when two clusters overlap.
+  const size = 46;
   const groups: T[][] = [];
+  const cells = new Map<string, number[]>();
   for (const p of points) {
-    const near = groups.find(([a]) => Math.hypot(a.x - p.x, a.y - p.y) < 46);
-    if (near) near.push(p);
-    else groups.push([p]);
+    const x = Math.floor(p.x / size),
+      y = Math.floor(p.y / size);
+    let match = groups.length;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const i of cells.get([x + dx, y + dy].join(",")) ?? []) {
+          const anchor = groups[i][0];
+          if (i < match && Math.hypot(anchor.x - p.x, anchor.y - p.y) < size)
+            match = i;
+        }
+      }
+    }
+    if (match === groups.length) {
+      const key = [x, y].join(",");
+      cells.set(key, [...(cells.get(key) ?? []), match]);
+      groups.push([]);
+    }
+    groups[match].push(p);
   }
   return groups;
 }
