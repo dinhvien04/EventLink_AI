@@ -1,3 +1,4 @@
+import { interpret, standingOffers } from "../db/catalog-intent.ts";
 import { compareOccurrences } from "./occurrence.ts";
 import { eventLifecycle } from "../../lib/event-lifecycle.ts";
 import type {
@@ -395,7 +396,11 @@ export class EventService {
   }
   async searchEvents(input: unknown, quota?:SequentialSearchQuota): Promise<SearchEventsResponse> {
     if(this.configuredRuntime&&this.usesCreditPriority&&!quota)throw new RetrievalError("UNAVAILABLE");
-    const req = parseSearch(input);
+    const parsed = parseSearch(input);
+    const at = new Date(this.now()).toISOString();
+    const intent = interpret(parsed,at);
+    if (intent.empty) return {events:[],evidence:[],warnings:["NO_VERIFIABLE_EVENT_FOUND"],freshness:{checkedAt:null,stale:true}};
+    const req = intent.constrained ? {...intent.search,keyword:parsed.keyword} : parsed;
     const budget = this.gate.start(true);
     const items: ExtractedEvent[] = [];
     const warnings: string[] = [];
@@ -508,6 +513,8 @@ export class EventService {
     }
     if (conflicted.size) warnings.push("CONCERT_IDENTITY_CONFLICT");
     const normalized = dedupeEvents(items.filter(x => !conflicted.has(x.event.id)))
+      .map(x => intent.standing ? {...x,event:{...x.event,offers:standingOffers(x.event,req,at)}} : x)
+      .filter(x => !intent.standing || x.event.offers.length > 0)
       .filter((x) => visibleResult(x,this.now()) && matchesSearch(x, req))
       .sort((a, b) => sourceRank(b.event) - sourceRank(a.event));
     const events = normalized.slice(0, 12).map((x) => {
@@ -555,7 +562,7 @@ export class EventService {
     )
       warnings.push("ACCESSIBILITY_NOT_VERIFIED");
     if (!events.length && !warnings.includes("SEARCH_UNAVAILABLE")) warnings.push("NO_VERIFIABLE_EVENT_FOUND");
-    const discoveryLeads = unverifiedLeads(discovery.hits.filter(hit=>{const url=canonicalUrl(hit.url);return !url||!expiredUrls.has(url)||activeUrls.has(url);}), req, events);
+    const discoveryLeads = intent.standing ? [] : unverifiedLeads(discovery.hits.filter(hit=>{const url=canonicalUrl(hit.url);return !url||!expiredUrls.has(url)||activeUrls.has(url);}), req, events);
     if (discoveryLeads.length) warnings.push("DISCOVERY_LEADS_UNVERIFIED");
     // Redacted per-request boundary counts, without query, URL, user data or keys.
     console.info("event_discovery", { providerAttempts:discovery.attempted, hits:discovery.hits.length,
