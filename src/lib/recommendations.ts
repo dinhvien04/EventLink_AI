@@ -6,6 +6,7 @@ import {
   type Locale,
   type SearchEventsRequest,
 } from "../contracts/eventlink.ts";
+import { normalizeWords } from "./concierge.ts";
 import { apiRequest, jsonBody } from "./api.ts";
 import { isAssistant, isSearch } from "./validate.ts";
 import { constraints, vietnamDate, type Preferences } from "./preferences.ts";
@@ -24,6 +25,7 @@ function match(
   p: Preferences,
   query: SearchEventsRequest,
   now: number,
+  compare = false,
 ) {
   const { event } = candidate;
   const instant = (s: string) =>
@@ -31,6 +33,16 @@ function match(
   if (
     !/^[\w-]{1,128}$/.test(event.id) ||
     !event.title.trim() ||
+    /\b(cancelled|canceled|da huy|huy show|tam hoan|postponed)\b/.test(
+      normalizeWords(event.title),
+    ) ||
+    event.evidence.some(
+      (e) =>
+        e.claim === "event_lifecycle" &&
+        /\b(cancelled|canceled|postponed|da huy|tam hoan)\b/.test(
+          normalizeWords(e.excerpt ?? ""),
+        ),
+    ) ||
     !event.startsAt ||
     !instant(event.startsAt) ||
     !isDiscoveryVisible(event, now)
@@ -44,6 +56,10 @@ function match(
     return;
   const date = vietnamDate(start);
   if (
+    (query.keyword === "công nghệ" &&
+      !/\b(cong nghe|tech|technology)\b/.test(
+        normalizeWords([event.title, event.category].join(" ")),
+      )) ||
     (query.dateFrom && date < query.dateFrom) ||
     (query.dateTo && date > query.dateTo) ||
     (p.time === "evening" &&
@@ -122,7 +138,12 @@ function match(
     source,
     offer,
     priceSource,
-    accessSource: p.access === "any" ? undefined : accessSource,
+    accessSource:
+      p.access === "any" && !compare
+        ? undefined
+        : access.status === "verified"
+          ? accessSource
+          : undefined,
   };
 }
 
@@ -131,6 +152,7 @@ export function selectPicks(
   p: Preferences,
   query: SearchEventsRequest,
   now: number,
+  compare = false,
 ) {
   const seen = new Set<string>();
   const persisted = new Set(
@@ -138,7 +160,7 @@ export function selectPicks(
   );
   const picks = [];
   for (const item of items) {
-    const pick = match(item, p, query, now);
+    const pick = match(item, p, query, now, compare);
     if (!pick || seen.has(item.event.id)) continue;
     seen.add(item.event.id);
     picks.push({ ...pick, persisted: persisted.has(pick.event.id) });
@@ -164,8 +186,9 @@ export async function recommend(
   locale: Locale,
   signal: AbortSignal,
   catalogOnly = false,
+  customQuery?: SearchEventsRequest,
 ) {
-  const query = constraints(p, locale, Date.now());
+  const query = customQuery ?? constraints(p, locale, Date.now());
   const items: Candidate[] = [];
   const append = (
     origin: Candidate["origin"],
@@ -181,34 +204,11 @@ export async function recommend(
   };
   let aiFailed = false;
   let incomplete = false;
-  if (!catalogOnly) {
-    const message =
-      locale === "vi"
-        ? "Tìm tối đa 5 sự kiện sắp tới theo các điều kiện đã chọn. Ưu tiên danh mục sự kiện."
-        : "Find up to 5 upcoming events with the selected filters. Prefer the event catalog.";
-    try {
-      append(
-        "assistant",
-        await apiRequest(
-          API_PATHS.assistant,
-          isAssistant,
-          {
-            ...jsonBody({ message, locale, constraints: query, history: [] }),
-            signal,
-          },
-          12000,
-        ),
-      );
-    } catch {
-      signal.throwIfAborted();
-      aiFailed = true;
-    }
-  }
-
+  let catalogError: unknown;
   // GET only, no second AI attempt. Sparse pages can have a continuation.
   const params = new URLSearchParams({ limit: "20" });
   for (const [key, value] of Object.entries(query))
-    params.set(key, String(value));
+    if (value !== undefined) params.set(key, String(value));
   const cursors = new Set<string>();
   while (selectPicks(items, p, query, Date.now()).length < 5) {
     signal.throwIfAborted();
@@ -228,12 +228,38 @@ export async function recommend(
       cursors.add(page.nextCursor);
       params.set("cursor", page.nextCursor);
     } catch (error) {
-      if (signal.aborted || !selectPicks(items, p, query, Date.now()).length)
-        throw error;
+      if (signal.aborted || (catalogOnly && !items.length)) throw error;
+      catalogError = error;
       incomplete = true;
       break;
     }
   }
+  signal.throwIfAborted();
+  if (!catalogOnly && selectPicks(items, p, query, Date.now()).length < 5) {
+    const message =
+      locale === "vi"
+        ? "Tìm tối đa 5 sự kiện sắp tới theo các điều kiện đã chọn. Ưu tiên danh mục sự kiện."
+        : "Find up to 5 upcoming events with the selected filters. Prefer the event catalog.";
+    try {
+      append(
+        "assistant",
+        await apiRequest(
+          API_PATHS.assistant,
+          isAssistant,
+          {
+            ...jsonBody({ message, locale, constraints: query, history: [] }),
+            signal,
+          },
+          12000,
+        ),
+      );
+    } catch {
+      signal.throwIfAborted();
+      if (catalogError && !items.length) throw catalogError;
+      aiFailed = true;
+    }
+  }
+
   signal.throwIfAborted();
   return { items, query, aiFailed, incomplete, receivedAt: Date.now() };
 }

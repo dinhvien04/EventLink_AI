@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { ShieldCheck, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/locale";
 import { eraseWorkspace } from "@/lib/api";
+import { discardDraft } from "@/lib/trip-draft";
 import { storePreferences } from "@/lib/preferences";
 import { clearEventCache } from "@/lib/event-cache";
 import { ErrorNotice } from "./common";
@@ -44,6 +45,7 @@ export function WorkspacePrivacy({ onErased }: { onErased: () => void }) {
     setError(null);
     try {
       await eraseWorkspace();
+      discardDraft();
       const cleared = clearEventCache();
       setCacheCleared(storePreferences(null) && cleared);
       onErased();

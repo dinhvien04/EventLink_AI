@@ -20,7 +20,9 @@ export function ConcertCalendarAction({
   const sale = kind === "sale";
   const label = sale
     ? t("Tải lịch mở bán (.ics)", "Download sale reminder (.ics)")
-    : t("Tải lịch diễn (.ics)", "Download performance (.ics)");
+    : item.event.category === "concert"
+      ? t("Tải lịch diễn (.ics)", "Download performance (.ics)")
+      : t("Tải lịch sự kiện (.ics)", "Download event (.ics)");
   function download() {
     const file = concertCalendar(item, kind, locale, new Date());
     if (!file) return;

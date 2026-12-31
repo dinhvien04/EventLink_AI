@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {Toast} from "./feedback";
 import Link from "next/link";
 import { Bookmark, Clock3, Trash2, RefreshCw, Pause, Play } from "lucide-react";
 import {
@@ -219,14 +220,14 @@ export function Watchlist() {
         </p>
       </div>
       <section className="panel">
-        <div role="status" className="watch-change-status">
+        <Toast className="watch-change-status">
           {changeNotice &&
             changeNotice.title +
               " · " +
               (changeNotice.enabled
                 ? t("Đã tiếp tục theo dõi", "Watch resumed")
                 : t("Đã tạm dừng theo dõi", "Watch paused"))}
-        </div>
+        </Toast>
         {Boolean(mutationError) && <ErrorNotice error={mutationError} />}
         {loading ? (
           <Busy />

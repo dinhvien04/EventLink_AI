@@ -38,8 +38,9 @@ test("mobile home picker, real request shape, opt-in, watch consent, edit and de
   await page.setViewportSize({ width: 390, height: 844 });
   const requests: unknown[] = [];
   const watches: unknown[] = [];
+  // Four local picks leave one slot for the AI supplement. Full pages skip inference.
   await page.route("**/api/catalog/events?*", (r) =>
-    r.fulfill({ json: { ok: true, data: catalog } }),
+    r.fulfill({ json: { ok: true, data: {...catalog,events:events.slice(0,4)} } }),
   );
   await page.route("**/api/assistant", (r) => {
     requests.push(r.request().postDataJSON());

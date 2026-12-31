@@ -1,0 +1,228 @@
+import type {
+  SearchEventsRequest,
+  EventCategory,
+} from "../contracts/eventlink.ts";
+import { vietnamDate } from "./preferences.ts";
+import { vietnamDayStart } from "./event-lifecycle.ts";
+
+export type Conversation = SearchEventsRequest & {
+  people: number;
+  index?: number;
+  count?: number;
+  near?: string;
+  evening?: boolean;
+  wheelchair?: boolean;
+  intent:
+    | "search"
+    | "detail"
+    | "countdown"
+    | "standing"
+    | "compare"
+    | "plan"
+    | "blocked"
+    | "model"
+    | "clarify";
+};
+export const normalizeWords = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("đ", "d")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+const cities =
+  "Hà Nội|Hồ Chí Minh|Đà Nẵng|Hải Phòng|Cần Thơ|Huế|Đà Lạt|Nha Trang|Biên Hòa|Hạ Long|Vũng Tàu|Quy Nhơn|Đồng Nai|Đồng Tháp|Lâm Đồng|Khánh Hòa|Bắc Ninh|Tây Ninh|Quảng Ninh|Quảng Ngãi|Gia Lai|Lào Cai|Cao Bằng|Đắk Lắk|Tuyên Quang|Điện Biên|Lai Châu|Sơn La|Phú Thọ|Thái Nguyên|Lạng Sơn|Hưng Yên|Ninh Bình|Thanh Hóa|Nghệ An|Hà Tĩnh|Quảng Trị|An Giang|Cà Mau|Vĩnh Long|Bình Dương|Hội An|Phú Quốc|Buôn Ma Thuột".split(
+    "|",
+  );
+const aliases = new Map([
+  ...cities.map((c) => [normalizeWords(c), c] as const),
+  ...["hn", "hanoi"].map((x) => [x, cities[0]] as const),
+  ...["tp hcm", "tphcm", "hcm", "hcmc", "sai gon", "saigon", "sg"].map(
+    (x) => [x, cities[1]] as const,
+  ),
+  ["danang", cities[2]] as const,
+]);
+const themes: [RegExp, EventCategory][] = [
+  [/\b(concerts?|dem nhac|am nhac|hoa nhac|live show|music)\b/, "concert"],
+  [/\b(esports?|the thao dien tu)\b/, "esports"],
+  [/\b(the thao|sports?|marathon|chay bo)\b/, "sports"],
+  [/\b(trien lam|exhibitions?)\b/, "exhibition"],
+  [/\b(le hoi|festivals?|van hoa)\b/, "culture"],
+  [/\b(viec lam|career|job fair)\b/, "career"],
+  [/\b(cong dong|community)\b/, "community"],
+  [/\b(workshops?|hoc thuat|education)\b/, "education"],
+];
+const day = 86400000;
+function dates(q: string, now: number) {
+  const start = vietnamDayStart(now),
+    d = new Date(start + 7 * 3600000),
+    monday = -((d.getUTCDay() + 6) % 7);
+  const range = (a: number, b = a) => [
+    vietnamDate(start + a * day),
+    vietnamDate(start + b * day),
+  ];
+  if (/thang (toi|sau)|next month/.test(q)) {
+    const month = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+    return [
+      vietnamDate(month),
+      vietnamDate(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 2, 0)),
+    ];
+  }
+  if (/cuoi tuan|weekend/.test(q)) {
+    const next = /cuoi tuan (sau|toi)|next weekend/.test(q) ? 7 : 0;
+    return range(Math.max(0, monday + 5 + next), monday + 6 + next);
+  }
+  if (/tuan (toi|sau)|next week/.test(q)) return range(monday + 7, monday + 13);
+  if (/tuan nay|this week/.test(q)) return range(0, monday + 6);
+  if (/\b(ngay kia|day after tomorrow)\b/.test(q)) return range(2);
+  if (/\b(mai|tomorrow)\b/.test(q)) return range(1);
+  if (/\b(hom nay|toi nay|today|tonight)\b/.test(q)) return range(0);
+}
+function price(input: string) {
+  const raw = input
+    .toLowerCase()
+    .replace(/(\d)[.,](?=\d{3}\b)/g, "$1")
+    .replace(/(\d),(?=\d)/g, "$1.");
+  const match =
+    raw.match(
+      /\b(\d+(?:\.\d+)?)\s*(k|nghìn|nghin|ngàn|ngan|tr|triệu|trieu|million|vnd|đồng|dong|đ|₫)(?!\p{L})/u,
+    ) ?? raw.match(/(?:vnd\s*|\b)(\d{4,})\b/);
+  if (
+    !match ||
+    (!match[2] && /(?:19|20)\d\d/.test(match[1]) && match[1].length === 4)
+  )
+    return;
+  const factor = /^(tr|million)/.test(match[2] ?? "")
+    ? 1e6
+    : /^(k|ng)/.test(match[2] ?? "")
+      ? 1e3
+      : 1;
+  return (
+    Math.floor(Number(match[1]) * factor) -
+    Number(/\b(duoi|under|less than)\b/.test(normalizeWords(raw)))
+  );
+}
+export function parseTurn(
+  message: string,
+  now: number,
+  prior?: Conversation,
+): Conversation {
+  const q = normalizeWords(message);
+  const prev = /bat dau lai|tim moi|start over/.test(q) ? undefined : prior;
+  const found = [
+    ...new Set(
+      [...aliases]
+        .filter(([token]) => (" " + q + " ").includes(" " + token + " "))
+        .map(([, city]) => city),
+    ),
+  ];
+  const category = themes.find(([test]) => test.test(q))?.[1];
+  const tech = /\b(cong nghe|technology|tech)\b/.test(q);
+  const range = dates(q, now);
+  const cap = price(message);
+  const ordinal =
+    q.match(
+      /\b(?:thu |so |number |event |cai )([1-5]|nhat|hai|ba|tu|nam)\b/,
+    )?.[1] ?? q.match(/\b(first|second|third|fourth|fifth|dau tien)\b/)?.[1];
+  const index = ordinal
+    ? [
+        "1 nhat first dau tien",
+        "2 hai second",
+        "3 ba third",
+        "4 tu fourth",
+        "5 nam fifth",
+      ].findIndex((x) => x.includes(ordinal))
+    : undefined;
+  const group = q.match(
+    /\b(\d+|mot|hai|ba|bon|nam|two|three|four|five) (nguoi|people|persons?|friends?)\b/,
+  )?.[1];
+  const people = group
+    ? Number(group) ||
+      (
+        {
+          mot: 1,
+          hai: 2,
+          ba: 3,
+          bon: 4,
+          nam: 5,
+          two: 2,
+          three: 3,
+          four: 4,
+          five: 5,
+        } as Record<string, number>
+      )[group]
+    : (prev?.people ?? 1);
+  const free = /\b(mien phi|free|0d|0 dong)\b/.test(q),
+    paid = /\b(co phi|tra phi|paid|bo loc mien phi)\b/.test(q);
+  const near = q.match(/\b(?:gan|near|closer to) (.{1,56}?)(?: hon|$)/)?.[1];
+  const compare = q.match(/\b(?:so sanh|compare)(?: (\d+))?\b/);
+  const resetPrice = /bo gioi han|bo ngan sach|any budget/.test(q);
+  const clearCity = /toan quoc|nationwide/.test(q);
+  const query: Conversation = {
+    locale: prev?.locale ?? "vi",
+    intent: "model",
+    people,
+    city: clearCity ? undefined : (found[0] ?? prev?.city),
+    dateFrom: range?.[0] ?? prev?.dateFrom,
+    dateTo: range?.[1] ?? prev?.dateTo,
+    wheelchair: /xe lan|wheelchair/.test(q) || prev?.wheelchair,
+    evening:
+      /toi nay|toi mai|tonight|evening/.test(q) || (!range && prev?.evening),
+    categories: category ? [category] : tech ? undefined : prev?.categories,
+    keyword: tech ? "công nghệ" : category ? undefined : prev?.keyword,
+    freeOnly: paid
+      ? false
+      : free
+        ? true
+        : cap !== undefined
+          ? false
+          : prev?.freeOnly,
+    maxBudget: resetPrice ? undefined : (cap ?? prev?.maxBudget),
+    count: compare?.[1] ? Number(compare[1]) : undefined,
+    index,
+    near,
+  };
+  if (
+    /\b(xoa|huy theo doi|them vao|dat ve|mua ve|buy|delete|unsubscribe|book tickets|save to|follow(?! up\b)|unfollow)\b/.test(
+      q,
+    )
+  )
+    query.intent = "blocked";
+  else if (
+    found.length > 1 ||
+    !people ||
+    people > 50 ||
+    /(?:^|\s)[−-]\s*\d/.test(message) ||
+    (cap !== undefined && (cap < 0 || cap > 1e9)) ||
+    (query.count !== undefined && (query.count < 2 || query.count > 5))
+  )
+    query.intent = "clarify";
+  else if (compare) query.intent = "compare";
+  else if (
+    /lap ke hoach|lich trinh|di choi|itinerary|\bplan\b/.test(q) ||
+    group
+  )
+    query.intent = "plan";
+  else if (/bao nhieu ngay|may ngay|how many days|days until/.test(q))
+    query.intent = "countdown";
+  else if (/dung quay|khu dung|ve dung|standing/.test(q))
+    query.intent = "standing";
+  else if (index !== undefined || /dien o dau|su kien do|where is it/.test(q))
+    query.intent = "detail";
+  else if (
+    query.wheelchair ||
+    found.length ||
+    category ||
+    tech ||
+    free ||
+    paid ||
+    range ||
+    near ||
+    resetPrice ||
+    clearCity ||
+    cap !== undefined
+  )
+    query.intent = "search";
+  return query;
+}
