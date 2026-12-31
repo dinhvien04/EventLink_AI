@@ -6,6 +6,7 @@ import type { DiscoveryTask } from "./plan.ts";
  * occurrence identity. No automatic enablement of recurring concert sources. */
 export interface DiscoveryObservation {
   event: Event;
+  scheduleState?: import("../concerts/identity-primitives.ts").ConcertLifecycle;
   localDate: string;
   observedAt: string;
   artistNames: string[];

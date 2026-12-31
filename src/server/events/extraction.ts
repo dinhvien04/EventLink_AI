@@ -16,6 +16,7 @@ import { canonicalUrl } from "../search/url.ts";
 import type { Page } from "../search/reader.ts";
 import { concertArtistFollowKey, isConcertLifecycle, occurrencePropertyId, occurrenceValue } from "../concerts/identity-primitives.ts";
 export interface ExtractedEvent {
+  scheduleState?: import("../concerts/identity-primitives.ts").ConcertLifecycle | "conflict";
   event: Event;
   sourceUrl: string;
   localDate: string | null;
@@ -1200,7 +1201,9 @@ export function extractEvents(
         ...(occurrenceCandidate ? { occurrenceCandidate } : {}),
       };
     }
+    const schedule = discovery && authority && fresh && !offPage ? concertLifecycle(raw.eventStatus) : null;
     output.push({
+      ...(schedule?.invalid ? {scheduleState:"conflict" as const} : schedule?.state ? {scheduleState:schedule.state} : {}),
       sourceUrl: url,
       localDate: start.localDate,
       warnings,

@@ -78,7 +78,7 @@ export function createAutoDiscoveryCron(deps:{db?:()=>WorkspaceDb;env?:()=>Recor
       const bearer=req.headers.get("authorization");
       if(!bearer||bearer.length>1024||!timingSafeEqual(hash(bearer),hash("Bearer "+secret)))
         throw new WorkspaceError("UNAUTHORIZED","Invalid cron authorization.",401);
-      const db=(deps.db??getWorkspaceDb)(),store=(deps.store??((db:WorkspaceDb)=>createDiscoveryStore(db,env)))(db);
+      const db=(deps.db??getWorkspaceDb)(),store=(deps.store??((db:WorkspaceDb)=>createDiscoveryStore(db,env,{reviewOnly:true})))(db);
       if(!store)throw new WorkspaceError("SERVICE_UNAVAILABLE","Durable discovery storage is not configured.",503);
       const clock=deps.clock??nowIso,retriever=(deps.retriever??createAutoRetriever)(db,env,clock);
       const report=await runAutoDiscovery(store,retriever,clock);
