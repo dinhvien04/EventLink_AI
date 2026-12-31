@@ -109,11 +109,13 @@ export function DiscoveryCatalog({ initial }: { initial?: Lists["catalog"] }) {
     category: string;
     city: string;
     free: boolean;
+    concertRail: boolean;
     previous: Page | null;
     restored?: boolean;
   }>({
     city: initial?.city ?? "",
     free: initial?.free ?? false,
+    concertRail: initial?.concertRail ?? false,
     category: initial?.category ?? "",
     previous: null,
     restored: !!initial?.page,
@@ -123,20 +125,21 @@ export function DiscoveryCatalog({ initial }: { initial?: Lists["catalog"] }) {
   const [first, setFirst] = useState<ConcertPage["items"]>(
     initial?.first ?? [],
   );
-  const { category, previous, city, free } = query;
+  const { category, previous, city, free, concertRail } = query;
   const loading = !page && !error;
   const data = page ?? previous;
-  useRememberList("catalog", { category, city, free, page: data, first });
+  useRememberList("catalog", { category, city, free, concertRail, page: data, first });
   const all = data?.all ?? true;
   function request(
     category: string,
     previous: Page | null = null,
     nextCity = city,
     nextFree = free,
+    nextRail = concertRail && category === "concert",
   ) {
     setPage(null);
     setError(null);
-    setQuery({ category, previous, city: nextCity, free: nextFree });
+    setQuery({ category, previous, city: nextCity, free: nextFree, concertRail: nextRail });
   }
   useEffect(() => {
     if (query.restored) return;
@@ -190,7 +193,9 @@ export function DiscoveryCatalog({ initial }: { initial?: Lists["catalog"] }) {
     ),
   ].sort();
   const concerts = category === "concert";
-  const focus = concerts || free || city;
+  // Topic tabs below the rail must not replace content above the scroll anchor.
+  // Only the quick controls switch the editorial spotlight to a filtered rail.
+  const focus = concertRail || free || city;
   const featured = first.filter(visible).map(({ event }) => event);
   const pick =
     featured.find((e) => e.category === "concert") ??
@@ -216,8 +221,8 @@ export function DiscoveryCatalog({ initial }: { initial?: Lists["catalog"] }) {
           </label>
           <button
             type="button"
-            aria-pressed={concerts}
-            onClick={() => request(concerts ? "" : "concert")}
+            aria-pressed={concertRail}
+            onClick={() => request(concertRail ? "" : "concert", null, city, free, !concertRail)}
           >
             {t("Concert sắp tới", "Upcoming concerts")}
           </button>

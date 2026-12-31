@@ -32,6 +32,7 @@ export type Lists = {
   catalog: {
     city?: string;
     free?: boolean;
+    concertRail?: boolean;
     category: string;
     page: CatalogPage | null;
     first: ConcertPage["items"];
