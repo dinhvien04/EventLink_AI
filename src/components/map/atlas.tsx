@@ -166,9 +166,27 @@ export default function Atlas({
   useEffect(() => {
     if (!map || street) return;
     const layer = L.layerGroup().addTo(map);
+    // Place text around the actual projected pins without moving the city
+    // anchor. Avoid layout reads while dragging or zooming the map.
+    const points = pins.map(({ point }) => map.project(latlng(point), zoom));
     for (const [name, y, x, min] of labels) {
       if (zoom < min) continue;
+      const anchor = map.project([y, x], zoom);
+      const width = 12 + name.length * 9;
+      const shift = [0, 42, -42].find((offset) =>
+        points.every(
+          (p) =>
+            p.x < anchor.x - width * 0.15 - 28 ||
+            p.x > anchor.x + width * 0.85 + 28 ||
+            Math.abs(p.y - anchor.y - offset) > 37,
+        ),
+      );
+      if (shift === undefined) continue;
       const text = document.createElement("span");
+      if (shift) {
+        text.dataset.shifted = "true";
+        text.style.translate = "0 " + shift + "px";
+      }
       text.textContent = name;
       L.marker([y, x], {
         interactive: false,
@@ -184,7 +202,7 @@ export default function Atlas({
     return () => {
       layer.remove();
     };
-  }, [map, zoom, street]);
+  }, [map, zoom, street, pins]);
   useEffect(() => {
     if (!map || !origin || !radius) return;
     const circle = L.circle(latlng(origin), {

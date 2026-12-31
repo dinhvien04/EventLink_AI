@@ -226,7 +226,7 @@
     0 1px 3px #000;
   color: #f8f8ff;
 }
-.place span:before {
+.place span:not([data-shifted]):before {
   content: "";
   display: inline-block;
   width: 5px;

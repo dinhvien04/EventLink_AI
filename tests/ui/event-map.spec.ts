@@ -573,3 +573,28 @@ test("late GPS cannot override a manual filter, and OSM pin credit needs no tile
   );
   expect(tiles).toBe(0);
 });
+
+test("city label stays readable when a cluster covers the city anchor", async ({
+  page,
+}) => {
+  const location = {
+    latitude: 21.0245,
+    longitude: 105.84117,
+    sourceUrl,
+    verifiedAt: at,
+  };
+  await setup(page, [
+    fixture("one", { location }),
+    fixture("two", { location }),
+  ]);
+  await page.goto("/map");
+  const marker = page.locator('.leaflet-marker-icon[title="2 sự kiện"]');
+  await expect(marker).toBeVisible();
+  const label = page
+    .locator(".leaflet-marker-icon")
+    .getByText("Hà Nội", { exact: true });
+  await expect(label).toBeVisible();
+  const a = await marker.boundingBox(),
+    b = await label.boundingBox();
+  expect(a!.y + a!.height <= b!.y || b!.y + b!.height <= a!.y).toBe(true);
+});
