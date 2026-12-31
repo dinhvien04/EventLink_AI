@@ -6,7 +6,7 @@ import type { Event as Listing } from "../../src/contracts/eventlink";
 const at = "2026-12-31T08:00:00.000Z";
 const events: Listing[] = JSON.parse(
   readFileSync(
-    "docs/nationwide-research-round2/release/catalog-batch-04.json",
+    "docs/data/research/nationwide-research-round2/release/catalog-batch-04.json",
     "utf8",
   ),
 ).items.map((i: { event: Listing }) => i.event);

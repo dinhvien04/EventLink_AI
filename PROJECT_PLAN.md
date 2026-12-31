@@ -1,3 +1,5 @@
+> Lịch sử kế hoạch ban đầu. Đọc [trạng thái hiện hành](docs/PROJECT_STATUS.md) và [quy trình bàn giao](docs/agents/README.md) trước khi áp dụng bất kỳ chỉ dẫn Git hoặc vận hành nào bên dưới.
+
 # EventLink AI — Project Plan & Handoff
 
 > Active build plan and handoff — updated 2026-12-28 (Asia/Ho_Chi_Minh).
@@ -253,7 +255,7 @@ Read this file and current main; coordinate A/B/C without sharing their secrets,
 ### 14.1 Verified baseline and blockers
 
 - GitHub main before this planning change: `d5e2da006ab94e4dde323c0e1bb92bcfa05d9ff1`. [Main CI run 52227520464](https://github.com/dinhvien04/EventLink_AI/actions/runs/52227520464) completed successfully for that exact commit (checked while preparing this sprint). It integrates A's Concert Hub/calendar, B's bounded collector, and Lead's C-gateway/Neon/history/AI catalog changes. Do not merge obsolete stacked #14 into its old branch or repeat #5/#6/#10/#11 implementation.
-- [Lead #2 release handoff](docs/LEAD2_CONCERT_HANDOFF_2026-12-28.md), [#1](https://github.com/dinhvien04/EventLink_AI/issues/1) and [#12](https://github.com/dinhvien04/EventLink_AI/issues/12) report a READY Vercel release at https://eventlink-ai.vercel.app/ (deployment `dpl_tRBJYbCvaJPZgWNZwz4iX5oiq4Ca`), 14 Neon production tables with zero real catalog/source/run/observation rows and truthful empty Concert Hub; production 0002 applied after isolated testing. These are the prior lead's reported observations, not an independent new live smoke in this planning update. No production write/config change is authorized by this planning phase.
+- [Lead #2 release handoff](docs/archive/sprint-02/LEAD2_CONCERT_HANDOFF_2026-12-28.md), [#1](https://github.com/dinhvien04/EventLink_AI/issues/1) and [#12](https://github.com/dinhvien04/EventLink_AI/issues/12) report a READY Vercel release at https://eventlink-ai.vercel.app/ (deployment `dpl_tRBJYbCvaJPZgWNZwz4iX5oiq4Ca`), 14 Neon production tables with zero real catalog/source/run/observation rows and truthful empty Concert Hub; production 0002 applied after isolated testing. These are the prior lead's reported observations, not an independent new live smoke in this planning update. No production write/config change is authorized by this planning phase.
 - Remaining P0 blockers: an explicitly reviewed and permitted source; dedicated least-privilege runtime DB access; bounded initial real sync; authenticated scheduling and quotas; scoped Workers AI token and billing/model/inference validation. AI/cron disabled in reported release. The actual live data, notifications and inference still require verification.
 - Main `package.json` npm test covers UI units only. All coding agents must run the full Node test globs in CI as well as lint/typecheck/build.
 
@@ -333,11 +335,11 @@ node --experimental-strip-types --test tests/ui/*.test.ts tests/events/concert-c
 
 ## 16. Sprint 4 P1 review follow-up (2026-12-28)
 
-See [Tech Lead 2 P1 handoff](docs/LEAD2_SPRINT4_P1_HANDOFF_2026-12-28.md). Review-only #27; no independent dependency merge, no production activation.
+See [Tech Lead 2 P1 handoff](docs/archive/sprint-04/LEAD2_SPRINT4_P1_HANDOFF_2026-12-28.md). Review-only #27; no independent dependency merge, no production activation.
 
 ### Nationwide catalog increment — 2026-12-28 (Tech Lead 2, review only)
 
-See [handoff](docs/LEAD2_NATIONWIDE_DISCOVERY_2026-12-28.md): Database-first lookup, separated retrieval budgets, disabled-by-default daily discovery jobs, strict source rights. Nationwide recurring source permission and non-concert change/notification continuity remain release blockers. Do not activate production until Principal review.
+See [handoff](docs/archive/discovery/LEAD2_NATIONWIDE_DISCOVERY_2026-12-28.md): Database-first lookup, separated retrieval budgets, disabled-by-default daily discovery jobs, strict source rights. Nationwide recurring source permission and non-concert change/notification continuity remain release blockers. Do not activate production until Principal review.
 
 
-**Principal integration:** PRs #28–#31 are consolidated. See [canonical integration handoff](docs/PRINCIPAL_INTEGRATED_DISCOVERY_2026-12-28.md) for the only active runtime design and release gates.
+**Principal integration:** PRs #28–#31 are consolidated. See [canonical integration handoff](docs/archive/discovery/PRINCIPAL_INTEGRATED_DISCOVERY_2026-12-28.md) for the only active runtime design and release gates.

@@ -20,7 +20,7 @@ test("Hanoi fallback returns four reviewed schedules from SQLite, then none afte
   const at = "2026-12-30T08:00:00.000Z";
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse(at) });
   const file = new URL(
-    "../../docs/nationwide-research-2026-12-29/release/catalog-batch-01.json",
+    "../../docs/data/research/nationwide-research-2026-12-29/release/catalog-batch-01.json",
     import.meta.url,
   );
   const batch = JSON.parse(readFileSync(file, "utf8")) as {

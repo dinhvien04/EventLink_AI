@@ -21,8 +21,8 @@ async function releaseFixture(db:SqliteWorkspace) {
   const sources=new Map<string,string>(), items:ReviewedCatalogItem[]=[];
   const ref="https://github.com/dinhvien04/EventLink_AI/commit/"+"a".repeat(40);
   for(const [folder,numbers] of [
-    ["nationwide-research-2026-12-29",["01","02","03"]],
-    ["nationwide-research-round2",["04","05","06","07"]],
+    ["data/research/nationwide-research-2026-12-29",["01","02","03"]],
+    ["data/research/nationwide-research-round2",["04","05","06","07"]],
   ] as const){
     for(const [id,url] of Object.entries(read(folder,"sources") as Record<string,string>)){
       if(sources.has(id)){assert.equal(sources.get(id),url);continue;}

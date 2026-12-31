@@ -177,7 +177,7 @@ sprint and not permission to bulk collect its data.
 
 ## Round 3 / Issue #16 — compliant source readiness
 
-See [source research, decision and onboarding/smoke gates](../../../docs/AGENT_B_SOURCE_READINESS_2026-12-28.md).
+See [source research, decision and onboarding/smoke gates](../../../docs/archive/sprint-02/AGENT_B_SOURCE_READINESS_2026-12-28.md).
 The primary VNSO candidate and alternative Ticketbox MCP remain unapproved;
 no live source has been registered or enabled. The documented Schema.org
 EventSeries/subEvent/MusicEvent adapter accepts bounded explicit children in
@@ -189,7 +189,7 @@ Synthetic tests: `tests/events/concert-source-readiness.test.ts`.
 
 ## Sprint 4 — optional Ticketmaster Discovery pilot
 
-See [source review and activation gate](../../../docs/AGENT_B_SPRINT4_REAL_CONCERT_SOURCES_2026-12-28.md).
+See [source review and activation gate](../../../docs/archive/sprint-04/AGENT_B_SPRINT4_REAL_CONCERT_SOURCES_2026-12-28.md).
 A fixed, key-authenticated Singapore music listing dispatches to the new
 Discovery JSON adapter through the same collector and quota reservation.
 No source is enrolled, and the opt-in flag and API key are required in
@@ -206,7 +206,7 @@ not just host trust, enabled registry or an approved occurrence property. Exact
 root/detail URL allowlists gate reads before the reader. A missing, expired or
 malformed attestation fails closed. No approved provider or config is shipped.
 The attestation is not a provider license; scope and operational compatibility
-must be verified in writing. See [Vietnam source permissions and rollout gates](../../../docs/LEAD2_SPRINT4_VIETNAM_SOURCE_PERMISSIONS_2026-12-28.md).
+must be verified in writing. See [Vietnam source permissions and rollout gates](../../../docs/archive/sprint-04/LEAD2_SPRINT4_VIETNAM_SOURCE_PERMISSIONS_2026-12-28.md).
 Distinct publisher occurrence candidates colliding on a legacy catalog event ID
 are quarantined in the current collection batch; neither listing hints nor
 collisions can certify a smart-notice identity.

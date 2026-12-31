@@ -7,7 +7,7 @@ import { queryCatalog } from "../../src/server/db/catalog-search.ts";
 import { reviewedScheduleUrls, reviewedSecondaryScheduleUrls } from "../../src/server/events/reviewed-schedule-urls.ts";
 import { canonicalUrl } from "../../src/server/search/url.ts";
 
-const root = new URL("../../docs/nationwide-research-2026-12-29/", import.meta.url);
+const root = new URL("../../docs/data/research/nationwide-research-2026-12-29/", import.meta.url);
 const read = (file: string) => readFileSync(new URL(file, root), "utf8");
 const batch = (file: string) => JSON.parse(read(file)) as { version: 1; items: ReviewedCatalogItem[] };
 const pending = batch("pending/batch-04/catalog-batch-04.json");

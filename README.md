@@ -10,6 +10,7 @@
   &nbsp; · &nbsp; <a href="https://eventlink-ai.vercel.app/assistant">Ask AI</a>
   &nbsp; · &nbsp; <a href="https://eventlink-ai.vercel.app/map">Map</a>
   &nbsp; · &nbsp; <a href="https://eventlink-ai.vercel.app/concerts/calendar">Calendar</a>
+  &nbsp; · &nbsp; <a href="docs/README.md">Documentation</a>
   &nbsp; · &nbsp; <a href="#tiếng-việt">Tiếng Việt</a>
 </p>
 
@@ -49,7 +50,7 @@ The [Next.js app](src/app) uses TypeScript and React. The assistant starts with 
 | :--- | :--- | :--- |
 | Discovery | Search reviewed schedules in Neon Postgres. Live search uses Tavily first, with Exa behind the shared quota policy. | [Catalog](src/server/db/catalog-search.ts) · [Search](src/server/search) |
 | Assistant | Carry context across follow-up questions and compare options against the same constraints. | [Conversation](src/lib/concierge-runtime.ts) · [Workers AI](src/server/ai) |
-| Map | Load Leaflet on demand, group nearby pins and keep the list usable when the map API is unavailable. | [Map UI](src/components/map) · [Coordinates](docs/SPRINT6_VENUE_COORDINATES.md) |
+| Map | Load Leaflet on demand, group nearby pins and keep the list usable when the map API is unavailable. | [Map UI](src/components/map) · [Coordinates](docs/archive/sprint-06/SPRINT6_VENUE_COORDINATES.md) |
 | Planning | Track events, estimate trip costs and review recorded outcomes. | [Planner](src/server/planner) · [Watchlist](src/server/watchlist) · [Impact](src/server/impact) |
 
 ## Run locally
@@ -70,8 +71,8 @@ Open [localhost:3000](http://localhost:3000). You can start the interface withou
 
 Use [`.env.example`](.env.example) as a starting point for an untracked `.env.local`. Use an isolated development database. Keep provider credentials on the server.
 
-- [Database readiness](docs/SPRINT6_DATABASE_READINESS.md) covers the runtime role and required schema.
-- [Map activation](docs/SPRINT6_MAP_ACTIVATION.md) covers the separate map flag, venue review and rollback.
+- [Database readiness](docs/archive/sprint-06/SPRINT6_DATABASE_READINESS.md) covers the runtime role and required schema.
+- [Map activation](docs/archive/sprint-06/SPRINT6_MAP_ACTIVATION.md) covers the separate map flag, venue review and rollback.
 - [Workers AI configuration](src/server/ai/workers-ai.ts) defines the required account, token and model settings.
 
 The browser tests use fixtures. Leave paid services and scheduled collection disabled for test runs.

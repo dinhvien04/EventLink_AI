@@ -14,7 +14,7 @@ import { SqliteWorkspace } from "./sqlite-adapter.ts";
 const request = (body: unknown) => new Request("https://fixture.invalid/api", {
   method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify(body),
 });
-const release = new URL("../../docs/nationwide-research-2026-12-29/release/",import.meta.url);
+const release = new URL("../../docs/data/research/nationwide-research-2026-12-29/release/",import.meta.url);
 for (const [batch,id] of [["01","event_1f7fce6320b1b83afb141249"],["03","event_d94500479b6a12a60cf187d7"]]) {
   test("A01 reviewed schedule only, no ticket authority or network: "+id, async t => {
     const db = new SqliteWorkspace();

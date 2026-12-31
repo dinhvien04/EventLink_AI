@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {discoveryPlan} from "../../src/server/auto-discovery/plan.ts";
 
 test("eight daily shards cover 34 provinces and the ICT year rollover in a week",()=>{
- const {groups}=JSON.parse(readFileSync("docs/nationwide-research-2026-12-29/province-map.json","utf8"));
+ const {groups}=JSON.parse(readFileSync("docs/data/research/nationwide-research-2026-12-29/province-map.json","utf8"));
  const queries=Array.from({length:7},(_,i)=>discoveryPlan("2026-12-"+(25+i))).flat();
  assert.equal(queries.length,56);
  for(const {provinces} of groups)for(const {name} of provinces)

@@ -15,7 +15,7 @@ function read(path:string){
 }
 export async function loadRelease(db:SqliteWorkspace,now:string){
   db.sqlite.exec(readFileSync("migrations/neon/0009_catalog_locations.sql","utf8"));
-  for(const [name,batches] of [["nationwide-research-2026-12-29",["01","02","03"]],["nationwide-research-round2",["04","05","06","07"]]] as const){
+  for(const [name,batches] of [["data/research/nationwide-research-2026-12-29",["01","02","03"]],["data/research/nationwide-research-round2",["04","05","06","07"]]] as const){
     const folder="docs/"+name+"/release/";
     for(const [id,url] of Object.entries(read(folder+"sources.json") as Record<string,string>)){
       if(await one(db,"SELECT id FROM workspace_concert_sources WHERE id=? AND url=?",id,url))continue;

@@ -60,7 +60,7 @@ test("offline recovery preserves released facts and audits only new, distinct pe
   const db=new SqliteWorkspace();
   t.after(()=>db.close());
   await loadRelease(db,now);
-  const batch=read("nationwide-research-round2/release/catalog-batch-04");
+  const batch=read("data/research/nationwide-research-round2/release/catalog-batch-04");
   const original:ReviewedCatalogItem=batch.items[0];
   const later=structuredClone(original);
   later.observedAt=now;
@@ -84,7 +84,7 @@ test("a ledger failure rolls back the new occurrence and its evidence, then a re
   const db=new SqliteWorkspace();
   t.after(()=>db.close());
   await loadRelease(db,now);
-  const item:ReviewedCatalogItem=read("nationwide-research-round2/release/catalog-batch-04").items[0];
+  const item:ReviewedCatalogItem=read("data/research/nationwide-research-round2/release/catalog-batch-04").items[0];
   item.occurrenceKey+="-rollback";
   item.event.id="event_abcdefabcdefabcdefabcdef";
   item.event.startsAt="2027-01-09T12:30:00.000Z";

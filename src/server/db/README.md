@@ -42,7 +42,7 @@ cron remain Lead-owned.
 
 ### D1 (supported alternative)
 
-- Canonical wire types: `src/contracts/eventlink.ts` and `docs/API_CONTRACT.md`. No
+- Canonical wire types: `src/contracts/eventlink.ts` and `docs/architecture/API_CONTRACT.md`. No
   edits to A's shared contract or B's search/events files. The owner approved
   the minimal Neon driver dependency and matching lockfile change.
 - Apply `migrations/0001_workspace.sql` once on the lead's D1 database. Table names
@@ -358,4 +358,4 @@ mode unless explicitly enabled with server-only
 `EVENTLINK_SMART_NOTIFICATIONS_ENABLED=1`. Do not enable it until migration,
 runtime-role grants (#18 and `ops/neon/smart_notification_runtime_grants.sql`),
 source provenance and post-commit processing are reviewed. No email/push
-delivery is enabled. See `docs/SPRINT4_NOTIFICATION_DATA_CONTRACT.md`.
+delivery is enabled. See `docs/archive/sprint-04/SPRINT4_NOTIFICATION_DATA_CONTRACT.md`.
