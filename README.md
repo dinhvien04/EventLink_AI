@@ -1,9 +1,12 @@
 <a href="https://eventlink-ai.vercel.app/">
-  <img src="./docs/assets/eventlink-night.svg" width="100%" alt="EventLink AI — Discover events in Vietnam and plan the whole trip. Open the live app.">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/eventlink-night.svg#still">
+    <img src="./docs/assets/eventlink-night.svg" width="100%" alt="EventLink AI — Discover events in Vietnam and plan the whole trip. Open the live app.">
+  </picture>
 </a>
 
 <p align="center">
-  <strong><a href="https://eventlink-ai.vercel.app/">Explore events ↗</a></strong>
+  <strong><a href="https://eventlink-ai.vercel.app/">Explore events</a></strong>
   &nbsp; · &nbsp; <a href="https://eventlink-ai.vercel.app/assistant">Ask AI</a>
   &nbsp; · &nbsp; <a href="https://eventlink-ai.vercel.app/map">Map</a>
   &nbsp; · &nbsp; <a href="https://eventlink-ai.vercel.app/concerts/calendar">Calendar</a>
@@ -33,7 +36,7 @@ A free workshop across town can still cost a student two bus fares, lunch and an
 
 **Vé miễn phí, cả chuyến đi hết bao nhiêu?** EventLink AI giúp bạn tìm sự kiện ở Việt Nam, kiểm tra nguồn đăng ký và tính cả chi phí đi lại, ăn uống trước khi quyết định.
 
-> [Hỏi thử trợ lý ↗](https://eventlink-ai.vercel.app/assistant)<br>
+> [Hỏi thử trợ lý](https://eventlink-ai.vercel.app/assistant)<br>
 > “Cuối tuần này ở Hà Nội có workshop miễn phí nào không? Mình có 100.000 đồng cho cả chuyến đi. Địa điểm có lối vào cho xe lăn không?”
 
 Tìm được lịch phù hợp, bạn có thể [xem bản đồ](https://eventlink-ai.vercel.app/map), [lưu theo dõi](https://eventlink-ai.vercel.app/watchlist) hoặc [lập ngân sách](https://eventlink-ai.vercel.app/planner). Nếu nguồn chưa xác nhận còn vé, hãy kiểm tra lại với ban tổ chức trước khi lên đường.
