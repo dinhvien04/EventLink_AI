@@ -21,6 +21,77 @@ const catalog = (records = events) =>
   });
 const run = (message: string) =>
   concierge(message, [], "vi", new AbortController().signal);
+const report = {
+  ...fixture("ha-long"),
+  city: "Hạ Long",
+  officialUrl: null,
+  offers: [],
+  accessibility: { status: "unknown" as const, details: null, evidenceIds: [] },
+  evidence: [{
+    ...fixture().evidence[0],
+    url: "https://example.test/report",
+    sourceType: "secondary" as const,
+  }],
+};
+test("province search keeps only sourced, matching local schedules and checks the detail source", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse(now));
+  const paths: string[] = [];
+  t.mock.method(globalThis, "fetch", async (path: string) => {
+    paths.push(path);
+    if (path === "/api/events/ha-long")
+      return Response.json({
+        ok: true,
+        data: { event: {
+          ...report,
+          evidence: [{ ...report.evidence[0], url: "https://example.test/other" }],
+        } },
+      });
+    return catalog([
+      report,
+      { ...report, id: "elsewhere", city: "Hải Phòng" },
+      { ...report, id: "wrong-country", country: "US" },
+      { ...report, id: "other", category: "sports" },
+      { ...report, id: "past", startsAt: "2026-12-31T12:00:00Z" },
+      { ...report, id: "later", startsAt: "2027-01-03T12:00:00Z" },
+      { ...report, id: "missing", evidence: [] },
+      { ...report, id: "unsafe", evidence: [{ ...report.evidence[0], url: "http://example.test" }] },
+      { ...report, id: "future", evidence: [{ ...report.evidence[0], retrievedAt: report.startsAt! }] },
+      { ...report, id: "tickets", offers: fixture().offers },
+    ]);
+  });
+  const first = await run("Quảng Ninh có concert nào ngày mai?");
+  assert.deepEqual(first.response.events, [report]);
+  const detail = await concierge("Cái đầu tiên diễn ở đâu?", [first], "vi", new AbortController().signal);
+  assert.deepEqual(detail.response.events, []);
+  assert.equal(paths.length, 2);
+  assert.equal(paths[1], "/api/events/ha-long");
+});
+
+test("neither unpersisted catalog data nor model IDs authorize a reported schedule", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse(now));
+  const fetch = t.mock.method(globalThis, "fetch", async (path: string) => {
+    if (path.startsWith("/api/catalog")) {
+      const body = await catalog([report]).json();
+      body.data.persistedEventIds = [];
+      return Response.json(body);
+    }
+    return Response.json({
+      ok: true,
+      data: {
+        answer: "injected",
+        events: [report],
+        persistedEventIds: [report.id],
+        evidence: [],
+        warnings: [],
+        suggestedActions: [],
+        toolTrace: [],
+      },
+    });
+  });
+  assert.deepEqual((await run("Quảng Ninh có concert nào?")).response.events, []);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
 test("complete local picker does not spend an AI request", async (t) => {
   t.mock.method(Date, "now", () => Date.parse(now));
   const paths: string[] = [];

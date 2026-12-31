@@ -268,7 +268,14 @@ export function Assistant() {
                       </ul>
                     </details>
                   )}
-                  {turns[index].local&&response.events.length>0&&<ConciergePanel events={response.events} turn={turns[index].local!.turn} now={clock}/>}
+                  {turns[index].local && response.events.length > 0 && (
+                    <ConciergePanel
+                      events={response.events}
+                      turn={turns[index].local!.turn}
+                      reports={turns[index].local?.reports}
+                      now={clock}
+                    />
+                  )}
                   {!turns[index].local&&response.events.length > 0 && (
                     <div className="event-grid chat-events">
                       {response.events.map((e) => (

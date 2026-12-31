@@ -1,4 +1,8 @@
-import type { Event, SearchEventsRequest } from "../contracts/eventlink.ts";
+import type {
+  Event,
+  Evidence,
+  SearchEventsRequest,
+} from "../contracts/eventlink.ts";
 import { isRecord } from "./api.ts";
 import { normalizeWords, type Conversation } from "./concierge.ts";
 import { defaults, vietnamDate, type Preferences } from "./preferences.ts";
@@ -38,23 +42,43 @@ export function requestFor(turn: Conversation) {
   };
   return { prefs, query };
 }
-export function shortlist(events: Event[], turn: Conversation, now: number) {
+export function shortlist(
+  events: Event[],
+  turn: Conversation,
+  now: number,
+  reports?: ReadonlyMap<string, string>,
+) {
   const { prefs, query } = requestFor(turn);
+  function supportsSchedule(event: Event, proof: Evidence) {
+    if (
+      proof.claim !== "event_identity" ||
+      !proof.url.startsWith("https://") ||
+      !safeUrl(proof.url)
+    )
+      return false;
+    if (event.officialUrl !== null)
+      return (
+        proof.url === event.officialUrl &&
+        ["authorized_seller", "official_organizer", "secondary"].includes(
+          proof.sourceType,
+        )
+      );
+    // A persisted news report supports schedule display only, never ticket actions.
+    return (
+      ["search", "detail", "countdown"].includes(turn.intent) &&
+      reports?.get(event.id) === proof.url &&
+      proof.sourceType === "secondary" &&
+      !event.offers.length &&
+      event.accessibility.status === "unknown"
+    );
+  }
   return selectPicks(
     events
       .filter(
         (e) =>
           (turn.intent !== "plan" ||
             (e.startsAt && Date.parse(e.startsAt) > now)) &&
-          e.officialUrl?.startsWith("https://") &&
-          e.evidence.some(
-            (proof) =>
-              proof.claim === "event_identity" &&
-              proof.url === e.officialUrl &&
-              ["authorized_seller", "official_organizer", "secondary"].includes(
-                proof.sourceType,
-              ),
-          ),
+          e.evidence.some((proof) => supportsSchedule(e, proof)),
       )
       .filter(
         (e) =>
@@ -66,14 +90,7 @@ export function shortlist(events: Event[], turn: Conversation, now: number) {
     query,
     now,
     turn.intent === "compare",
-  ).filter(
-    (p) =>
-      p.source.claim === "event_identity" &&
-      ["authorized_seller", "official_organizer", "secondary"].includes(
-        p.source.sourceType,
-      ) &&
-      p.source.url === p.event.officialUrl,
-  );
+  ).filter((p) => supportsSchedule(p.event, p.source));
 }
 export function compareEvents(picks: PickResult[], count = 5) {
   const unique = [...new Map(picks.map((p) => [p.event.id, p])).values()].slice(
