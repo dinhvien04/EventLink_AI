@@ -89,3 +89,21 @@ WHERE g.revoked_at IS NULL AND p.revoked_at IS NULL
       AND old.permission_ref=p.permission_ref AND old.verified_at=p.verified_at
       AND old.expires_at>=g.expires_at
   ));
+
+-- PostgreSQL-only point protection. Changing a coordinate or its provenance
+-- must never silently transfer a grant to a new revision.
+CREATE OR REPLACE FUNCTION public.workspace_protect_venue_point() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $protect$
+BEGIN
+  IF (OLD.venue_id,OLD.latitude_e6,OLD.longitude_e6,OLD.source_url,OLD.permission_ref,OLD.verified_at)
+      IS DISTINCT FROM
+     (NEW.venue_id,NEW.latitude_e6,NEW.longitude_e6,NEW.source_url,NEW.permission_ref,NEW.verified_at)
+    OR NEW.expires_at>OLD.expires_at
+    OR (OLD.revoked_at IS NOT NULL AND NEW.revoked_at IS DISTINCT FROM OLD.revoked_at)
+  THEN RAISE EXCEPTION 'Reapprove venue point and session grants before replacing this revision';
+  END IF;
+  RETURN NEW;
+END $protect$;
+CREATE OR REPLACE TRIGGER workspace_protect_venue_point
+BEFORE UPDATE ON public.workspace_venue_points
+FOR EACH ROW EXECUTE FUNCTION public.workspace_protect_venue_point();
