@@ -32,3 +32,13 @@ Canonical definitions live in [the shared TypeScript contract](../../src/contrac
 - Search and assistant may add `persistedEventIds: string[]`. An omitted list means unknown; an empty list means no IDs confirmed by this response; included IDs confirm catalog persistence, **not** current stock or guaranteed alerts. Missing IDs in a supplied list are unconfirmed. `CATALOG_PERSISTENCE_INCOMPLETE` is a partial-persistence warning. A successful detail lookup separately confirms catalog presence.
 - Watchlist may add `notifications: WatchNotification[]`. The only supported channel/status are `in_app`/`stored` (not proof of external delivery). If omitted, the inbox is unavailable/unknown, not empty. No email, SMS or real-time promise. Explicit consent and server confirmation are required for creating a watch.
 - Assistant history is bounded to newest complete pairs: at most 12 items, each <= 2500 characters, total <= 14000, message <= 2000, serialized JSON <= 24576 bytes. Chat, search constraints, and compact public tool outputs may be sent to the configured inference provider; never submit credentials or sensitive information. Clearing client chat does not assert remote data deletion.
+
+## Public discovery routes · Sprint 7
+
+| Route | Data and limits | Handler |
+|---|---|---|
+| GET /api/catalog/events | Read the current page of reviewed events. Preserve filters with the opaque nextCursor. A snapshot is not a live ticket check. | [Catalog](../../src/app/api/catalog/events/route.ts) |
+| GET /api/concerts | Read items with their nested event and optional continuation. | [Concerts](../../src/app/api/concerts/route.ts) |
+| POST /api/catalog/map | Send bbox in west, south, east, north order. Limit 1–20. Use a JSON body, never a location query string. | [Map](../../src/app/api/catalog/map/route.ts) |
+
+An empty page is different from map unavailability (503). Keep the catalog list usable when the location layer fails. Respect 429 backoff. For the precise filter and cursor checks, see [map parameters](../../src/server/db/catalog-map.ts).

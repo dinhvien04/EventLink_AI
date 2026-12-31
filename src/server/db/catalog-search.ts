@@ -1,3 +1,4 @@
+import {projectSessions,relationKeys,relationParams,relationsEnabled,type RelationFilter} from "./catalog-relations.ts";
 import { interpret, standingOffers } from "./catalog-intent.ts";
 import { mapPage, mapCursor, publicPoint, type MapFilter } from "./catalog-map.ts";
 import type { CatalogSearchResponse, SearchEventsRequest } from "../../contracts/eventlink.ts";
@@ -63,7 +64,7 @@ function decodeCursor(value:string|undefined):Candidate|null {
 const encodeCursor=(c:Candidate)=>Buffer.from(JSON.stringify([c.starts_at,c.id,...(c.relevance===undefined?[]:[c.relevance])])).toString("base64url");
 const localMidnight=(value:string)=>new Date(value+"T00:00:00+07:00").toISOString();
 export function catalogQueryParams(url:URL){
- const q=url.searchParams, allowed=new Set(["keyword","city","dateFrom","dateTo","categories","freeOnly","maxBudget","locale","limit","cursor"]);
+ const q=url.searchParams, allowed=new Set(["keyword","city","dateFrom","dateTo","categories","freeOnly","maxBudget","locale","limit","cursor",...relationKeys]);
  if([...q.keys()].some(k=>!allowed.has(k)||q.getAll(k).length!==1))throw new InputError("Invalid catalog query.");
  const raw:Record<string,unknown>={};
  for(const k of ["keyword","city","dateFrom","dateTo","locale"])if(q.has(k))raw[k]=q.get(k);
@@ -74,9 +75,10 @@ export function catalogQueryParams(url:URL){
  if(limit<1||limit>20)throw new InputError("Invalid catalog limit.");
  const cursor = q.get("cursor") ?? undefined;
  decodeCursor(cursor); // Reject malformed input before the route resolves its database.
- return {search:parseSearch(raw),limit,cursor};
+ const relations=relationParams(q);
+ return {search:parseSearch(raw),limit,cursor,...(relations?{relations}:{})};
 }
-export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy;map?:MapFilter}={}):Promise<CatalogSearchResponse>{
+export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy;map?:MapFilter;relations?:RelationFilter}={}):Promise<CatalogSearchResponse>{
  const limit=opts.limit??12;
  if(!Number.isInteger(limit)||limit<1||limit>20)throw new InputError("Invalid catalog limit.");
  const cursor=decodeCursor(opts.cursor), trust=opts.trust??manualCatalogTrust();
@@ -88,6 +90,13 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
  const conditions=["e.official_url IS NOT NULL","EXISTS (SELECT 1 FROM workspace_evidence p WHERE p.event_id=e.id AND p.url=e.official_url AND p.claim='event_identity' AND (p.source_type IN ('official_organizer','authorized_seller')"+secondaryPredicate+") AND p.retrieved_at<=?)"];
  const params:SqlValue[]=[...secondaryUrls,now];
  const add=(predicate:string,...values:SqlValue[])=>{conditions.push(predicate);params.push(...values);};
+ if(opts.relations){
+  if(!relationsEnabled())throw new InputError("Catalog relations unavailable.");
+  const {programId,venueId,artistId}=opts.relations;
+  if(programId)add("EXISTS (SELECT 1 FROM workspace_public_sessions s WHERE s.event_id=e.id AND s.program_id=?)",programId);
+  if(venueId)add("EXISTS (SELECT 1 FROM workspace_public_sessions s WHERE s.event_id=e.id AND s.venue_id=?)",venueId);
+  if(artistId)add("EXISTS (SELECT 1 FROM workspace_public_session_artists a WHERE a.event_id=e.id AND a.artist_id=?)",artistId);
+ }
  if(search.city){
   const {predicate,aliases}=catalogCityFilter(search.city);
   add(predicate,...aliases);
@@ -140,7 +149,7 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
    ") ranked"+seek+" ORDER BY "+(ranked?"relevance DESC,":"")+"starts_at ASC NULLS LAST,id LIMIT ?",
    ...orderParams,...params,...pageParams,limit+1);
  const selected=candidates.slice(0,limit);
- const events=(await getCatalogEvents(db,selected.map(r=>r.id),now)).flatMap(entry=>{
+ const visible=(await getCatalogEvents(db,selected.map(r=>r.id),now)).flatMap(entry=>{
   // Re-evaluate current reviewed hosts rather than treating old authority as perpetual.
   const evidence=entry.evidence.filter(e=>authoritative(e.sourceType)&&trust.sourceType(e.url)===e.sourceType);
   const secondary=isReviewedSecondaryScheduleUrl(entry.officialUrl);
@@ -164,6 +173,7 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
   }
   return [event];
  });
+ const events=await projectSessions(db,visible,opts.relations);
  const evidence=[...new Map(events.flatMap(e=>e.evidence).map(e=>[e.id,e])).values()];
  const checkedAt=evidence.map(e=>e.retrievedAt).sort().at(-1)??null;
  return {events,evidence,persistedEventIds:events.map(e=>e.id),freshness:{checkedAt,stale:true},searchSource:"catalog",warnings:[events.length?"CATALOG_SNAPSHOT":"CATALOG_EMPTY",...(search.accessibilityPreferences?.length?["CATALOG_ACCESSIBILITY_UNCONFIRMED"]:[])],nextCursor:candidates.length>limit?(markers?mapCursor(markers[limit-1]):encodeCursor(selected.at(-1)!)):null};

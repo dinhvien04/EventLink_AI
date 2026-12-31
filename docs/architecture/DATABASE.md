@@ -12,4 +12,4 @@
 
 [Định nghĩa SQL](../../migrations/neon/) · [Chi tiết workspace](../../src/server/db/README.md) · [Vận hành](../deployment/NEON.md)
 
-Dữ liệu địa điểm dùng chung và nghệ sĩ của [#83](https://github.com/dinhvien04/EventLink_AI/pull/83) là đề xuất sau Sprint 7. Không phụ thuộc vào view của PR này trên main đã kiểm tra.
+Dữ liệu địa điểm dùng chung và nghệ sĩ của [#83](https://github.com/dinhvien04/EventLink_AI/pull/83) đã có trong code. [Hợp đồng 0011](CATALOG_RELATIONS.md) dùng ID suất cũ và quyền cho từng suất. Chỉ dùng view sau khi kiểm tra schema, quyền và cờ riêng.

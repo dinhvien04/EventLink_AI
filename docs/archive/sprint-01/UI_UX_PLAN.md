@@ -2,9 +2,9 @@
 
 > **Superseded on 2026-12-28:** Code for Humanity is the active competition. See [PROJECT_PLAN.md](../../../PROJECT_PLAN.md), [API_CONTRACT.md](../../architecture/API_CONTRACT.md), and [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md). The original United Hacks V8 planning constraints below no longer govern the active build.
 
-> **Status:** PRE-HACKATHON / PLANNING ONLY  
-> Updated: 2026-12-28 (Asia/Ho_Chi_Minh)  
-> Owner: Coding Account A (UI/UX), assisting the human participant  
+> **Status:** PRE-HACKATHON / PLANNING ONLY<br>
+> Updated: 2026-12-28 (Asia/Ho_Chi_Minh)<br>
+> Owner: Coding Account A (UI/UX), assisting the human participant<br>
 > Parent handoff: [PROJECT_PLAN.md](../../../PROJECT_PLAN.md)
 
 This document is a planning artifact, not implementation, a design asset, a tested feature, or a deployment. Do not write application code, generate implementation assets, install project dependencies, test APIs, or deploy before the official coding window opens. Reconfirm eligibility, AI assistance, originality and pre-event planning rules before implementation; keep planning-only files outside the competition deliverables if the organizer requires it.

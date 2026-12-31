@@ -96,7 +96,17 @@ export interface SearchEventsResponse extends CatalogPersistence {
   warnings: string[];
   freshness: Freshness;
 }
-export interface CatalogSearchResponse extends SearchEventsResponse { nextCursor: string | null }
+/** Public schedule identity. Existing event IDs remain performance IDs. */
+export interface CatalogSession {
+  id: string;
+  programId: string;
+  venueId: string | null;
+  artists: {id:string; name:string}[];
+}
+export interface CatalogSearchResponse extends SearchEventsResponse {
+  nextCursor: string | null;
+  events: (Event & {session?: CatalogSession})[];
+}
 /** Persisted concert feed; source metadata may be unknown. */
 export interface ConcertItem { event: Event; artistNames: string[]; onSaleAt: ISODateTime | null; lastSyncedAt: ISODateTime | null }
 export interface ConcertCatalogResponse { items: ConcertItem[]; nextCursor: string | null; lastSuccessfulSyncAt: ISODateTime | null }

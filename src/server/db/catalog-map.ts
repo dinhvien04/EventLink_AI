@@ -1,3 +1,4 @@
+import {relationsEnabled} from "./catalog-relations.ts";
 import { InputError, object, parseSearch } from "../events/validation.ts";
 import { canonicalUrl } from "../search/url.ts";
 import { rows, type SqlValue, type WorkspaceDb } from "./client.ts";
@@ -83,7 +84,7 @@ export async function mapPage(db:WorkspaceDb,map:MapFilter,where:string,params:S
   }
   return rows<MapCandidate>(db,`SELECT * FROM (
     SELECT e.id,e.starts_at,g.venue,g.city,g.latitude_e6,g.longitude_e6,g.source_url,g.verified_at,${distance} AS mm
-    FROM workspace_catalog_locations g JOIN workspace_events e ON e.id=g.event_id AND e.venue=g.venue AND e.city=g.city
+    FROM ${relationsEnabled()?"workspace_public_session_points":"workspace_catalog_locations"} g JOIN workspace_events e ON e.id=g.event_id AND e.venue=g.venue AND e.city=g.city
     WHERE g.latitude_e6 BETWEEN ? AND ? AND g.longitude_e6 BETWEEN ? AND ?
       AND g.verified_at<=? AND g.expires_at>? AND ${where}
   ) markers WHERE ${filter} ORDER BY mm,id LIMIT ?`,...args,limit+1);

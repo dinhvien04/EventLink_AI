@@ -8,6 +8,13 @@ Mốc theo ngày merge trên GitHub, giờ Việt Nam. Chỉ liệt kê thay đ�
 - **Changed** · Lưu hồ sơ sprint trong [archive](archive/), di chuyển nghiên cứu và đánh giá nguồn dưới [data](data/README.md).
 - **Breaking changes** · Công cụ ngoài repo dùng đường dẫn nghiên cứu cũ phải đổi theo [bảng chuyển đường dẫn](data/README.md). Không thay API hoặc schema runtime.
 
+## Quan hệ catalog · 31/12/2026
+
+[#83](https://github.com/dinhvien04/EventLink_AI/pull/83) · [872e071](https://github.com/dinhvien04/EventLink_AI/commit/872e0715fbb4977a6c89ce78885bc4441107a0a6)
+
+- **Added** · [0011 tùy chọn](architecture/CATALOG_RELATIONS.md) liên kết chương trình, suất, địa điểm và nghệ sĩ. Giữ ID cho vé và watchlist.
+- **Security** · Mỗi suất cần quyền điểm riêng. Chế độ mới mặc định tắt.
+
 ## Sprint 7 · 31/12/2026
 
 [#82](https://github.com/dinhvien04/EventLink_AI/pull/82) · [1230b88](https://github.com/dinhvien04/EventLink_AI/commit/1230b88c8c6d9c5e22e139330fc63e41afaa80ee)

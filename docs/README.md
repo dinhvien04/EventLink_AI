@@ -19,7 +19,7 @@ Tìm lịch có nguồn, kiểm tra địa điểm và tính chi phí cho cả c
 
 | Khi cần | Điểm bắt đầu | Đọc tiếp |
 |---|---|---|
-| Theo một yêu cầu từ UI đến DB | [Hệ thống](architecture/SYSTEM_OVERVIEW.md) | [Database](architecture/DATABASE.md) · [API](architecture/API_CONTRACT.md) |
+| Theo một yêu cầu từ UI đến DB | [Hệ thống](architecture/SYSTEM_OVERVIEW.md) | [Database](architecture/DATABASE.md) · [Quan hệ suất](architecture/CATALOG_RELATIONS.md) · [API](architecture/API_CONTRACT.md) |
 | Giải thích một gợi ý | [Trợ lý](ai/AI_ARCHITECTURE.md) | [Tìm kiếm](ai/SEARCH_ENGINE.md) · [Quota](ai/PROVIDER_QUOTA.md) |
 | Sửa giao diện | [Thiết kế](design/DESIGN_SYSTEM.md) | [Hành vi UI](design/UI_UX.md) · [Ảnh so sánh](archive/sprint-07/SPRINT7_UI_REVIEW.md) |
 | Duyệt lịch hoặc tọa độ | [Dữ liệu](data/README.md) | [Quyền sử dụng](security/DATA_PERMISSIONS.md) · [Bảo mật](security/SECURITY.md) |

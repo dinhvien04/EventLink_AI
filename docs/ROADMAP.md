@@ -14,7 +14,7 @@ Giữ một trang trạng thái, một bảng việc và một file mỗi vai tr
 ## Đề xuất sprint kế tiếp
 
 1. Ưu tiên quyền dữ liệu và độ phủ ghim. Đo bằng số lịch có chứng cứ còn hạn, tách khỏi tổng số ứng viên.
-2. Rà [#83](https://github.com/dinhvien04/EventLink_AI/pull/83) trên DB thử nghiệm. So sánh ID vé, watchlist và hai lượt backfill trước khi cân nhắc phát hành.
+2. Rà triển khai schema sau [#83](https://github.com/dinhvien04/EventLink_AI/pull/83) trên DB thử nghiệm. So sánh ID vé, watchlist và hai lượt backfill trước khi cân nhắc phát hành.
 3. Kiểm tra inference khi được duyệt quota. Giảm số lần đọc ở lịch cá nhân mà vẫn giữ quyền theo chủ sở hữu.
 
 ## Quyết định của Principal
