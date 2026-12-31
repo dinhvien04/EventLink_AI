@@ -56,7 +56,7 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
       return durable.reserve(name);
     },
   };
-  return {
+  const worker:AutoRetriever = {
     ready,
     async retrieve(task){
       if(!ready())throw new WorkspaceError("DISCOVERY_PERMISSION_MISSING","Scheduled discovery permission unavailable.",403);
@@ -119,7 +119,9 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
       }
       for(const item of items)if(item.event.officialUrl&&(urlIds.get(item.event.officialUrl)?.size??0)>1)collisions.add(item.event.id);
       if(collisions.size)warnings.push("CONCERT_IDENTITY_CONFLICT");
-      const normalized=dedupeEvents(items.filter(x=>!collisions.has(x.event.id))).slice(0,12);
+      // Preserve conflicts in review. Never merge evidence across ambiguous identities.
+      const normalized=[...dedupeEvents(items.filter(x=>!collisions.has(x.event.id))),
+        ...items.filter(x=>collisions.has(x.event.id))].slice(0,12);
       const observations:DiscoveryObservation[]=[];
       for(const item of normalized){
         if(item.scheduleState==="conflict"){warnings.push("CONFLICTING_EVENT_LIFECYCLE");continue;}
@@ -131,7 +133,7 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
         const observedAt=evidence.map(e=>e.retrievedAt).sort().at(-1);
         if(!observedAt||Date.parse(clock())-Date.parse(observedAt)>120_000||Date.parse(observedAt)>Date.parse(clock())+5000)continue;
         const evidenceIds=new Set(evidence.map(e=>e.id));
-        observations.push({scheduleState:item.scheduleState,event:{...event,evidence,offers:[],registrationConditions:null,
+        observations.push({identityConflict:collisions.has(event.id),scheduleState:item.scheduleState,event:{...event,evidence,offers:[],registrationConditions:null,
           accessibility:event.accessibility.evidenceIds.every(id=>evidenceIds.has(id))?event.accessibility:{status:"unknown",details:null,evidenceIds:[]}},
           localDate:item.localDate,observedAt,artistNames:item.concertDetails?.artistNames??[],
           permissions:grants.map(({url,grant})=>({url,permissionRef:grant!.permissionRef,expiresAt:grant!.expiresAt}))});
@@ -142,6 +144,22 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
       }
       const partial=warnings.some(w=>w==="SEARCH_UNAVAILABLE"||w==="REQUEST_TIMEOUT"||w==="NO_SEARCH_PROVIDER_CONFIGURED"||w==="TAVILY_PRIMARY_NOT_EXHAUSTED"||/^SOURCE_(?:TIMEOUT|UNAVAILABLE|READ_LIMIT|RATE_LIMIT)$/.test(w));
       return {observations,warnings:[...new Set(warnings)].slice(0,20),partial,...(result.retryAfterMs!==undefined?{retryAfterMs:result.retryAfterMs}:{})};
+    },
+  };
+  // Only concurrent calls on this grant/clock-bound retriever share a reservation.
+  // Completed queries re-check permissions and use the normal search hit TTL.
+  const inFlight = new Map<string,Promise<DiscoveryCompletion>>();
+  return {
+    ready,
+    retrieve(task) {
+      const key = JSON.stringify([task.day,task.key,task.expiresAt,task.query]);
+      const current = inFlight.get(key);
+      if (current && ready()) return current;
+      const work = worker.retrieve(task).finally(()=>{
+        if (inFlight.get(key)===work) inFlight.delete(key);
+      });
+      inFlight.set(key,work);
+      return work;
     },
   };
 }

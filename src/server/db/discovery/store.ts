@@ -38,8 +38,11 @@ export function createDiscoveryStore(db:WorkspaceDb,env:Record<string,string|und
    for(const obs of result.observations.slice(0,12)){
     if(!validate(obs,now))throw Error("DISCOVERY_PERMISSION_MISSING");
     const event=obs.event,url=event.officialUrl!;
-    if(seen.has(event.id)||urls.has(url))continue;
-    seen.add(event.id);urls.add(url);
+    if(!options.reviewOnly){
+     if(obs.identityConflict||seen.has(event.id)||urls.has(url))continue;
+     seen.add(event.id);urls.add(url);
+    }
+    // stageReview has a unique revision per set of facts, including start time.
     // The collector or reviewed import owns existing identities and observations.
     const where="id=? OR official_url=? OR (starts_at=? AND workspace_catalog_fold(title)=workspace_catalog_fold(?) AND workspace_catalog_fold(city)=workspace_catalog_fold(?) AND workspace_catalog_fold(venue)=workspace_catalog_fold(?))";
     const identity:SqlValue[]=[event.id,url,event.startsAt,event.title,event.city,event.venue];
