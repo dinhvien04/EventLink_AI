@@ -1,5 +1,8 @@
 "use client";
 import { useRef,useEffect,useState, type FormEvent } from "react";
+import { ApiRequestError } from "@/lib/api";
+import { plainReply, localConversation, routeConversation } from "@/server/ai/conversation/route";
+import { parseTurn } from "@/lib/concierge";
 import guides from "@/server/rag/guides.json";
 import Link from "next/link";
 import {
@@ -102,6 +105,23 @@ export function Assistant() {
   async function send(text: string,mode:"chat"|"watch"|"prompt"="chat") {
     const question = text.trim().slice(0, MAX_ASSISTANT_MESSAGE);
     if (!question || pending) return;
+    const previous = turns.at(-1);
+    const route = mode === "chat" && localConversation(question, locale, previous?.question);
+    function replyHere(answer: string) {
+      // A social aside should neither disclose a private list nor reset the
+      // pending selection. Local turns also stay out of assistantRequest.
+      const local = previous?.local ?? previous?.context ?? {
+        turn: parseTurn("", clock), events: previous?.response.events ?? [],
+      };
+      setTurns(old => [...old.slice(-19), { question, response: plainReply(answer), local }]);
+      setError(null);
+      setPendingQuestion("");
+    }
+    if (route) {
+      replyHere(route.answer);
+      setMessage("");
+      return;
+    }
     const controller = new AbortController();
     active.current=controller;
     retryMode.current=mode;
@@ -118,6 +138,15 @@ export function Assistant() {
       setPendingQuestion("");
     } catch (e) {
       if(controller.signal.aborted)return;
+      // Provider setup or storage can fail before the runner is entered.
+      // Never hide quota errors or pretend a lookup succeeded.
+      if (mode === "chat" && e instanceof ApiRequestError && e.status === 503) {
+        const retry = routeConversation(question, locale, previous?.question);
+        if (retry.kind === "chat") {
+          replyHere(t("AI đang gián đoạn. ", "AI is temporarily unavailable. ") + retry.fallback);
+          return;
+        }
+      }
       setError(e);
       // Preserve edits made while the request was in flight.
       if(mode!=="watch")setMessage((current) => current || draft || question);
@@ -135,8 +164,8 @@ export function Assistant() {
         label={t("Khám phá thông minh", "Intelligent discovery")}
         title={t("Trợ lý AI", "AI Assistant")}
         description={t(
-          "Hỏi về sự kiện, đăng ký, chi phí và khả năng tiếp cận. Câu trả lời cần có nguồn.",
-          "Ask about events, registration, costs and accessibility. Answers need evidence.",
+          "Hỏi về sự kiện, đăng ký, chi phí và khả năng tiếp cận. Thông tin sự kiện cần có nguồn.",
+          "Ask about events, registration, costs and accessibility. Event facts need evidence.",
         )}
         action={
           <div className={styles.actions}>
@@ -243,7 +272,7 @@ export function Assistant() {
                     <CopyAnswer answer={response.answer} />
                   </div>
                   <p className="answer-text">{response.answer.split(/(https:\/\/[^\s]+)/).map((part, i) =>
-                    guides.some(g => g.url === part)
+                    guides.some(g => g.status === "VERIFIED" && g.scope === "STATIC" && g.url === part)
                       ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{new URL(part).hostname}</a>
                       : part
                   )}</p>
@@ -294,7 +323,9 @@ export function Assistant() {
                       ))}
                     </div>
                   )}
-                  <Sources evidence={response.evidence} />
+                  {(response.evidence.length > 0 || response.events.length > 0) && (
+                    <Sources evidence={response.evidence} />
+                  )}
                   {response.suggestedActions.length > 0 && (
                     <div className="action-row">
                       {response.suggestedActions.map((a, i) =>

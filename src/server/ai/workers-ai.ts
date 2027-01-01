@@ -6,7 +6,7 @@ export type ModelMessage =
   | { role: "system" | "user" | "assistant"; content: string }
   | { role: "assistant"; content: null; tool_calls: ModelCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
-export interface ModelTurn { calls: ModelCall[] }
+export interface ModelTurn { calls: ModelCall[]; content?: string }
 export type Model = (messages: ModelMessage[], tools: readonly unknown[], signal: AbortSignal) => Promise<ModelTurn>;
 type Config = { account: string; token: string; model: string };
 const unavailable = () => new WorkspaceError("SERVICE_UNAVAILABLE", "Assistant inference is unavailable.", 503);
@@ -57,16 +57,20 @@ export function parseModelTurn(body: unknown): ModelTurn {
   if (!body || typeof body !== "object" || !("choices" in body) || !Array.isArray(body.choices)) throw invalid();
   const choice = body.choices[0];
   const message = choice?.message;
-  if (!message || message.role !== "assistant" || choice.finish_reason === "length") throw invalid();
-  if (message.tool_calls == null) {
-    if (typeof message.content !== "string") throw invalid();
-    // The model's prose is deliberately not returned as verified event information.
-    return { calls: [] };
+  if (!message || message.role !== "assistant" || (choice.finish_reason != null && !["stop", "tool_calls"].includes(choice.finish_reason))) throw invalid();
+  const raw = message.tool_calls ?? [];
+  if (!Array.isArray(raw) || raw.length > 4) throw invalid();
+  if (!raw.length) {
+    if ((choice.finish_reason != null && choice.finish_reason !== "stop") ||
+        typeof message.content !== "string" || !message.content.trim() ||
+        message.content.length > 2500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(message.content)) throw invalid();
+    // Transport only. The caller must explicitly approve prose before display.
+    return { calls: [], content: message.content.trim() };
   }
-  if (!Array.isArray(message.tool_calls) || message.tool_calls.length > 4) throw invalid();
+  // A tool plan never carries displayable prose, even on mixed turns.
   const seen = new Set<string>();
   const calls: ModelCall[] = [];
-  for (const call of message.tool_calls) {
+  for (const call of raw) {
     if (call?.type !== "function" || typeof call.id !== "string" ||
         !/^[\w.-]{1,128}$/.test(call.id) || seen.has(call.id) ||
         typeof call.function?.name !== "string" || !/^[a-z_]{1,80}$/.test(call.function.name) ||
@@ -106,7 +110,7 @@ export function createWorkersAi(config: Config, fetcher: typeof fetch = fetch, t
         fetcher(`https://api.cloudflare.com/client/v4/accounts/${config.account}/ai/v1/chat/completions`, {
           method: "POST", headers: { authorization: `Bearer ${config.token}`, "content-type": "application/json" },
           // The Workers AI chat endpoint rejects null content on tool-call turns.
-          body: JSON.stringify({ model: config.model, tools, max_tokens: 512, temperature: 0, stream: false,
+          body: JSON.stringify({ model: config.model, ...(tools.length ? { tools } : {}), max_tokens: 512, temperature: 0, stream: false,
             messages: messages.map(m => m.content === null ? { ...m, content: "" } : m),
           }),
           redirect: "error", cache: "no-store", signal: deadline,

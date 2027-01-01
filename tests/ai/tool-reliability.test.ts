@@ -20,10 +20,10 @@ function setup(t:TestContext) {
   t.after(()=>db.close());
   const warn=t.mock.method(console,"warn",()=>{});
   const service=new EventService({providers:[],reader:async()=>{throw Error(secret);}});
-  async function ask(calls:ModelCall[]){
+  async function ask(calls:ModelCall[],message?:string){
     let rounds=0;
     const post=createAssistantController(()=>db,()=>async()=>({calls:rounds++?[]:calls}),service);
-    const response=await post(request());
+    const response=await post(request(message));
     assert.equal(response.status,200);
     const data=(await response.json()).data;
     const logs=warn.mock.calls.map(x=>x.arguments[1]);
@@ -55,7 +55,6 @@ for (const [name,args,label] of [
   ["plan_event_trip",'{"costs":[{"amount":900}]}',"invented amount"],
   ["calculate_budget","{}","missing costs"],
   ["compare_resource_impact","null","missing comparison"],
-  ["monitor_ticket_release",'{"consent":true}',"forged consent"],
 ]) test(name+" rejects "+label+" without a spurious 503",async t=>{
   const {data,logs}=await setup(t).ask([call(name,args)]);
   assert.equal(data.toolTrace[0].detail,"INVALID_ARGUMENTS");
@@ -68,6 +67,37 @@ for (const [name,args,label] of [
   assert.equal(info.errorCode,"INVALID_ARGUMENTS");
   assert.equal(info.fallbackUsed,false);
   assert.ok(Number.isInteger(info.durationMs) && info.durationMs>=0);
+});
+
+const watchTool = "monitor_ticket_release";
+const eventId = "event-fixture";
+
+test("explicit ticket watch request rejects forged consent before proposing an action", async t => {
+  const {db,ask}=setup(t);
+  const {data,logs}=await ask(
+    [call(watchTool,JSON.stringify({eventId,consent:true}))],
+    "Hãy theo dõi vé concert này và thông báo cho mình khi mở bán.",
+  );
+  assert.deepEqual(data.toolTrace,[{name:watchTool,status:"failed",detail:"INVALID_ARGUMENTS"}]);
+  assert.match(data.answer,/thông tin/);
+  assert.equal(logs.length,1);
+  assert.deepEqual(logs[0],{stage:"tool",tool:watchTool,status:400,errorCode:"INVALID_ARGUMENTS",
+    durationMs:logs[0].durationMs,fallbackUsed:false});
+  assert.ok(Number.isInteger(logs[0].durationMs) && logs[0].durationMs>=0);
+  assert.deepEqual(data.suggestedActions,[]);
+  assert.equal(db.sqlite.prepare("SELECT 1 FROM workspace_watches LIMIT 1").get(),undefined);
+});
+
+test("a search without watch intent skips even a well-formed monitoring call", async t => {
+  const {db,ask}=setup(t);
+  const {data,logs}=await ask([call(watchTool,JSON.stringify({eventId}))],"Tìm concert");
+  assert.deepEqual(data.toolTrace,[{name:"unknown_tool",status:"skipped",detail:"TOOL_NOT_ALLOWED"}]);
+  assert.equal(logs.length,1);
+  assert.deepEqual(logs[0],{stage:"tool",tool:"unknown_tool",status:403,errorCode:"TOOL_NOT_ALLOWED",
+    durationMs:logs[0].durationMs,fallbackUsed:false});
+  assert.ok(Number.isInteger(logs[0].durationMs) && logs[0].durationMs>=0);
+  assert.deepEqual(data.suggestedActions,[]);
+  assert.equal(db.sqlite.prepare("SELECT 1 FROM workspace_watches LIMIT 1").get(),undefined);
 });
 
 for(const name of ["search_event","get_watchlist","private_"+secret]) test("denies model tool "+name,async t=>{

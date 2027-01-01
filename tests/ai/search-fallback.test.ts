@@ -257,3 +257,42 @@ test("catalog and subsequent model search share a single provider lookup",async 
   await runtime.execute("search_events",query);
   assert.equal(spy.mock.callCount(),1);
 });
+
+test("Hà Nội under 500k falls back from an excluded catalog ticket and filters live tiers", async t => {
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(T0)});
+  const old=process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED;
+  process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED="1";
+  t.after(()=>{
+    if(old===undefined)delete process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED;
+    else process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED=old;
+  });
+  const db=new SqliteWorkspace();
+  t.after(()=>db.close());
+  const excluded=await seed(db,500000);
+  let primary=0,secondary=0,turns=0;
+  const service=new EventService({trust,now:()=>Date.parse(T0),providers:[
+    {name:"tavily",async search(){primary++;return [hit()];}},
+    {name:"exa",async search(){secondary++;return [];}},
+  ],reader:async url=>fixturePage(fixtureEvent({
+    "@type":"MusicEvent",name:"Fixture concert",
+    offers:[499999,500000,700000].map(price=>({
+      "@type":"Offer",name:"Tier "+price,price,priceCurrency:"VND",
+    })),
+  }),url,T0)});
+  const post=createAssistantController(()=>db,()=>async()=>{turns++;return {calls:[]};},service);
+  const res=await post(new Request("https://fixture.example.org/api/assistant",{method:"POST",
+    headers:{"content-type":"application/json"},body:JSON.stringify({message:text,history:[]})}));
+  assert.equal(res.status,200);
+  const {data}=await res.json();
+  assert.deepEqual({primary,secondary,turns},{primary:1,secondary:0,turns:0});
+  assert.equal(data.events.length,1);
+  const [event]=data.events;
+  assert.notEqual(event.id,excluded.id);
+  assert.equal(event.city,"Hà Nội");
+  assert.equal(event.category,"concert");
+  assert.equal(event.offers.length,1);
+  assert.equal(event.offers[0].priceMax,499999);
+  assert.equal(event.offers[0].currency,"VND");
+  assert.equal(event.offers[0].status,"UNKNOWN");
+  assert.doesNotMatch(JSON.stringify(data.evidence),/priceMax=(500000|700000)/);
+});
