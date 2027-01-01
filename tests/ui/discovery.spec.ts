@@ -200,10 +200,17 @@ test("V4 browser Back keeps topic, loaded rows, scroll and opaque next cursor", 
   await more.click();
   await expect(rows).toHaveCount(8);
   const link = rows.nth(6).getByRole("link", {name: "Chi tiết sự kiện"});
-  await link.evaluate(el => el.scrollIntoView({block:"center"}));
-  const y = await page.evaluate(() => scrollY);
+  await link.evaluate(el => {
+    el.scrollIntoView({block:"center", behavior:"instant"});
+    // Lazy layout and Playwright actionability can scroll again before activation.
+    // Capture the actual departure position independently of the app's saved state.
+    el.addEventListener("click", () => sessionStorage.setItem("test:departure", String(scrollY)),
+      {capture:true, once:true});
+  });
   await link.click();
   await expect(page.locator("#event-name")).toBeVisible();
+  const y = await page.evaluate(() => Number(sessionStorage.getItem("test:departure")));
+  expect(y).toBeGreaterThan(0);
   await page.goBack();
   await expect(tab).toHaveAttribute("aria-pressed", "true");
   await expect(rows).toHaveCount(8);

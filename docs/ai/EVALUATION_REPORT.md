@@ -25,3 +25,7 @@ Nền so sánh là [main sau #84](https://github.com/dinhvien04/EventLink_AI/com
 Trên PGlite với pgvector, chạy 0012 hai lần và thử role chỉ đọc. SELECT thành công, DELETE bị từ chối, batch có lỗi chia cho 0 rollback đủ sáu đoạn. Dùng adapter chuyển placeholder qua encodePostgresStatement. Lần đầu tạo sáu vector giả lập, lần hai không tạo lại, thay một digest chỉ tạo một. Sáu câu từ khóa có và không dấu trả đúng mục đầu. 60 lượt kiểm tra cosine với vector cơ sở giả lập mất khoảng 165 ms tổng trong một lần đo cục bộ. Không ngoại suy độ trễ này cho mạng, Neon hay chất lượng BGE-M3.
 
 [Kiểm thử tự động](../../tests/ai/rag.test.ts) bao gồm chặn tài liệu sửa nội dung và URL, phản hồi không có cookie, origin, phân quyền công cụ, hết quota, lỗi dịch vụ, vector hỏng và ngữ cảnh. Ba ca vé đứng từng lỗi khi chặn nhầm câu tiếp nối. Đã ưu tiên lựa chọn cũ và chạy lại toàn bộ Node, 457 đạt, 12 Neon opt-in bỏ qua, 0 lỗi. Xem trạng thái build, Playwright và CI tại PR.
+
+## Hiệu chỉnh môi trường Playwright
+
+Ngày chạy đã qua lịch mẫu 31/12/2026. Khi đó giao diện ẩn xác minh vé theo đúng vòng đời. Cố định đồng hồ của trang chi tiết trước giờ diễn và giữ bằng chứng mới 10 giây. Toàn bộ 16 ca qa-a đạt khi chạy lại. Với Back trên mobile, đo được 3.398 px trước khi trình duyệt chuẩn bị click, 3.764 px lúc click và 3.764 px khi quay về. Test giờ ghi độc lập tọa độ ngay lúc click và vẫn so sánh chính xác sau Back, đồng thời kiểm tra tọa độ lớn hơn 0. Không đổi xử lý cuộn hay trạng thái vé trong ứng dụng.
