@@ -116,7 +116,7 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
           {[e.venue, e.city].filter(Boolean).join(" · ") ||
             t("Địa điểm chưa rõ", "Venue unknown")}
         </p>
-        {saleAt && <div className="concert-sale">
+        {item.onSaleAt && <div className="concert-sale">
           <span>{t("Mốc mở bán", "Sale launch")}</span>
           <strong>{dateTime(saleAt, locale)}</strong>
           <Countdown at={saleAt} now={now} />
