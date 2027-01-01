@@ -34,3 +34,26 @@ Mã băm gồm model, tiêu đề, đoạn. Khi chưa có vector hoặc nội du
 Ở development, EVENTLINK_RAG_ENABLED=1 cho phép đọc PostgreSQL bằng WorkspaceDb. Cần thêm EVENTLINK_AI_ENABLED=1 và EVENTLINK_RAG_EMBEDDINGS=1 để yêu cầu embedding khi truy vấn. Không bật trên production trong PR này. Kiểm tra nguồn, lệnh bị từ chối, câu nhiều lượt, quota, timeout và đường dự phòng.
 
 Khi lỗi, tắt hai cờ RAG ở development, thu hồi SELECT trên chỉ mục thử nghiệm và giữ bảng để điều tra. Muốn thu hồi nội dung công khai phải hoàn nguyên cả bản ứng dụng, vì ứng dụng có bản cục bộ. Có thể nhập lại danh mục từ commit đã duyệt. Không gỡ extension dùng chung.
+
+## Kiểm tra nhiều file trước khi duyệt
+
+Dùng Node 24 và npm ci. Giữ file ngoài thư mục Git. JSON là mảng đối tượng, JSONL mỗi dòng một đối tượng. CSV UTF-8 và từng tab XLSX dùng tên cột chuẩn ở dòng đầu. CSV cần Python 3.10 trở lên. XLSX cần thêm openpyxl, đã thử 3.1.5. Trình đọc không tính công thức. File ba tab có tiêu đề trang tính cũ vẫn dùng check-rag-sheet.py ở trên. Ánh xạ bản V2 sang các trường sau trước khi chạy bộ kiểm tra mới.
+
+| Trường | Quy ước |
+|---|---|
+| id, kind | Khóa duy nhất, nhóm Knowledge, Glossary, Conversation, Function Calling, Error Handling hoặc Sources |
+| origin, status, scope | MOCK hoặc REAL, VERIFIED hoặc REVIEW hoặc REJECTED, phạm vi ví dụ STATIC, LIVE hay SOURCE |
+| title, text | Bài và thuật ngữ cần cả hai. Các dòng ngoài Sources cần text |
+| url, sourceId | Sources cần HTTPS công khai. Bài và thuật ngữ tham chiếu đúng ID nguồn |
+| knowledgeId | ID bài hoặc thuật ngữ cho hội thoại tĩnh. Không ép hội thoại thời gian thực dùng nguồn tĩnh |
+| tool, args | Mỗi bước một dòng, tham số là object hoặc chuỗi JSON. Tách chuỗi nhiều bước trước khi chạy, giữ ánh xạ ngoài Git |
+
+~~~sh
+npm run rag:audit -- "$PRIVATE_DIR/rows.jsonl" "$PRIVATE_DIR/sources.csv"
+npm run rag:audit -- "$PRIVATE_DIR/export.xlsx"
+npm run rag:audit -- "$PRIVATE_DIR/records.json"
+~~~
+
+Chỉ in số liệu gộp. Mã thoát 1 khi không đọc được, 2 khi có dòng bị loại. Tối đa 10.000 dòng mỗi đợt và 16 MB mỗi file. Chuẩn hóa NFC, đối chiếu khóa trước khi phân giải nguồn và bài. So trùng sau khi bỏ dấu, gợi ý gần trùng bằng Dice trên bộ ba ký tự cùng nhóm từ 0,90, xét tối đa 1.200 ký tự đầu cho văn bản dài. Không tự gộp. Thuật toán này khác lần rà TF-IDF trước. URL chỉ kiểm tra cú pháp và địa chỉ công khai, người duyệt phải đọc nội dung và xác nhận quyền sử dụng.
+
+[Trình kiểm tra](../../src/server/rag/audit.ts) dùng Ajv và integratedToolDefinitions, chạy thêm searchArgs với hai hàm tìm kiếm. Tên cũ search_concerts được báo riêng. Không thực thi lệnh, không cấp quyền hay coi schema hợp lệ là xác nhận của người dùng. Chỉ thêm bài đã biên tập và đối chiếu bằng thay đổi dữ liệu trong guides.json sau review. ID ổn định, từ khóa, ngày duyệt, độ tin cậy, URL chính xác và văn bản tĩnh là trách nhiệm biên tập. Chạy kiểm tra, build lại rồi mới đồng bộ chỉ mục development. Công cụ dry-run không tự xuất dữ liệu riêng vào ứng dụng.

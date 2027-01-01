@@ -25,3 +25,11 @@ V2 giữ 150 dòng khung trống dưới OUTLINE, thêm 169 URL duy nhất ngoà
 ## Điều kiện phát hành
 
 Chỉ dùng sáu mục PUBLIC có tiền tố PUB- đã biên tập độc lập trong [danh mục công khai](../../src/server/rag/guides.json). Hai trang Ticketmaster giải thích khái niệm vé, WHO giải thích an toàn thính giác. Khuyến nghị chọn chỗ là tư vấn chung. Không áp dụng quyền lợi của một hãng cho sự kiện khác. Các mục gốc chưa được cấp quyền xuất bản tự động. Xem [quy trình nhập](IMPORT_PIPELINE.md).
+
+## Phạm vi kiểm tra lại sau review #85
+
+Bảng số liệu đầu tài liệu thuộc lần bàn giao trước. Vòng này không mở Drive, không sửa nhãn riêng, không xuất hay nhập lại 2.180 dòng. Số dòng riêng kiểm định mới bằng 0. Giữ nguyên hàng chờ 5 bài liên quan 59 câu, 81 bài MASTER, 141 câu thiếu liên kết, 52 chuỗi công cụ cũ và 49 thuật ngữ trùng. Phải duyệt 16 ứng viên gần trùng trước khi hợp nhất.
+
+Đã mở lại cả ba URL công khai trong [guides.json](../../src/server/rag/guides.json). Ticketmaster mô tả GA, chỗ đứng hoặc ngồi không đặt trước và sự khác nhau giữa các gói VIP. WHO đề cập bảo vệ tai và khu nghỉ yên tĩnh. Không suy diễn quyền lợi, sơ đồ, tầm nhìn hay tình trạng vé cho một suất từ các nguồn này. Mục choice là lời khuyên biên tập. Việc kiểm tra URL khớp với bản phát hành không chứng minh mọi nhận định trong bài đều được nguồn nói trực tiếp.
+
+Bộ kiểm tra ngoại tuyến phân biệt nguồn gốc MOCK và REAL. Chỉ một bản công khai đã có trong Git, khớp cả nguồn được duyệt, mới có thể giữ VERIFIED cho bài. Không có cơ chế tự nâng hạng dữ liệu mới. Báo cáo dùng số dòng bị gắn cờ, một dòng có thể có nhiều cờ. Bốn file thử cùng hai dòng tổng hợp cho cùng kết quả, 2 REVIEW, 0 VERIFIED, 0 REJECTED, 1 lệnh đúng schema và 1 bài thiếu nguồn. Xem [định dạng nhập](IMPORT_PIPELINE.md).

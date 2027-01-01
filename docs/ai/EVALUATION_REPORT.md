@@ -1,5 +1,47 @@
 # Đánh giá trợ lý · 01/01/2027
 
+## Kiểm tra sau review eee6d8c
+
+Cả ba [test P0](../../tests/ai/review85.test.ts) thất bại trước sửa và đạt sau sửa. Trước đây câu có tỉnh vẫn hỏi lại, gửi xe mất tên và ngày, trả lời tỉnh làm mất bộ lọc. Hiện kiểm tra cả tham số request, trường lưu tại máy và câu từ chối khi thiếu nguồn. Chuỗi chín lượt đi từ lọc concert đến chọn số, tính vé, đổi tuần, đổi tỉnh, bỏ ngân sách và reset. Các ca hội thoại dùng đồng hồ cố định và catalog tổng hợp.
+
+~~~sh
+npm ci --no-audit --no-fund
+npm run lint
+npm run typecheck
+npm test
+node --experimental-strip-types --test tests/ai/*.test.ts tests/workspace/*.test.ts tests/events/*.test.ts tests/search/*.test.ts tests/ui/*.test.ts
+npm run build
+npm run test:e2e
+npm run docs:check
+npm run rag:eval
+node --experimental-strip-types scripts/import-rag.ts
+~~~
+
+Bản mã c956ed7 có thêm 89 test Node, gồm 45 hội thoại, 25 truy xuất và lỗi, 19 kiểm định V2. npm test đạt 168. Bộ Node đầy đủ đạt 546, lỗi 0, bỏ qua 12 tích hợp Neon cần môi trường chuyên biệt của các phân hệ khác. Bộ UI nằm trong tổng Node. Cài sạch, lint, typecheck và build đạt. Lần đầu chạy Playwright đạt 124/125, phát hiện lượt model có sự kiện bị loại khỏi lịch sử. Đã sửa cách lưu context và giữ nguyên assertion. Chạy lại trên build đã sửa đạt 9/9 ca concierge và personalization, gồm ca lỗi trước đó. [Actions trên c956ed7](https://github.com/dinhvien04/EventLink_AI/actions/runs/53119863971) chạy lại toàn bộ và đạt 125/125 ca Playwright.
+
+### Đo cục bộ trên sáu mục công khai
+
+[Script đánh giá](../../scripts/evaluate-rag.ts) dùng nhãn thủ công và tắt DB, model, embedding. Các câu được dùng khi hiệu chỉnh, không phải tập độc lập. Trước khi chuẩn hóa cụm từ, Recall@5 đạt 14/18. Sau hiệu chỉnh có kết quả sau.
+
+| Phép đo | Kết quả | Phạm vi |
+|---|---:|---|
+| Recall@5 | 18/18 | Một ID mong đợi mỗi câu, trước cổng ý định |
+| Trích dẫn khớp văn bản và URL | 17/17 | Kiểm tra đúng bản đã duyệt, không chấm từng mệnh đề |
+| Đúng bài và URL mong đợi | 17/18 | Một câu về chống ồn bị bộ lọc địa điểm chặn |
+| Ý định tĩnh hay chuyển luồng | 27/28 | 18 câu dương và 10 câu âm |
+| Giữ trường ngữ cảnh | 10/10 | Đối chiếu trường sau hai lượt |
+| Kiểm tra Function Calling | 10/10 | Phân biệt tham số hợp lệ và sai schema, không đo model chọn hàm |
+| Chuyển nhầm vào RAG tĩnh | 0/10 | Không thay thế tỷ lệ ảo giác |
+| P50 và P95 | 1,413 và 14,724 ms | 17 lượt xếp hạng, định tuyến và ghép câu có trả lời, không có mạng |
+
+Chưa đo tỷ lệ ảo giác hoặc tỷ lệ trả lời đúng của model thực tế, độ chính xác Function Calling trực tiếp hay chất lượng trên 2.180 dòng. Kiểm tra lỗi timeout, model, catalog và embedding bằng fixture. Số lần gọi Cloudflare của bài thử RAG bằng 0, chưa có số đo chi phí BGE-M3 hoặc phí Neon.
+
+### Neon development thật
+
+Database mới dành riêng cho thử nghiệm trên nhánh không phải main. Chạy migration 0012 hai lần. Extension 0.8.7, cột vector(1024) từ chối vector hai chiều. Tìm từ khóa và hybrid với vector tổng hợp đều trả GA đầu cho general admission. Nhập lần đầu 6 vector, lặp lại 0. Đổi digest một mục, bỏ một mục rồi phục hồi và thêm khóa mô phỏng thu hồi. Provider trả vector sai thì không ghi. Khi đồng bộ lại tạo 2 vector và gỡ khóa thu hồi. Lỗi cố ý trong batch sau DELETE rollback đủ sáu mục. Role NOLOGIN thử qua SET LOCAL ROLE đọc được, ghi bị từ chối. Tổng 23 lần gọi query hoặc batch của adapter, P50 199 ms, P95 3.561 ms, gồm DDL, kết nối và cả ca lỗi. Không dùng số đo hỗn hợp này làm độ trễ chat.
+
+## Số liệu lịch sử trước review
+
 Nền so sánh là [main sau #84](https://github.com/dinhvien04/EventLink_AI/commit/26575012fd182d30bcfd01b10ae3c508278f7ed7). Kết quả dưới đây là kiểm tra cục bộ, không đo chất lượng mô hình production.
 
 | Tình huống | Trước, phân loại cục bộ | Sau, hành vi đã kiểm tra |
