@@ -1,3 +1,4 @@
+import {calendarDays,oceanPark,parkingSubject,venueMention} from "./concierge-slots.ts";
 import type {
   SearchEventsRequest,
   EventCategory,
@@ -11,6 +12,10 @@ export type Conversation = SearchEventsRequest & {
   index?: number;
   count?: number;
   near?: string;
+  eventName?: string;
+  pending?: ("city"|"event"|"date"|"selection")[];
+  parking?: boolean;
+  reset?: boolean;
   evening?: boolean;
   wheelchair?: boolean;
   intent:
@@ -113,7 +118,8 @@ export function parseTurn(
   prior?: Conversation,
 ): Conversation {
   const q = normalizeWords(message);
-  const prev = /bat dau lai|tim moi|start over/.test(q) ? undefined : prior;
+  const reset = /\b(bat dau lai|tim moi|tim lai tu dau|lam lai tu dau|start over)\b/.test(q);
+  const prev = reset ? undefined : prior;
   // A compound province name is one mention, not a second, narrower city.
   const locationText = q.replace(/\bba ria vung tau\b/g, "bariavungtau");
   const mentioned = [
@@ -130,7 +136,8 @@ export function parseTurn(
   ));
   const category = themes.find(([test]) => test.test(q))?.[1];
   const tech = /\b(cong nghe|technology|tech)\b/.test(q);
-  const range = dates(q, now);
+  const absolute = calendarDays(message);
+  const range = absolute ?? dates(q, now);
   const cap = price(message);
   const ordinal =
     q.match(
@@ -166,7 +173,13 @@ export function parseTurn(
     : (prev?.people ?? 1);
   const free = /\b(mien phi|free|0d|0 dong)\b/.test(q),
     paid = /\b(co phi|tra phi|paid|bo loc mien phi)\b/.test(q);
-  const near = q.match(/\b(?:gan|near|closer to) (.{1,56}?)(?: hon|$)/)?.[1];
+  const parking = /\b(gui xe|do xe|bai xe|parking)\b/.test(q) ||
+    !!(prev?.parking && prev.pending?.length);
+  const eventName = parking ? parkingSubject(q,!!prev?.pending?.includes("event")) ?? prev?.eventName : undefined;
+  const venue=venueMention(q,parking);
+  const moved=found.length && prev?.city && found[0]!==prev.city;
+  const near = venue ?? (moved ? undefined : prev?.near);
+  const park=oceanPark(near??"");
   const compare = q.match(/\b(?:so sanh|compare)(?: (\d+))?\b/);
   const resetPrice = /bo gioi han|bo ngan sach|any budget/.test(q);
   const clearCity = /toan quoc|nationwide/.test(q);
@@ -181,7 +194,7 @@ export function parseTurn(
     evening:
       /toi nay|toi mai|tonight|evening/.test(q) || (!range && prev?.evening),
     categories: category ? [category] : tech ? undefined : prev?.categories,
-    keyword: tech ? "công nghệ" : category ? undefined : prev?.keyword,
+    keyword: tech ? "công nghệ" : category || moved || venue ? undefined : prev?.keyword,
     freeOnly: paid
       ? false
       : free
@@ -192,7 +205,7 @@ export function parseTurn(
     maxBudget: resetPrice ? undefined : (cap ?? prev?.maxBudget),
     count: compare?.[1] ? Number(compare[1]) : undefined,
     index,
-    near,
+    near:clearCity?undefined:near, eventName, parking, reset,
   };
   if (
     /\b(xoa|huy theo doi|them vao|dat ve|mua ve|buy|delete|unsubscribe|book tickets|save to|follow(?! up\b)|unfollow)\b/.test(
@@ -201,7 +214,7 @@ export function parseTurn(
   )
     query.intent = "blocked";
   else if (
-    found.length > 1 ||
+    absolute===null || found.length > 1 ||
     !people ||
     people > 50 ||
     /(?:^|\s)[−-]\s*\d/.test(message) ||
@@ -209,6 +222,7 @@ export function parseTurn(
     (query.count !== undefined && (query.count < 2 || query.count > 5))
   )
     query.intent = "clarify";
+  else if (parking || (park && !query.city) || reset) query.intent="search";
   else if (compare) query.intent = "compare";
   else if (
     /lap ke hoach|lich trinh|di choi|itinerary|\bplan\b/.test(q) ||
@@ -229,7 +243,7 @@ export function parseTurn(
     free ||
     paid ||
     range ||
-    near ||
+    venue ||
     resetPrice ||
     clearCity ||
     cap !== undefined

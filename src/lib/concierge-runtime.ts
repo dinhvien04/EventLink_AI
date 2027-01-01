@@ -1,3 +1,4 @@
+import { oceanPark } from "./concierge-slots.ts";
 import { guideIntent } from "./guide-intent.ts";
 import {
   API_PATHS,
@@ -112,11 +113,18 @@ export async function concierge(
     response: reply(answer),
     local: prior ?? { turn: parseTurn("", now), events: old },
   });
+  // A question for missing fields commits the draft. A refusal or a static
+  // aside keeps the previous state and must not adopt the rejected input.
+  const clarify = (answer:string,pending:NonNullable<Conversation["pending"]>,events=old):ChatTurn=>({
+    question,response:reply(answer,pending.includes("selection")?events:[]),local:{...prior,turn:{...turn,pending},events,selected:undefined},
+  });
   const blocked = t(
     "Chưa thay đổi gì. Hãy mở chi tiết hoặc Theo dõi để kiểm tra và xác nhận.",
     "Nothing changed. Review the event or Watchlist and confirm there.",
   );
   const q = normalizeWords(question);
+  if(turn.reset&&/^(tim lai tu dau|bat dau lai|tim moi|lam lai tu dau|start over)$/.test(q))
+    return done(t("Đã bỏ các điều kiện cũ. Bạn muốn tìm sự kiện nào?","Search reset. What would you like to find?"));
   const chatVi = mode === "chat" && locale === "vi";
   const tierFollowUp = old.length > 0 && /\bthi sao$/.test(q);
   if (chatVi && !tierFollowUp && guideIntent(question).length) {
@@ -135,12 +143,10 @@ export async function concierge(
     );
   const inventory = chatVi && /^(?:(?:concert|show|su kien) (?:nay|do) )?(?:co )?con ve(?: (?:khong|ko|k|khum))?$/.test(q);
   if (chatVi && !/\b(theo doi|watchlist)\b/.test(q)) {
+    const park=oceanPark(turn.near??"");
+    if(park&&!turn.city)return clarify("Bạn muốn tìm quanh "+park+" ở tỉnh hoặc thành phố nào?",["city"]);
     if (/\bgan (?:cho )?(?:tao|minh|toi|t|day)\b/.test(q) && !turn.city)
-      return hold("Bạn muốn tìm ở thành phố hoặc quận nào? Không cần gửi vị trí chính xác.");
-    if (/\bocp ?2\b/.test(q))
-      return hold("Bạn muốn tìm quanh Ocean Park 2 phải không? Cho mình thêm tỉnh hoặc thành phố để lọc đúng khu vực.");
-    if (/\b(?:gui xe|do xe|bai xe)\b/.test(q))
-      return hold("Bạn đi sự kiện nào, ngày nào? Mình cần hướng dẫn từ ban tổ chức để xác minh chỗ gửi xe.");
+      return clarify("Bạn muốn tìm ở thành phố hoặc quận nào? Không cần gửi vị trí chính xác.",["city"]);
     if (/\btinh tong (?:tien|chi phi)\b/.test(q) && !turn.city && !old.length)
       return hold("Bạn chọn sự kiện nào, đi từ đâu, mấy người và đã có giá vé chưa? Chi phí chưa rõ sẽ để trống.");
     if (inventory && !old.length)
@@ -182,6 +188,33 @@ export async function concierge(
         "Choose “Use watchlist” to allow reading your saved dates.",
       ),
     );
+  if(chatVi&&turn.parking){
+    const selected=turn.index!==undefined?old[turn.index]:old.find(e=>e.id===prior?.selected)??(old.length===1?old[0]:undefined);
+    const ref=selected&&(!turn.eventName||normalizeWords(selected.title).includes(turn.eventName))&&
+      (!turn.near||normalizeWords(selected.venue??"").includes(turn.near))?selected:undefined;
+    const missing:NonNullable<Conversation["pending"]>=[];
+    if(!turn.eventName&&!ref)missing.push("event");
+    if(!turn.dateFrom&&!ref?.startsAt)missing.push("date");
+    if(missing.length)return clarify("Bạn cho mình biết "+missing.map(k=>k==="event"?"tên chương trình":"ngày diễn").join(" và ")+" để đối chiếu hướng dẫn gửi xe của ban tổ chức nhé.",missing);
+    const unknown="Chưa xác minh được chỗ gửi xe hoặc mức phí từ ban tổ chức.";
+    try{
+      const candidates=ref?[await details(ref.id,signal)]:
+        (await recommend(prefs,locale,signal,true,query)).items.map(x=>x.event);
+      const matched=shortlist(candidates,turn,now).map(x=>x.event);
+      const tools=ref?["get_event_details"]:["recommend_events"];
+      if(matched.length!==1)return matched.length
+        ?clarify("Có nhiều suất phù hợp. Bạn chọn suất số mấy?",["selection"],matched)
+        :done(unknown,[],tools);
+      const event=matched[0];
+      const page=event.evidence.find(e=>e.sourceType==="official_organizer"&&e.url===event.officialUrl&&
+        e.claim==="event_identity"&&safeUrl(e.url)?.startsWith("https://")&&Date.parse(e.retrievedAt)<=now);
+      const proof=page&&event.evidence.find(e=>e.url===page.url&&e.sourceType==="official_organizer"&&
+        e.claim==="parking"&&isFresh(e.retrievedAt,now,DETAIL_AGE));
+      const answer=proof?"Có hướng dẫn gửi xe của ban tổ chức. Xem tại "+page?.url
+        :unknown+(page?" Kiểm tra trang chương trình "+page.url:"");
+      return done(answer,[event],tools,ref?old:matched,event.id,!!prior?.privateList);
+    }catch{signal.throwIfAborted();return done("Chưa đọc được thông tin chương trình. "+unknown,[],[],old,prior?.selected,prior?.privateList);}
+  }
   if (inventory || ["detail", "countdown", "standing"].includes(turn.intent)) {
     const ref =
       turn.index !== undefined
@@ -345,6 +378,7 @@ export async function concierge(
   const answer = [
     intro,
     turn.city,
+    oceanPark(turn.near??""),
     [turn.dateFrom, turn.dateTo].filter(Boolean).join(" – "),
     turn.freeOnly ? t("Miễn phí", "Free") : null,
     turn.near

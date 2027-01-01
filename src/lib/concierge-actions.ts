@@ -1,3 +1,4 @@
+import {oceanPark} from "./concierge-slots.ts";
 import type {
   Event,
   Evidence,
@@ -24,7 +25,7 @@ export function requestFor(turn: Conversation) {
     locale: turn.locale,
     city,
     categories,
-    keyword,
+    keyword: turn.eventName ?? oceanPark(turn.near??"") ?? keyword ?? turn.near,
     dateFrom,
     dateTo,
     freeOnly,
@@ -82,8 +83,10 @@ export function shortlist(
       )
       .filter(
         (e) =>
-          !turn.near ||
-          normalizeWords([e.venue, e.city].join(" ")).includes(turn.near),
+          (!turn.eventName || normalizeWords(e.title).includes(turn.eventName)) &&
+          (!turn.near || (oceanPark(turn.near)
+            ? oceanPark(normalizeWords(e.venue??""))===oceanPark(turn.near)
+            : normalizeWords([e.venue,e.city].join(" ")).includes(turn.near))),
       )
       .map((event) => ({ event, persisted: false, origin: "catalog" })),
     prefs,
