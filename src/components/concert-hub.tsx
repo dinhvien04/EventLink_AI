@@ -28,6 +28,7 @@ import {
   type ConcertFilters,
   type AgendaEntry,
 } from "@/lib/concerts";
+import { eventLifecycle } from "@/lib/event-lifecycle";
 import { calendarTime } from "@/lib/concert-calendar";
 import { ConcertCalendarAction } from "./concert-calendar-action";
 import { observationClock, useConcertClock } from "@/lib/concert-clock";
@@ -86,6 +87,8 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
     : t("Chưa rõ lịch diễn", "Performance date unknown");
   const evidenceNow = observationClock(now);
   const saleAt = calendarTime(item, "sale", evidenceNow);
+  const started = e.startsAt && Date.parse(e.startsAt) <= evidenceNow;
+  const ongoing = started && eventLifecycle(e, evidenceNow).phase === "HAPPENING_NOW";
   return (
     <article id={"show-"+encodeURIComponent(e.id)} tabIndex={-1} className="concert-card">
       <div className="concert-card-date">
@@ -96,6 +99,13 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
         <h2>
           <Link href={"/events/" + encodeURIComponent(e.id)}>{e.title}</Link>
         </h2>
+        {started && (
+          <small className="muted">
+            {ongoing
+              ? t("Đang diễn ra theo lịch", "In progress as scheduled")
+              : t("Đã qua giờ bắt đầu · chưa rõ giờ kết thúc", "Start time has passed · end time unknown")}
+          </small>
+        )}
         <p className="concert-artist">
           {item.artistNames?.length
             ? item.artistNames.join(" · ")
@@ -106,12 +116,12 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
           {[e.venue, e.city].filter(Boolean).join(" · ") ||
             t("Địa điểm chưa rõ", "Venue unknown")}
         </p>
-        <div className="concert-sale">
+        {item.onSaleAt && <div className="concert-sale">
           <span>{t("Mốc mở bán", "Sale launch")}</span>
           <strong>{dateTime(saleAt, locale)}</strong>
           <Countdown at={saleAt} now={now} />
           <ConcertCalendarAction item={item} kind="sale" now={evidenceNow} />
-        </div>
+        </div>}
         {e.offers.length ? (
           <div className="concert-offer-preview">
             {discoveryOffers(e, now, false, evidenceNow).map((current) => {
@@ -135,8 +145,8 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
         ) : (
           <p className="muted">
             {t(
-              "Chưa có loại vé được ghi nhận",
-              "No ticket categories recorded",
+              "Chưa xác nhận giá vé. Xem nguồn sự kiện để kiểm tra.",
+              "Ticket prices are unconfirmed. Check the event source.",
             )}
           </p>
         )}
@@ -161,7 +171,9 @@ function ConcertCard({ item, now }: { item: ConcertItem; now: number }) {
           className="button primary concert-detail-link"
           href={"/events/" + encodeURIComponent(e.id)}
         >
-          {t("Xem vé và nguồn sự kiện", "Tickets and event sources")}
+          {e.offers.length
+            ? t("Xem vé và nguồn sự kiện", "Tickets and event sources")
+            : t("Xem chi tiết sự kiện", "View event details")}
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
@@ -340,7 +352,21 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
   const hasQuery = Object.values(request.filters).some(value => value.trim());
   const unsynced = !hasQuery && request.cursors.length === 1 && data?.nextCursor === null &&
     data.lastSuccessfulSyncAt === null;
-  const filtered = data ? filterDiscovery(data.items, item => item.event, localFilters, now, false, observationClock(now)) : [];
+  const through = observationClock(now);
+  const visible = data ? filterDiscovery(data.items, item => item.event, defaultDiscoveryFilters, now, false, through) : [];
+  const filtered = filterDiscovery(visible, item => item.event, localFilters, now, false, through);
+  // Keep undated or already-started schedules available, behind upcoming
+  // performances. Never override an explicit sort or the calendar grouping.
+  const future = (item: ConcertItem) => !!item.event.startsAt && Date.parse(item.event.startsAt) > through;
+  if (mode === "hub" && through && localFilters.sort === "default")
+    filtered.sort((a, b) => Number(future(b)) - Number(future(a)));
+  const withoutBudget = !filtered.length && localFilters.budget !== ""
+    ? filterDiscovery(visible, item => item.event, { ...localFilters, budget: "" }, now, false, through)
+    : [];
+  const missingPrice = withoutBudget.some(({event}) => {
+    const offers = discoveryOffers(event, now, false, through);
+    return !offers.length || offers.every(o => o.priceMin == null && o.priceMax == null);
+  });
   const localActive = hasLocalFilters(localFilters);
   const featured = mode === "hub" && now ? filtered.filter(({event}) =>
     event.startsAt && Date.parse(event.startsAt)>now && event.evidence.some(proof=>
@@ -483,12 +509,14 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
           <div>
             <h2>
               {mode === "hub"
-                ? t("Concert sắp tới", "Upcoming concerts")
+                ? through && filtered.length && filtered.every(future)
+                  ? t("Concert sắp tới", "Upcoming concerts")
+                  : t("Danh sách concert", "Concert listings")
                 : t("Lịch biểu diễn và mở bán", "Performances and ticket releases")}
             </h2>
             <p role="status">
               {data
-                ? data.items.length +
+                ? visible.length +
                   " " +
                   t("sự kiện trên trang ", "events on page ") +
                   request.cursors.length +
@@ -548,6 +576,18 @@ export function ConcertHub({ mode }: { mode: "hub" | "calendar" }) {
               ) : <DiscoverLink />}
             />
           </div>
+        ) : data && visible.length === 0 ? (
+          <div className="panel"><Empty
+            title={t("Các lịch trên trang này đã hết hạn", "Schedules on this page have expired")}
+            description={t("Làm mới để cập nhật danh sách concert.", "Refresh to update the concert list.")}
+            action={<button type="button" className="button secondary" onClick={refresh}>{t("Cập nhật danh sách", "Update listings")}</button>}
+          /></div>
+        ) : missingPrice ? (
+          <div className="panel"><Empty
+            title={t("Chưa tìm thấy vé khớp ngân sách trên trang này", "No matching ticket prices on this page")}
+            description={t("Một số lịch chưa có giá xác nhận nên được loại khỏi kết quả lọc. Bạn có thể xem lịch và kiểm tra nguồn.", "Some shows lack confirmed prices and are excluded. View the schedules and check their sources.")}
+            action={<button type="button" className="button secondary" onClick={() => setLocalFilters({ ...localFilters, budget: "" })}>{t("Bỏ lọc ngân sách", "Clear ticket budget")}</button>}
+          /></div>
         ) : data && filtered.length === 0 ? (
           <div className="panel"><Empty title={t("Không có concert phù hợp trên trang này", "No matching concerts on this page")}
             description={t("Đổi bộ lọc hoặc xem trang tiếp theo. Bộ lọc bổ sung chỉ áp dụng cho trang hiện tại.", "Change refinements or go to the next page. Additional filters apply only to the current page.")}
