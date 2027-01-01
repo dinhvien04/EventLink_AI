@@ -13,6 +13,7 @@ import { assistantRequest } from "./assistant-history.ts";
 import { normalizeWords, parseTurn, type Conversation } from "./concierge.ts";
 import { compareEvents, shortlist, requestFor } from "./concierge-actions.ts";
 import { recommend } from "./recommendations.ts";
+import { vietnamDate } from "./preferences.ts";
 import { vietnamDayStart } from "./event-lifecycle.ts";
 import { DETAIL_AGE, isFresh } from "./concerts.ts";
 import { safeUrl, dateTime } from "./format.ts";
@@ -28,6 +29,9 @@ export type ChatTurn = {
   question: string;
   response: AssistantResponse;
   local?: LocalContext;
+  // Model replies retain references for the next selection but still render
+  // and serialize as model turns. Only local replies are private panel state.
+  context?: LocalContext;
 };
 
 function reply(
@@ -92,7 +96,7 @@ export async function concierge(
   const now = Date.now(),
     t = (vi: string, en: string) => (locale === "vi" ? vi : en);
   const previous = history.at(-1),
-    prior = previous?.local;
+    prior = previous?.local ?? previous?.context;
   const turn = { ...parseTurn(question, now, prior?.turn), locale };
   const old = turn.reset
     ? []
@@ -121,12 +125,13 @@ export async function concierge(
     answer: string,
     pending: NonNullable<Conversation["pending"]>,
     events = old,
+    pendingAction?: Conversation["pendingAction"],
   ): ChatTurn => ({
     question,
     response: reply(answer, pending.includes("selection") ? events : []),
     local: {
       ...prior,
-      turn: { ...turn, pending },
+      turn: { ...turn, pending, pendingAction },
       events,
       selected: undefined,
     },
@@ -170,9 +175,14 @@ export async function concierge(
         "Choose one city, 1–50 people and 2–5 events for comparison.",
       ),
     );
+  const resume =
+    turn.index !== undefined && !turn.reset
+      ? prior?.turn.pendingAction
+      : undefined;
   const inventory =
     chatVi &&
-    ((turn.index !== undefined && /\bcon ve\b/.test(q)) ||
+    (resume === "inventory" ||
+      (turn.index !== undefined && /\bcon ve\b/.test(q)) ||
       /^(?:(?:concert|show|su kien) (?:nay|do) )?(?:co )?con ve(?: (?:khong|ko|k|khum))?$/.test(
         q,
       ));
@@ -241,11 +251,26 @@ export async function concierge(
           (old.length === 1 ? old[0] : undefined));
     const ref =
       selected &&
+      (!turn.dateFrom ||
+        (selected.startsAt &&
+          vietnamDate(Date.parse(selected.startsAt)) >= turn.dateFrom &&
+          vietnamDate(Date.parse(selected.startsAt)) <=
+            (turn.dateTo ?? turn.dateFrom))) &&
       (!turn.eventName ||
         normalizeWords(selected.title).includes(turn.eventName)) &&
       (!turn.near || normalizeWords(selected.venue ?? "").includes(turn.near))
         ? selected
         : undefined;
+    if (
+      !turn.eventName &&
+      selected &&
+      !ref &&
+      turn.dateFrom &&
+      turn.near === prior?.turn.near
+    ) {
+      turn.eventName = normalizeWords(selected.title);
+      query.keyword = turn.eventName;
+    }
     const missing: NonNullable<Conversation["pending"]> = [];
     if (!turn.eventName && !ref) missing.push("event");
     if (!turn.dateFrom && !ref?.startsAt) missing.push("date");
@@ -320,14 +345,15 @@ export async function concierge(
   if (
     chatVi &&
     old.length &&
-    /\b(het bao nhieu|tong tien|tong chi phi|bao nhieu tien)\b/.test(q)
+    (resume === "quote" ||
+      /\b(het bao nhieu|tong tien|tong chi phi|bao nhieu tien)\b/.test(q))
   ) {
     const ref =
       turn.index !== undefined
         ? old[turn.index]
         : (old.find((e) => e.id === prior?.selected) ??
           (old.length === 1 ? old[0] : undefined));
-    if (!ref) return clarify(noPick, ["selection"]);
+    if (!ref) return clarify(noPick, ["selection"], old, "quote");
     const offer = shortlist([ref], turn, now)[0]?.offer;
     if (
       !offer ||
@@ -366,7 +392,15 @@ export async function concierge(
         ? old[turn.index]
         : (old.find((e) => e.id === prior?.selected) ??
           (old.length === 1 ? old[0] : undefined));
-    if (!ref) return hold(noPick);
+    if (!ref)
+      return old.length
+        ? clarify(
+            noPick,
+            ["selection"],
+            old,
+            inventory ? "inventory" : undefined,
+          )
+        : hold(noPick);
     const event = await details(ref.id, signal);
     reports = prior?.reports;
     if (!shortlist([event], turn, Date.now(), reports).length)
@@ -457,7 +491,7 @@ export async function concierge(
     return {
       question,
       response,
-      local: response.events.length ? { turn, events: response.events } : prior,
+      context: response.events.length ? { turn, events: response.events } : prior,
     };
   }
   const planning = turn.intent === "plan",

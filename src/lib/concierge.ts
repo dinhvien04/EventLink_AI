@@ -23,6 +23,7 @@ export type Conversation = SearchEventsRequest & {
   artist?: string;
   ticketType?: ReturnType<typeof ticketMention>;
   paidOnly?: boolean;
+  pendingAction?: "inventory" | "quote";
   pending?: ("city" | "event" | "date" | "selection")[];
   parking?: boolean;
   reset?: boolean;
@@ -174,9 +175,13 @@ export function parseTurn(
   const range = absolute ?? dates(q, now);
   const cap = price(message);
   const ordinal =
+    (prev?.pending?.includes("selection")
+      ? q.match(/^([1-5]|nhat|hai|ba|tu|nam)$/)?.[1]
+      : undefined) ??
     q.match(
       /\b(?:thu |so |number |event |cai )([1-5]|nhat|hai|ba|tu|nam)\b/,
-    )?.[1] ?? q.match(/\b(first|second|third|fourth|fifth|dau tien)\b/)?.[1];
+    )?.[1] ??
+    q.match(/\b(first|second|third|fourth|fifth|dau tien)\b/)?.[1];
   const index = ordinal
     ? [
         "1 nhat first dau tien",

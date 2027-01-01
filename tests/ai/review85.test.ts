@@ -216,3 +216,64 @@ test("reset and an unrelated session cannot reuse a private list or model text",
     [],
   );
 });
+test("a numeric answer to a group quote selects a specific paid event", async (t) => {
+  const events = [fresh("A"), fresh("B")];
+  events[1].offers[0].priceMin = events[1].offers[0].priceMax = 70000;
+  catalog(t, events);
+  const list = await ask("concert HN");
+  const question = await ask("Đi 2 người hết bao nhiêu?", [list]);
+  assert.deepEqual(question.local?.turn.pending, ["selection"]);
+  const number = 1 + list.response.events.findIndex((e) => e.id === "B");
+  const result = await ask(String(number), [list, question]);
+  assert.equal(result.local?.selected, "B");
+  assert.match(result.response.answer, /140\.000 ₫/);
+});
+test("stock question can resume after picking a result", async (t) => {
+  catalog(t, [fresh("A"), fresh("B")]);
+  const first = await ask("concert HN");
+  const question = await ask("còn vé không?", [first]);
+  const result = await ask("số 2", [first, question]);
+  assert.equal(result.local?.selected, first.response.events[1].id);
+  assert.match(result.response.answer, /chưa xác minh tồn vé/i);
+});
+test("a selected show is not evidence for another day", async (t) => {
+  const queries = catalog(t, [fresh("A")]);
+  const first = await ask("concert HN");
+  const out = await ask("ngày 03/01/2027 gửi xe thế nào?", [first]);
+  assert.equal(queries.at(-1)?.get("dateFrom"), "2027-01-03");
+  assert.deepEqual(out.response.events, []);
+});
+test("model results can be referenced without losing public model history", async (t) => {
+  const event = fresh("A");
+  t.mock.method(Date, "now", () => now);
+  t.mock.method(globalThis, "fetch", async (path: string) =>
+    Response.json({
+      ok: true,
+      data:
+        path === "/api/assistant"
+          ? {
+              answer: "TEST answer",
+              events: [event],
+              evidence: [],
+              warnings: [],
+              suggestedActions: [],
+              toolTrace: [],
+            }
+          : { event },
+    }),
+  );
+  const model = await ask("Cho tôi biết thêm về TEST FIXTURE A");
+  assert.equal(model.local, undefined);
+  assert.deepEqual(
+    assistantRequest("tiep", [model], "vi").history.map((m) => m.content),
+    [model.question, "TEST answer"],
+  );
+  const selected = await ask("cái thứ nhất còn vé không?", [model]);
+  assert.equal(selected.local?.selected, event.id);
+  assert.deepEqual(
+    assistantRequest("tiep", [model, selected], "vi").history.map(
+      (m) => m.content,
+    ),
+    [model.question, "TEST answer"],
+  );
+});

@@ -3,7 +3,7 @@ import { normalizeWords } from "./concierge.ts";
 
 // Only public editorial vocabulary may cross the embedding boundary.
 const stop = new Set(
-  "la j gi vay hoi nghia co ko khong k nhu the nao cho minh toi tao t ban mot ve hay va thi sao di concert show khu tu nen mua chon cua a nhe cach giai thich dum giup tranh bi viet tat".split(
+  "la j gi vay hoi nghia co ko khong k nhu the nao cho minh toi tao t ban mot ve hay va thi sao di concert show khu tu nen mua chon cua a nhe cach giai thich dum giup tranh bi viet tat khai niem".split(
     " ",
   ),
 );
@@ -32,7 +32,7 @@ const glossary: [RegExp, string][] = [
     /\b(ear ?plugs?|bit tai|chong on|u tai|dinh tai|bao ve tai|loa qua to)\b/g,
     "nut tai thinh giac",
   ],
-  [/\b(standin+g?|stading|dung quay|standing room only|sro)\b/g, "standing"],
+  [/\b(standing room only|standin+g?|stading|dung quay|sro)\b/g, "standing"],
   [/\b(nghi chan|seat|seating|so ghe|ghe chi dinh|sit down)\b/g, "seated"],
   [
     /\b(khong giu cho|vao cua tu do|general admision|unreserved)\b/g,
@@ -60,6 +60,11 @@ function correct(t: string) {
 export function rankGuides(message: string) {
   let q = normalizeWords(message);
   for (const [rule, value] of glossary) q = q.replace(rule, value);
+  // Preserve the full comparison. Collapse a single seat type to its concept.
+  if (!/\bdung\b/.test(q) || !/\bngoi\b/.test(q))
+    q = q
+      .replace(/\b(?:ve|khu) dung\b/g, "standing")
+      .replace(/\b(?:ve|khu) ngoi\b/g, "seated");
   const query = [...new Set(tokens(q).map(correct))].slice(0, 24);
   const total = query.reduce((s, t) => s + idf(t), 0);
   if (!total) return [];
