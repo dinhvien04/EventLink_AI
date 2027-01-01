@@ -1,4 +1,11 @@
-import {calendarDays,oceanPark,parkingSubject,venueMention} from "./concierge-slots.ts";
+import {
+  ticketMention,
+  artistMention,
+  calendarDays,
+  oceanPark,
+  parkingSubject,
+  venueMention,
+} from "./concierge-slots.ts";
 import type {
   SearchEventsRequest,
   EventCategory,
@@ -13,7 +20,10 @@ export type Conversation = SearchEventsRequest & {
   count?: number;
   near?: string;
   eventName?: string;
-  pending?: ("city"|"event"|"date"|"selection")[];
+  artist?: string;
+  ticketType?: ReturnType<typeof ticketMention>;
+  paidOnly?: boolean;
+  pending?: ("city" | "event" | "date" | "selection")[];
   parking?: boolean;
   reset?: boolean;
   evening?: boolean;
@@ -38,8 +48,19 @@ export const normalizeWords = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 const cities = [
-  ...provinceNames.flat(), "Đà Lạt", "Nha Trang", "Biên Hòa", "Hạ Long", "Vũng Tàu",
-  "Quy Nhơn", "Hội An", "Phú Quốc", "Buôn Ma Thuột", "Vân Đồn", "Móng Cái", "Pleiku",
+  ...provinceNames.flat(),
+  "Đà Lạt",
+  "Nha Trang",
+  "Biên Hòa",
+  "Hạ Long",
+  "Vũng Tàu",
+  "Quy Nhơn",
+  "Hội An",
+  "Phú Quốc",
+  "Buôn Ma Thuột",
+  "Vân Đồn",
+  "Móng Cái",
+  "Pleiku",
 ];
 const aliases = new Map([
   ...cities.map((c) => [normalizeWords(c), c] as const),
@@ -53,7 +74,10 @@ const aliases = new Map([
   ["danang", "Đà Nẵng"] as const,
 ]);
 const themes: [RegExp, EventCategory][] = [
-  [/\b(concerts?|dem nhac|am nhac|hoa nhac|live show|music)\b/, "concert"],
+  [
+    /\b(concerts?|conert|concer|consert|dem nhac|am nhac|hoa nhac|live show|music)\b/,
+    "concert",
+  ],
   [/\b(esports?|the thao dien tu)\b/, "esports"],
   [/\b(the thao|sports?|marathon|chay bo)\b/, "sports"],
   [/\b(trien lam|exhibitions?)\b/, "exhibition"],
@@ -118,22 +142,32 @@ export function parseTurn(
   prior?: Conversation,
 ): Conversation {
   const q = normalizeWords(message);
-  const reset = /\b(bat dau lai|tim moi|tim lai tu dau|lam lai tu dau|start over)\b/.test(q);
+  const reset =
+    /\b(bat dau lai|tim moi|tim lai tu dau|lam lai tu dau|start over)\b/.test(
+      q,
+    );
   const prev = reset ? undefined : prior;
   // A compound province name is one mention, not a second, narrower city.
   const locationText = q.replace(/\bba ria vung tau\b/g, "bariavungtau");
   const mentioned = [
     ...new Set(
       [...aliases]
-        .filter(([token]) => (" " + locationText + " ").includes(" " + token + " "))
-        .map(([, city]) => city === "Thừa Thiên Huế" ? "Huế" : city),
+        .filter(([token]) =>
+          (" " + locationText + " ").includes(" " + token + " "),
+        )
+        .map(([, city]) => (city === "Thừa Thiên Huế" ? "Huế" : city)),
     ),
   ];
   // Do not broaden a named locality just because its parent is also in the query.
-  const found = mentioned.filter((name) => !mentioned.some((child) =>
-    name !== child && matchesCatalogLocation(name, child, "VN") &&
-    !matchesCatalogLocation(child, name, "VN")
-  ));
+  const found = mentioned.filter(
+    (name) =>
+      !mentioned.some(
+        (child) =>
+          name !== child &&
+          matchesCatalogLocation(name, child, "VN") &&
+          !matchesCatalogLocation(child, name, "VN"),
+      ),
+  );
   const category = themes.find(([test]) => test.test(q))?.[1];
   const tech = /\b(cong nghe|technology|tech)\b/.test(q);
   const absolute = calendarDays(message);
@@ -171,41 +205,73 @@ export function parseTurn(
         } as Record<string, number>
       )[group]
     : (prev?.people ?? 1);
-  const free = /\b(mien phi|free|0d|0 dong)\b/.test(q),
-    paid = /\b(co phi|tra phi|paid|bo loc mien phi)\b/.test(q);
-  const parking = /\b(gui xe|do xe|bai xe|parking)\b/.test(q) ||
+  const free = /\b(mien phi|free+|0d|0 dong)\b/.test(q),
+    paid = /\b(co phi|tra phi|paid)\b/.test(q);
+  const parking =
+    /\b(gui xe|do xe|bai xe|parking)\b/.test(q) ||
     !!(prev?.parking && prev.pending?.length);
-  const eventName = parking ? parkingSubject(q,!!prev?.pending?.includes("event")) ?? prev?.eventName : undefined;
-  const venue=venueMention(q,parking);
-  const moved=found.length && prev?.city && found[0]!==prev.city;
-  const near = venue ?? (moved ? undefined : prev?.near);
-  const park=oceanPark(near??"");
+  const eventName = parking
+    ? (parkingSubject(q, !!prev?.pending?.includes("event")) ?? prev?.eventName)
+    : undefined;
+  const venue = venueMention(q, parking);
+  const moved = found.length && prev?.city && found[0] !== prev.city;
+  const clearVenue = /bo (?:loc )?(?:dia diem|khu vuc)/.test(q);
+  const near = venue ?? (moved || clearVenue ? undefined : prev?.near);
+  const artist = artistMention(q);
+  const clearAccess = /bo (?:loc )?xe lan|khong can xe lan/.test(q);
+  const clearArtist = /bo (?:loc )?(nghe si|ca si)/.test(q);
+  const clearTicket = /bo (?:loc )?(hang ve|loai ve)|moi hang ve/.test(q);
+  const ticket = ticketMention(q);
+  const switched =
+    category && prev?.categories?.length && !prev.categories.includes(category);
+  const clearDate = /bo (?:loc )?(ngay|thoi gian)|bat ky ngay/.test(q);
+  const park = oceanPark(near ?? "");
   const compare = q.match(/\b(?:so sanh|compare)(?: (\d+))?\b/);
-  const resetPrice = /bo gioi han|bo ngan sach|any budget/.test(q);
+  const resetPrice =
+    /bo gioi han|bo ngan sach|bo loc mien phi|bo loc gia|any budget/.test(q);
   const clearCity = /toan quoc|nationwide/.test(q);
   const query: Conversation = {
     locale: prev?.locale ?? "vi",
     intent: "model",
     people,
     city: clearCity ? undefined : (found[0] ?? prev?.city),
-    dateFrom: range?.[0] ?? prev?.dateFrom,
-    dateTo: range?.[1] ?? prev?.dateTo,
-    wheelchair: /xe lan|wheelchair/.test(q) || prev?.wheelchair,
-    evening:
-      /toi nay|toi mai|tonight|evening/.test(q) || (!range && prev?.evening),
+    dateFrom: clearDate ? undefined : (range?.[0] ?? prev?.dateFrom),
+    dateTo: clearDate ? undefined : (range?.[1] ?? prev?.dateTo),
+    wheelchair: clearAccess
+      ? undefined
+      : /xe lan|wheelchair/.test(q) || prev?.wheelchair,
+    evening: clearDate
+      ? undefined
+      : /toi nay|toi mai|tonight|evening/.test(q) || (!range && prev?.evening),
     categories: category ? [category] : tech ? undefined : prev?.categories,
-    keyword: tech ? "công nghệ" : category || moved || venue ? undefined : prev?.keyword,
-    freeOnly: paid
-      ? false
-      : free
-        ? true
-        : cap !== undefined
-          ? false
-          : prev?.freeOnly,
-    maxBudget: resetPrice ? undefined : (cap ?? prev?.maxBudget),
+    keyword: tech
+      ? "công nghệ"
+      : category || moved || venue
+        ? undefined
+        : prev?.keyword,
+    artist: clearArtist
+      ? undefined
+      : (artist ?? (switched || tech ? undefined : prev?.artist)),
+    ticketType: clearTicket
+      ? undefined
+      : (ticket ?? (switched || tech ? undefined : prev?.ticketType)),
+    paidOnly: resetPrice || free ? undefined : paid || prev?.paidOnly,
+    freeOnly: resetPrice
+      ? undefined
+      : paid
+        ? false
+        : free
+          ? true
+          : cap !== undefined
+            ? false
+            : prev?.freeOnly,
+    maxBudget: resetPrice || free ? undefined : (cap ?? prev?.maxBudget),
     count: compare?.[1] ? Number(compare[1]) : undefined,
     index,
-    near:clearCity?undefined:near, eventName, parking, reset,
+    near: clearCity ? undefined : near,
+    eventName,
+    parking,
+    reset,
   };
   if (
     /\b(xoa|huy theo doi|them vao|dat ve|mua ve|buy|delete|unsubscribe|book tickets|save to|follow(?! up\b)|unfollow)\b/.test(
@@ -214,7 +280,8 @@ export function parseTurn(
   )
     query.intent = "blocked";
   else if (
-    absolute===null || found.length > 1 ||
+    absolute === null ||
+    found.length > 1 ||
     !people ||
     people > 50 ||
     /(?:^|\s)[−-]\s*\d/.test(message) ||
@@ -222,7 +289,7 @@ export function parseTurn(
     (query.count !== undefined && (query.count < 2 || query.count > 5))
   )
     query.intent = "clarify";
-  else if (parking || (park && !query.city) || reset) query.intent="search";
+  else if (parking || (park && !query.city) || reset) query.intent = "search";
   else if (compare) query.intent = "compare";
   else if (
     /lap ke hoach|lich trinh|di choi|itinerary|\bplan\b/.test(q) ||
@@ -231,12 +298,23 @@ export function parseTurn(
     query.intent = "plan";
   else if (/bao nhieu ngay|may ngay|how many days|days until/.test(q))
     query.intent = "countdown";
-  else if (/dung quay|khu dung|ve dung|standing/.test(q))
+  else if (
+    !category &&
+    !found.length &&
+    /dung quay|khu dung|ve dung|standing/.test(q)
+  )
     query.intent = "standing";
   else if (index !== undefined || /dien o dau|su kien do|where is it/.test(q))
     query.intent = "detail";
   else if (
-    query.wheelchair ||
+    clearAccess ||
+    clearDate ||
+    clearTicket ||
+    clearArtist ||
+    clearVenue ||
+    artist ||
+    ticket ||
+    /xe lan|wheelchair/.test(q) ||
     found.length ||
     category ||
     tech ||

@@ -1,4 +1,4 @@
-import {oceanPark} from "./concierge-slots.ts";
+import { oceanPark } from "./concierge-slots.ts";
 import type {
   Event,
   Evidence,
@@ -25,7 +25,12 @@ export function requestFor(turn: Conversation) {
     locale: turn.locale,
     city,
     categories,
-    keyword: turn.eventName ?? oceanPark(turn.near??"") ?? keyword ?? turn.near,
+    keyword:
+      turn.eventName ??
+      oceanPark(turn.near ?? "") ??
+      turn.artist ??
+      keyword ??
+      turn.near,
     dateFrom,
     dateTo,
     freeOnly,
@@ -38,7 +43,7 @@ export function requestFor(turn: Conversation) {
     budget: query.maxBudget?.toString() ?? "",
     categories: categories ?? [],
     time: turn.evening ? "evening" : "any",
-    admission: freeOnly ? "free" : "any",
+    admission: freeOnly ? "free" : turn.paidOnly ? "paid" : "any",
     access: turn.wheelchair ? "wheelchair" : "any",
   };
   return { prefs, query };
@@ -83,17 +88,39 @@ export function shortlist(
       )
       .filter(
         (e) =>
-          (!turn.eventName || normalizeWords(e.title).includes(turn.eventName)) &&
-          (!turn.near || (oceanPark(turn.near)
-            ? oceanPark(normalizeWords(e.venue??""))===oceanPark(turn.near)
-            : normalizeWords([e.venue,e.city].join(" ")).includes(turn.near))),
+          (!turn.artist || normalizeWords(e.title).includes(turn.artist)) &&
+          (!turn.eventName ||
+            normalizeWords(e.title).includes(turn.eventName)) &&
+          (!turn.near ||
+            (oceanPark(turn.near)
+              ? oceanPark(normalizeWords(e.venue ?? "")) ===
+                oceanPark(turn.near)
+              : normalizeWords([e.venue, e.city].join(" ")).includes(
+                  turn.near,
+                ))),
       )
+      .map((event) => {
+        const type = turn.ticketType;
+        if (!type || turn.intent === "standing") return event;
+        const offers = event.offers.filter((o) =>
+          type === "vip" || type === "ga"
+            ? (" " + normalizeWords(o.category) + " ").includes(
+                " " + type + " ",
+              )
+            : o.seatingType === type,
+        );
+        return { ...event, offers };
+      })
       .map((event) => ({ event, persisted: false, origin: "catalog" })),
     prefs,
     query,
     now,
     turn.intent === "compare",
-  ).filter((p) => supportsSchedule(p.event, p.source));
+  ).filter(
+    (p) =>
+      supportsSchedule(p.event, p.source) &&
+      (!turn.ticketType || turn.intent === "standing" || p.offer),
+  );
 }
 export function compareEvents(picks: PickResult[], count = 5) {
   const unique = [...new Map(picks.map((p) => [p.event.id, p])).values()].slice(

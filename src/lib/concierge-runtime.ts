@@ -94,7 +94,9 @@ export async function concierge(
   const previous = history.at(-1),
     prior = previous?.local;
   const turn = { ...parseTurn(question, now, prior?.turn), locale };
-  const old = prior?.events ?? previous?.response.events ?? [];
+  const old = turn.reset
+    ? []
+    : (prior?.events ?? previous?.response.events ?? []);
   let reports: ReadonlyMap<string, string> | undefined;
   const done = (
     answer: string,
@@ -115,22 +117,47 @@ export async function concierge(
   });
   // A question for missing fields commits the draft. A refusal or a static
   // aside keeps the previous state and must not adopt the rejected input.
-  const clarify = (answer:string,pending:NonNullable<Conversation["pending"]>,events=old):ChatTurn=>({
-    question,response:reply(answer,pending.includes("selection")?events:[]),local:{...prior,turn:{...turn,pending},events,selected:undefined},
+  const clarify = (
+    answer: string,
+    pending: NonNullable<Conversation["pending"]>,
+    events = old,
+  ): ChatTurn => ({
+    question,
+    response: reply(answer, pending.includes("selection") ? events : []),
+    local: {
+      ...prior,
+      turn: { ...turn, pending },
+      events,
+      selected: undefined,
+    },
   });
   const blocked = t(
     "Chưa thay đổi gì. Hãy mở chi tiết hoặc Theo dõi để kiểm tra và xác nhận.",
     "Nothing changed. Review the event or Watchlist and confirm there.",
   );
   const q = normalizeWords(question);
-  if(turn.reset&&/^(tim lai tu dau|bat dau lai|tim moi|lam lai tu dau|start over)$/.test(q))
-    return done(t("Đã bỏ các điều kiện cũ. Bạn muốn tìm sự kiện nào?","Search reset. What would you like to find?"));
+  if (
+    turn.reset &&
+    /^(tim lai tu dau|bat dau lai|tim moi|lam lai tu dau|start over)$/.test(q)
+  )
+    return done(
+      t(
+        "Đã bỏ các điều kiện cũ. Bạn muốn tìm sự kiện nào?",
+        "Search reset. What would you like to find?",
+      ),
+    );
   const chatVi = mode === "chat" && locale === "vi";
   const tierFollowUp = old.length > 0 && /\bthi sao$/.test(q);
   if (chatVi && !tierFollowUp && guideIntent(question).length) {
-    const response = await apiRequest(API_PATHS.assistant, isAssistant, {
-      ...jsonBody({ message: question, locale, history: [] }), signal,
-    }, 15000);
+    const response = await apiRequest(
+      API_PATHS.assistant,
+      isAssistant,
+      {
+        ...jsonBody({ message: question, locale, history: [] }),
+        signal,
+      },
+      15000,
+    );
     return { ...hold(response.answer), response };
   }
   if (turn.intent === "blocked") return hold(blocked);
@@ -141,16 +168,32 @@ export async function concierge(
         "Choose one city, 1–50 people and 2–5 events for comparison.",
       ),
     );
-  const inventory = chatVi && /^(?:(?:concert|show|su kien) (?:nay|do) )?(?:co )?con ve(?: (?:khong|ko|k|khum))?$/.test(q);
+  const inventory =
+    chatVi &&
+    ((turn.index !== undefined && /\bcon ve\b/.test(q)) ||
+      /^(?:(?:concert|show|su kien) (?:nay|do) )?(?:co )?con ve(?: (?:khong|ko|k|khum))?$/.test(
+        q,
+      ));
   if (chatVi && !/\b(theo doi|watchlist)\b/.test(q)) {
-    const park=oceanPark(turn.near??"");
-    if(park&&!turn.city)return clarify("Bạn muốn tìm quanh "+park+" ở tỉnh hoặc thành phố nào?",["city"]);
+    const park = oceanPark(turn.near ?? "");
+    if (park && !turn.city)
+      return clarify(
+        "Bạn muốn tìm quanh " + park + " ở tỉnh hoặc thành phố nào?",
+        ["city"],
+      );
     if (/\bgan (?:cho )?(?:tao|minh|toi|t|day)\b/.test(q) && !turn.city)
-      return clarify("Bạn muốn tìm ở thành phố hoặc quận nào? Không cần gửi vị trí chính xác.",["city"]);
+      return clarify(
+        "Bạn muốn tìm ở thành phố hoặc quận nào? Không cần gửi vị trí chính xác.",
+        ["city"],
+      );
     if (/\btinh tong (?:tien|chi phi)\b/.test(q) && !turn.city && !old.length)
-      return hold("Bạn chọn sự kiện nào, đi từ đâu, mấy người và đã có giá vé chưa? Chi phí chưa rõ sẽ để trống.");
+      return hold(
+        "Bạn chọn sự kiện nào, đi từ đâu, mấy người và đã có giá vé chưa? Chi phí chưa rõ sẽ để trống.",
+      );
     if (inventory && !old.length)
-      return hold("Bạn muốn kiểm tra sự kiện và suất diễn nào? Mình chưa có xác nhận còn vé.");
+      return hold(
+        "Bạn muốn kiểm tra sự kiện và suất diễn nào? Mình chưa có xác nhận còn vé.",
+      );
   }
   const { prefs, query } = requestFor(turn);
   const miss = t(
@@ -188,32 +231,132 @@ export async function concierge(
         "Choose “Use watchlist” to allow reading your saved dates.",
       ),
     );
-  if(chatVi&&turn.parking){
-    const selected=turn.index!==undefined?old[turn.index]:old.find(e=>e.id===prior?.selected)??(old.length===1?old[0]:undefined);
-    const ref=selected&&(!turn.eventName||normalizeWords(selected.title).includes(turn.eventName))&&
-      (!turn.near||normalizeWords(selected.venue??"").includes(turn.near))?selected:undefined;
-    const missing:NonNullable<Conversation["pending"]>=[];
-    if(!turn.eventName&&!ref)missing.push("event");
-    if(!turn.dateFrom&&!ref?.startsAt)missing.push("date");
-    if(missing.length)return clarify("Bạn cho mình biết "+missing.map(k=>k==="event"?"tên chương trình":"ngày diễn").join(" và ")+" để đối chiếu hướng dẫn gửi xe của ban tổ chức nhé.",missing);
-    const unknown="Chưa xác minh được chỗ gửi xe hoặc mức phí từ ban tổ chức.";
-    try{
-      const candidates=ref?[await details(ref.id,signal)]:
-        (await recommend(prefs,locale,signal,true,query)).items.map(x=>x.event);
-      const matched=shortlist(candidates,turn,now).map(x=>x.event);
-      const tools=ref?["get_event_details"]:["recommend_events"];
-      if(matched.length!==1)return matched.length
-        ?clarify("Có nhiều suất phù hợp. Bạn chọn suất số mấy?",["selection"],matched)
-        :done(unknown,[],tools);
-      const event=matched[0];
-      const page=event.evidence.find(e=>e.sourceType==="official_organizer"&&e.url===event.officialUrl&&
-        e.claim==="event_identity"&&safeUrl(e.url)?.startsWith("https://")&&Date.parse(e.retrievedAt)<=now);
-      const proof=page&&event.evidence.find(e=>e.url===page.url&&e.sourceType==="official_organizer"&&
-        e.claim==="parking"&&isFresh(e.retrievedAt,now,DETAIL_AGE));
-      const answer=proof?"Có hướng dẫn gửi xe của ban tổ chức. Xem tại "+page?.url
-        :unknown+(page?" Kiểm tra trang chương trình "+page.url:"");
-      return done(answer,[event],tools,ref?old:matched,event.id,!!prior?.privateList);
-    }catch{signal.throwIfAborted();return done("Chưa đọc được thông tin chương trình. "+unknown,[],[],old,prior?.selected,prior?.privateList);}
+  if (chatVi && turn.parking) {
+    const selected =
+      turn.index !== undefined
+        ? old[turn.index]
+        : (old.find((e) => e.id === prior?.selected) ??
+          (old.length === 1 ? old[0] : undefined));
+    const ref =
+      selected &&
+      (!turn.eventName ||
+        normalizeWords(selected.title).includes(turn.eventName)) &&
+      (!turn.near || normalizeWords(selected.venue ?? "").includes(turn.near))
+        ? selected
+        : undefined;
+    const missing: NonNullable<Conversation["pending"]> = [];
+    if (!turn.eventName && !ref) missing.push("event");
+    if (!turn.dateFrom && !ref?.startsAt) missing.push("date");
+    if (missing.length)
+      return clarify(
+        "Bạn cho mình biết " +
+          missing
+            .map((k) => (k === "event" ? "tên chương trình" : "ngày diễn"))
+            .join(" và ") +
+          " để đối chiếu hướng dẫn gửi xe của ban tổ chức nhé.",
+        missing,
+      );
+    const unknown =
+      "Chưa xác minh được chỗ gửi xe hoặc mức phí từ ban tổ chức.";
+    try {
+      const candidates = ref
+        ? [await details(ref.id, signal)]
+        : (await recommend(prefs, locale, signal, true, query)).items.map(
+            (x) => x.event,
+          );
+      const matched = shortlist(candidates, turn, now).map((x) => x.event);
+      const tools = ref ? ["get_event_details"] : ["recommend_events"];
+      if (matched.length !== 1)
+        return matched.length
+          ? clarify(
+              "Có nhiều suất phù hợp. Bạn chọn suất số mấy?",
+              ["selection"],
+              matched,
+            )
+          : done(unknown, [], tools);
+      const event = matched[0];
+      const page = event.evidence.find(
+        (e) =>
+          e.sourceType === "official_organizer" &&
+          e.url === event.officialUrl &&
+          e.claim === "event_identity" &&
+          safeUrl(e.url)?.startsWith("https://") &&
+          Date.parse(e.retrievedAt) <= now,
+      );
+      const proof =
+        page &&
+        event.evidence.find(
+          (e) =>
+            e.url === page.url &&
+            e.sourceType === "official_organizer" &&
+            e.claim === "parking" &&
+            isFresh(e.retrievedAt, now, DETAIL_AGE),
+        );
+      const answer = proof
+        ? "Có hướng dẫn gửi xe của ban tổ chức. Xem tại " + page?.url
+        : unknown + (page ? " Kiểm tra trang chương trình " + page.url : "");
+      return done(
+        answer,
+        [event],
+        tools,
+        ref ? old : matched,
+        event.id,
+        !!prior?.privateList,
+      );
+    } catch {
+      signal.throwIfAborted();
+      return done(
+        "Chưa đọc được thông tin chương trình. " + unknown,
+        [],
+        [],
+        old,
+        prior?.selected,
+        prior?.privateList,
+      );
+    }
+  }
+  if (
+    chatVi &&
+    old.length &&
+    /\b(het bao nhieu|tong tien|tong chi phi|bao nhieu tien)\b/.test(q)
+  ) {
+    const ref =
+      turn.index !== undefined
+        ? old[turn.index]
+        : (old.find((e) => e.id === prior?.selected) ??
+          (old.length === 1 ? old[0] : undefined));
+    if (!ref) return clarify(noPick, ["selection"]);
+    const offer = shortlist([ref], turn, now)[0]?.offer;
+    if (
+      !offer ||
+      offer.priceMin === null ||
+      offer.priceMax === null ||
+      offer.currency !== "VND"
+    )
+      return done(
+        "Chưa có đủ giá vé đã xác minh để tính cho nhóm.",
+        [],
+        [],
+        old,
+        ref.id,
+        prior?.privateList,
+      );
+    const prices = [...new Set([offer.priceMin, offer.priceMax])].map((n) =>
+      (n * turn.people).toLocaleString("vi-VN"),
+    );
+    return done(
+      ref.title +
+        " · " +
+        turn.people +
+        " người · Tiền vé ước tính " +
+        prices.join(" – ") +
+        " ₫. Chưa tính phí khác, chưa xác nhận tồn vé.",
+      [ref],
+      [],
+      old,
+      ref.id,
+      prior?.privateList,
+    );
   }
   if (inventory || ["detail", "countdown", "standing"].includes(turn.intent)) {
     const ref =
@@ -224,13 +367,16 @@ export async function concierge(
     if (!ref) return hold(noPick);
     const event = await details(ref.id, signal);
     reports = prior?.reports;
-    if (!shortlist([event], turn, Date.now(), reports).length) return hold(miss);
+    if (!shortlist([event], turn, Date.now(), reports).length)
+      return hold(miss);
     const place =
       [event.venue, event.city].filter(Boolean).join(", ") ||
       t("Chưa rõ địa điểm", "Unknown venue");
     let answer =
       event.title + " · " + place + " · " + dateTime(event.startsAt, locale);
-    if (inventory) answer += " · Chưa xác minh tồn vé trực tiếp. Hãy kiểm tra kênh bán chính thức của suất này.";
+    if (inventory)
+      answer +=
+        " · Chưa xác minh tồn vé trực tiếp. Hãy kiểm tra kênh bán chính thức của suất này.";
     if (turn.intent === "countdown") {
       const days =
         (vietnamDayStart(Date.parse(event.startsAt!)) - vietnamDayStart(now)) /
@@ -238,7 +384,10 @@ export async function concierge(
       answer +=
         " · " +
         (days > 0
-          ? t("Còn " + days + " ngày", days === 1 ? "1 day left" : days + " days left")
+          ? t(
+              "Còn " + days + " ngày",
+              days === 1 ? "1 day left" : days + " days left",
+            )
           : Date.parse(event.startsAt!) <= now
             ? t("Đã qua giờ bắt đầu", "Start time passed")
             : t("Diễn ra hôm nay", "Today"));
@@ -248,16 +397,23 @@ export async function concierge(
       // Reapply the same constraints to each standing tier. An affordable
       // seated offer cannot establish that a standing tier fits the budget.
       const checkedAt = Date.now();
-      const offer = event.offers.find((o) =>
-        o.seatingType === "standing" &&
-        event.evidence.some((e) =>
-          o.evidenceIds.includes(e.id) && e.claim === "ticket_offer" &&
-          ["official_organizer", "authorized_seller"].includes(e.sourceType) &&
-          isFresh(e.retrievedAt, checkedAt, DETAIL_AGE) &&
-          safeUrl(e.url)?.startsWith("https://") &&
-          /\b(standing|khu dung|ve dung)\b/.test(normalizeWords(e.excerpt ?? ""))
-        ) &&
-        shortlist([{ ...event, offers: [o] }], turn, checkedAt)?.[0]?.offer
+      const offer = event.offers.find(
+        (o) =>
+          o.seatingType === "standing" &&
+          event.evidence.some(
+            (e) =>
+              o.evidenceIds.includes(e.id) &&
+              e.claim === "ticket_offer" &&
+              ["official_organizer", "authorized_seller"].includes(
+                e.sourceType,
+              ) &&
+              isFresh(e.retrievedAt, checkedAt, DETAIL_AGE) &&
+              safeUrl(e.url)?.startsWith("https://") &&
+              /\b(standing|khu dung|ve dung)\b/.test(
+                normalizeWords(e.excerpt ?? ""),
+              ),
+          ) &&
+          shortlist([{ ...event, offers: [o] }], turn, checkedAt)?.[0]?.offer,
       );
       shown = offer ? [{ ...event, offers: [offer] }] : [];
       answer +=
@@ -266,7 +422,10 @@ export async function concierge(
           ? t("Khu đứng theo nguồn vé", "Sourced standing area") +
             " " +
             offer.category
-          : t("Chưa xác minh được khu đứng phù hợp.", "No verified matching standing section."));
+          : t(
+              "Chưa xác minh được khu đứng phù hợp.",
+              "No verified matching standing section.",
+            ));
     }
     return done(
       answer,
@@ -284,11 +443,7 @@ export async function concierge(
       isAssistant,
       {
         ...jsonBody({
-          ...assistantRequest(
-            question,
-            history.filter((h) => !h.local),
-            locale,
-          ),
+          ...assistantRequest(question, turn.reset ? [] : history, locale),
           ...(filtered ? { constraints: query } : {}),
         }),
         signal,
@@ -297,7 +452,11 @@ export async function concierge(
     );
   if (mode === "prompt" || turn.intent === "model") {
     const response = await model(false);
-    return { question, response };
+    return {
+      question,
+      response,
+      local: response.events.length ? { turn, events: response.events } : prior,
+    };
   }
   const planning = turn.intent === "plan",
     comparing = turn.intent === "compare";
@@ -315,7 +474,8 @@ export async function concierge(
       if (turn.intent === "search") {
         const sources = new Map<string, string>();
         for (const { origin, persisted, event } of result.items) {
-          if (origin !== "catalog" || !persisted || event.officialUrl !== null) continue;
+          if (origin !== "catalog" || !persisted || event.officialUrl !== null)
+            continue;
           const proof = event.evidence.find(
             (e) => e.claim === "event_identity" && e.sourceType === "secondary",
           );
@@ -378,7 +538,7 @@ export async function concierge(
   const answer = [
     intro,
     turn.city,
-    oceanPark(turn.near??""),
+    oceanPark(turn.near ?? ""),
     [turn.dateFrom, turn.dateTo].filter(Boolean).join(" – "),
     turn.freeOnly ? t("Miễn phí", "Free") : null,
     turn.near
