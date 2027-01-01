@@ -1,5 +1,5 @@
 import { oceanPark } from "./concierge-slots.ts";
-import { guideIntent } from "./guide-intent.ts";
+import { guideIntent, rewriteGuide } from "./guide-intent.ts";
 import {
   API_PATHS,
   eventDetailPath,
@@ -147,13 +147,15 @@ export async function concierge(
       ),
     );
   const chatVi = mode === "chat" && locale === "vi";
-  const tierFollowUp = old.length > 0 && /\bthi sao$/.test(q);
-  if (chatVi && !tierFollowUp && guideIntent(question).length) {
+  const guide = rewriteGuide(question, previous?.question);
+  const tierFollowUp =
+    guide === question && old.length > 0 && /\bthi sao$/.test(q);
+  if (chatVi && !tierFollowUp && guideIntent(guide).length) {
     const response = await apiRequest(
       API_PATHS.assistant,
       isAssistant,
       {
-        ...jsonBody({ message: question, locale, history: [] }),
+        ...jsonBody({ message: guide, locale, history: [] }),
         signal,
       },
       15000,
