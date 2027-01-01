@@ -9,7 +9,10 @@ import {
   WorkspaceError,
   type WorkspaceDb,
 } from "../db/client.ts";
-import { createIntegratedToolRuntime } from "../db/integration.ts";
+import { reliableRuntime } from "./reliability/runtime.ts";
+import { classify, diagnostics } from "./reliability/diagnostics.ts";
+import { greeting, pricedConcert } from "./constraints.ts";
+import type { EventService } from "../events/service.ts";
 import {
   failure,
   guardOrigin,
@@ -36,6 +39,7 @@ function diagnose(stage: string, error: unknown) {
   console.warn("assistant_failure", {
     stage,
     status,
+    errorCode: classify(error,stage==="database"||stage==="session"||stage==="quota"?"DATABASE_UNAVAILABLE":"TOOL_UNAVAILABLE"),
     ...(status === 504 ? { reason: "TIMEOUT" } : {}),
     ...(error instanceof ConfigError ? error.issues : {}),
     ...(error instanceof ProviderError
@@ -47,16 +51,21 @@ function diagnose(stage: string, error: unknown) {
 export function createAssistantController(
   getDb: () => WorkspaceDb = getWorkspaceDb,
   getModel: () => Model = () => createWorkersAi(modelConfig()),
+  service?: EventService,
 ) {
   return async function POST(req: Request): Promise<Response> {
     let session: Session | undefined;
     let stage = "request";
+    let started=performance.now();
     try {
       const signal = AbortSignal.any([req.signal, AbortSignal.timeout(24000)]);
       guardOrigin(req);
       const input = parseAssistant(
         await withinDeadline(signal, () => readJson(req)),
       );
+      const hello = greeting(input);
+      if (hello) return success({answer:hello, events:[], evidence:[], toolTrace:[], warnings:[], suggestedActions:[]});
+      const query = pricedConcert(input);
       const question = rewriteGuide(
         input.message,
         input.history.at(-2)?.content,
@@ -69,7 +78,7 @@ export function createAssistantController(
         )
           ? []
           : guideIntent(question);
-      if (topics.length && input.locale === "vi" && !input.constraints) {
+      if (!query && topics.length && input.locale === "vi" && !input.constraints) {
         stage = "guides";
         const answer = await withinDeadline(signal, () =>
           explain(
@@ -94,10 +103,27 @@ export function createAssistantController(
       const db = getDb();
       stage = "session";
       session = await withinDeadline(signal, () => sessionFor(req, db));
-      const runtime = createIntegratedToolRuntime({
-        db,
-        ownerId: session.ownerId,
-      });
+      stage = "runtime";
+      const runtime = reliableRuntime(db, session.ownerId, input, signal, service);
+      if (query) {
+        // Fully specified first turn. No model guesses or inference credits.
+        stage = "search_events";
+        started=performance.now();
+        const result = await withinDeadline(signal, () => runtime.search(query));
+        const vi = input.locale !== "en";
+        const unavailable = result.warnings.some(w=>["SEARCH_UNAVAILABLE","CATALOG_PROVIDER_UNAVAILABLE",
+          "SOURCE_UNAVAILABLE","SOURCE_BLOCKED_SOURCE","NO_SEARCH_PROVIDER_CONFIGURED"].includes(w));
+        const answer = result.events.length
+          ? vi ? "Đây là các concert phù hợp theo giá vé. Tình trạng còn vé chưa được xác minh."
+               : "These concerts match the ticket price filter. Availability is unverified."
+          : unavailable
+            ? vi ? "Một số nguồn đang gián đoạn. Mình chưa xác minh được concert phù hợp."
+                 : "Some sources are unavailable. I could not verify matching concerts."
+            : vi ? "Chưa tìm thấy concert có bằng chứng giá vé phù hợp."
+                 : "No concert with a verified matching ticket price was found.";
+        return success({answer,events:result.events,evidence:result.evidence,persistedEventIds:result.persistedEventIds,
+          warnings:result.warnings,suggestedActions:[],toolTrace:[{name:"search_events",status:"completed",detail:null}]},session);
+      }
       const reserve = async () => {
         if (signal.aborted)
           throw new WorkspaceError(
@@ -116,11 +142,16 @@ export function createAssistantController(
       };
       stage = "assistant";
       return success(
-        await runAssistant(input, runtime, model, reserve, signal, diagnose),
+        runtime.finish(await runAssistant(input, runtime, model, reserve, signal, (phase,error)=>{
+          if(phase==="tool") runtime.failed(error);
+          else diagnose(phase,error);
+        })),
         session,
       );
     } catch (error) {
-      if (stage !== "assistant") diagnose(stage, error);
+      if (stage === "search_events") {
+        diagnostics(new Set(["search_events"]))("search_events",classify(error),started);
+      } else if (stage !== "assistant") diagnose(stage, error);
       if (
         error instanceof WorkspaceError &&
         error.code === "WORKSPACE_UNAVAILABLE"

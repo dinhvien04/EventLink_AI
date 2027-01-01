@@ -1,6 +1,6 @@
 import type { Event, SearchEventsRequest, SearchEventsResponse, VerifyTicketRequest, VerifyTicketResponse } from "../../contracts/eventlink.ts";
 import { eventService, EventService, type TrustedCorroborationContext } from "../events/service.ts";
-import { parseSearch,parseOfficial,parseRead,parseVerify,object } from "../events/validation.ts";
+import { InputError,parseSearch,parseOfficial,parseRead,parseVerify,object } from "../events/validation.ts";
 import { canonicalUrl } from "../search/url.ts";
 import { RetrievalError } from "../search/types.ts";
 import { authoritative,currentEvidence,fresh,getCatalogEvent,persistCatalogEvent } from "./catalog.ts";
@@ -85,6 +85,15 @@ function conservativeVerification(result:VerifyTicketResponse,relatedUrls:string
  if(relatedUrls.every(url=>observed.has(url)))return result;
  return {...result,status:"UNKNOWN",warnings:[...new Set([...result.warnings,"PERSISTED_CORROBORATION_NOT_REFRESHED"])],explanation:"Previously recorded official sources were not all refreshed; current availability is unknown."};
 }
+// Quota storage is an authorization boundary. A driver error is neither an
+// empty catalog nor permission to try a different upstream.
+async function quotaOperation<T>(op:()=>Promise<T>):Promise<T>{
+ try{return await op();}
+ catch(error){
+  if(error instanceof WorkspaceError || error instanceof RetrievalError)throw error;
+  throw new WorkspaceError("WORKSPACE_UNAVAILABLE","Retrieval budget storage unavailable.",503);
+ }
+}
 type LiveResult = SearchEventsResponse & PersistedDiscovery;
 type PendingSearches = Map<string,Promise<LiveResult>>;
 // Only share concurrent interactive work. Automatic discovery has its own
@@ -122,30 +131,50 @@ async function sharedLiveSearch(
 /** B/Lead entrypoint using the same selected database as planner/watch/impact.
  * No provider call proceeds if shared quota storage is unavailable.
  */
-export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayService=eventService,clock=nowIso,options:{catalogFirst?:boolean;catalogTrust?:TrustPolicy}={}){
+export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayService=eventService,clock=nowIso,options:{catalogFirst?:boolean;catalogTrust?:TrustPolicy;onCatalogFailure?:(error:unknown,started:number)=>void}={}){
  const trust=()=>options.catalogTrust??(service instanceof EventService?service.trustPolicy:configuredTrust());
- const priority=service.usesCreditPriority?createSequentialSearchQuota(db,service.gate.limits,clock):undefined;
+ const durable=service.usesCreditPriority?createSequentialSearchQuota(db,service.gate.limits,clock):undefined;
+ const priority:typeof durable=durable?{
+  reserve:name=>quotaOperation(()=>durable.reserve(name)),
+  exhausted:name=>quotaOperation(()=>durable.exhausted(name)),
+  markExhausted:(name,period)=>quotaOperation(()=>durable.markExhausted(name,period)),
+ }:undefined;
  return {
   async searchEvents(input:unknown,signal?:AbortSignal):Promise<LiveResult>{
    const args:SearchEventsRequest=parseSearch(input);
    const start=clock();
    const useCatalog=options.catalogFirst??catalogEnabled();
-   const snapshot=useCatalog?await firstVisibleCatalogPage(db,args,start,manualCatalogTrust(process.env,trust())):null;
+   if(signal?.aborted)throw new RetrievalError("TIMEOUT");
+   let snapshot=null, catalogFailed=false;
+   if(useCatalog){
+    const started=performance.now();
+    try{snapshot=await firstVisibleCatalogPage(db,args,start,manualCatalogTrust(process.env,trust()));}
+    catch(error){
+     // A bad query, a denied request or a disconnected caller cannot authorize a live lookup.
+     if(signal?.aborted || error instanceof InputError || (error instanceof WorkspaceError && error.status<500))throw error;
+     catalogFailed=true;
+     options.onCatalogFailure?.(error,started);
+    }
+   }
+   if(signal?.aborted)throw new RetrievalError("TIMEOUT");
    if(snapshot && (snapshot.events.length || snapshot.nextCursor))return {...snapshot,persistedEventIds:snapshot.persistedEventIds??[]};
-   const fallback=()=>({...snapshot!,persistedEventIds:snapshot!.persistedEventIds??[],warnings:[...snapshot!.warnings,"CATALOG_PROVIDER_UNAVAILABLE"]});
+   const fallback=(reasons:string[])=>({...snapshot!,persistedEventIds:snapshot!.persistedEventIds??[],
+     warnings:[...new Set([...snapshot!.warnings,"CATALOG_PROVIDER_UNAVAILABLE",...reasons])]});
    try{
     const key = JSON.stringify([start.slice(0,10), args]);
     const result = await sharedLiveSearch(db, service, key, signal, async () => {
-      if(!priority)await reserveDiscovery(db,service,start);
-      await reserveRead(db,start);
+      await quotaOperation(async()=>{
+        if(!priority)await reserveDiscovery(db,service,start);
+        await reserveRead(db,start);
+      });
       const live = await service.searchEvents(args,priority);
       return storeResult(db,{...live,searchSource:"live" as const},clock());
     });
-    if(snapshot&&!result.events.length&&(result.warnings.includes("SEARCH_UNAVAILABLE")||result.warnings.includes("NO_SEARCH_PROVIDER_CONFIGURED")))return fallback();
-    return result;
+    if(snapshot&&!result.events.length&&(result.warnings.includes("SEARCH_UNAVAILABLE")||result.warnings.includes("NO_SEARCH_PROVIDER_CONFIGURED")))return fallback(result.warnings);
+    return catalogFailed?{...result,warnings:[...new Set([...result.warnings,"CATALOG_UNAVAILABLE"])]}:result;
    }catch(error){
     if(signal?.aborted)throw error;
-    if(snapshot&&((error instanceof WorkspaceError&&error.status===429)||(error instanceof RetrievalError&&["RATE_LIMIT","QUOTA","READ_LIMIT","UNAVAILABLE","TIMEOUT","AUTHENTICATION","ACCESS_DENIED","INVALID_RESPONSE"].includes(error.code))))return fallback();
+    if(snapshot&&((error instanceof WorkspaceError&&error.status===429)||(error instanceof RetrievalError&&["RATE_LIMIT","QUOTA","READ_LIMIT","UNAVAILABLE","TIMEOUT","AUTHENTICATION","ACCESS_DENIED","INVALID_RESPONSE"].includes(error.code))))return fallback([error instanceof WorkspaceError ? "PROVIDER_QUOTA" : "PROVIDER_"+error.code]);
     throw error;
    }
   },
@@ -185,10 +214,10 @@ export function parseEventToolArguments(input:unknown):unknown{
  if(input.length>16000)throw new WorkspaceError("INVALID_INPUT","Tool arguments exceed maximum size.");
  try{return JSON.parse(input);}catch{throw new WorkspaceError("INVALID_INPUT","Invalid tool argument JSON.");}
 }
-export async function executePersistedEventTool(name:string,input:unknown,gateway:ReturnType<typeof createWorkspaceEventGateway>):Promise<unknown>{
+export async function executePersistedEventTool(name:string,input:unknown,gateway:ReturnType<typeof createWorkspaceEventGateway>,signal?:AbortSignal):Promise<unknown>{
  const args=parseEventToolArguments(input);
  switch(name){
-  case "search_events":return gateway.searchEvents(args);
+  case "search_events":return gateway.searchEvents(args,signal);
   case "find_official_source":return gateway.findOfficialSource(args);
   case "check_ticket_availability":return gateway.verifyTicketAvailability(args);
   case "read_webpage":return gateway.readWebpage(args);

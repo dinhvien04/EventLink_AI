@@ -167,6 +167,14 @@ function collectEvents(value: unknown, concertMode = false, diagnostics?: Set<st
   visit(value, 0);
   return output;
 }
+// Parse the actual type attribute, not data-type or text inside other attributes.
+function linkedData(attrs:string) {
+  for (const match of attrs.matchAll(/(?:^|\s)([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+))/g)) {
+    if (match[1].toLowerCase()==="type")
+      return /^application\/ld\+json(?:\s*;\s*charset\s*=\s*utf-8)?$/i.test((match[2]??match[3]??match[4]).trim());
+  }
+  return false;
+}
 function pageEvents(page: Page, concertMode = false, diagnostics?: Set<string>, discovery = false): Record<string, unknown>[] {
   const output: Record<string, unknown>[] = [];
   if (concertMode) diagnostics ??= new Set<string>();
@@ -182,9 +190,7 @@ function pageEvents(page: Page, concertMode = false, diagnostics?: Set<string>, 
     if (
       tag.name !== "script" ||
       !tag.body ||
-      !/\btype\s*=\s*(?:["']application\/ld\+json["']|application\/ld\+json(?:\s|$))/i.test(
-        tag.attrs,
-      )
+      !linkedData(tag.attrs)
     )
       continue;
     try {
@@ -924,7 +930,7 @@ export function extractEvents(
         text(candidate.sku, 100) ?? "",
         offerUrl ?? "",
       );
-      const currencyRaw = text(candidate.priceCurrency, 10);
+      const currencyRaw = text(candidate.priceCurrency, 10)?.toUpperCase();
       const currency =
         currencyRaw && /^[A-Z]{3}$/.test(currencyRaw) ? currencyRaw : null;
       const price = numericPrice(candidate.price),
@@ -1308,7 +1314,7 @@ export function concertListingLinks(page: Page): { urls: string[]; truncated: bo
       }
       if (["nav", "footer", "header"].includes(tag.name)) { ignored = tag.name; continue; }
       if (tag.name === "script" && tag.body &&
-          /\btype\s*=\s*(?:["']application\/ld\+json["']|application\/ld\+json(?:\s|$))/i.test(tag.attrs)) {
+          linkedData(tag.attrs)) {
         try { listLinks(JSON.parse(tag.body)); } catch { /* malformed data is not evidence */ }
       }
       if (tag.name !== "a") continue;

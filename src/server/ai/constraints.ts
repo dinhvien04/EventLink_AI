@@ -92,3 +92,34 @@ export function matchingEvent(event: Event, query: SearchEventsRequest): Event |
   const excluded = new Set(event.offers.flatMap(o => o.evidenceIds));
   return { ...event, offers, evidence: event.evidence.filter(e => keep.has(e.id) || !excluded.has(e.id)) };
 }
+
+// Only a complete, first-turn city query. Never strip an artist, venue or qualifier.
+export function pricedConcert(input: AssistantRequest): SearchEventsRequest | undefined {
+  if (input.history.length) return;
+  const suffix = /\s+(?:((?:dưới|duoi|under|tối đa|toi da|up to))\s+(\d{1,10}|\d{1,3}(?:[.,]\d{3})+)\s*(k|nghìn|ngàn|vnd|đ|đồng)?|(miễn phí|mien phi|free))[?!.]?$/iu.exec(input.message);
+  const prefix = /^(.*?\bconcerts?)\s+(miễn phí|mien phi|free)\s+(.+)$/iu.exec(input.message);
+  if (!suffix && !prefix) return;
+  const query = concertQuery(suffix ? input.message.slice(0,suffix.index) : prefix![1]+" "+prefix![3],input.locale??"vi");
+  if (!query) return;
+  const filters = input.constraints;
+  if ((filters?.city && vietnamCity(filters.city)!==vietnamCity(query.city!)) ||
+      (filters?.categories?.length && !filters.categories.includes("concert")) ||
+      (query.dateFrom && ((filters?.dateFrom && query.dateFrom<filters.dateFrom) ||
+        (filters?.dateTo && query.dateFrom>filters.dateTo)))) return;
+  const request = {...definedFields(filters??{}),...definedFields(query)};
+  if (!suffix || suffix[4]) return parseSearch({...request,freeOnly:true});
+  const unit = normalizeIdentity(suffix[3]??"");
+  const price = Number(suffix[2].replace(/[.,]/g,"")) * (["k","nghin","ngan"].includes(unit)?1000:1);
+  const cap = price - Number(["duoi","under"].includes(normalizeIdentity(suffix[1])));
+  if (!Number.isSafeInteger(cap) || cap<0 || cap>1e10) return;
+  return parseSearch({...request,maxBudget:Math.min(cap, filters?.maxBudget??Infinity)});
+}
+
+export function greeting(input:AssistantRequest) {
+  if (input.history.length || input.constraints) return;
+  const text=normalizeIdentity(input.message);
+  if (!/^(?:(?:xin )?chao(?: ban)?(?: ban co the giup gi cho (?:minh|toi))?|(?:hi|hello)(?: what can you (?:do for me|help me with))?)$/.test(text)) return;
+  return input.locale==="en" ?
+    "Hi! I can help find events, check ticket sources and estimate costs. Which city and dates do you have in mind?" :
+    "Chào bạn! Mình có thể tìm sự kiện, kiểm tra nguồn vé và ước tính chi phí. Bạn muốn đi đâu, vào ngày nào?";
+}

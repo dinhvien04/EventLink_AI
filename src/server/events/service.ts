@@ -410,10 +410,20 @@ export class EventService {
     const listingItems: ExtractedEvent[] = [];
     const expiredUrls=new Set<string>(),activeUrls=new Set<string>();
     let extractedCount = 0, matchedCount = 0;
+    const checks = {pages:0,emptyPages:0,malformed:0,invalidDate:0,listings:0,hidden:0,priceRejected:0};
     const direct = (candidate: Page, diag: Set<string>) => {
       const extracted = extractEvents(candidate, this.trust, this.now(), concerts, diag, true);
+      checks.pages++;
+      if(!extracted.length)checks.emptyPages++;
+      if(diag.has("MALFORMED_STRUCTURED_DATA"))checks.malformed++;
+      if(diag.has("CONCERT_DATE_INVALID"))checks.invalidDate++;
+      if(diag.has("STRUCTURED_LIST_CONTAINER"))checks.listings++;
       extractedCount += extracted.length;
       for(const x of extracted){
+        if(!visibleResult(x,this.now()))checks.hidden++;
+        else if ((req.freeOnly || req.maxBudget!==undefined) &&
+            matchesSearch(x,{...req,freeOnly:false,maxBudget:undefined}) && !matchesSearch(x,req))
+          checks.priceRejected++;
         const url=canonicalUrl(x.sourceUrl);
         if(url)(visibleResult(x,this.now())?activeUrls:expiredUrls).add(url);
       }
@@ -566,7 +576,7 @@ export class EventService {
     if (discoveryLeads.length) warnings.push("DISCOVERY_LEADS_UNVERIFIED");
     // Redacted per-request boundary counts, without query, URL, user data or keys.
     console.info("event_discovery", { providerAttempts:discovery.attempted, hits:discovery.hits.length,
-      httpReads:budget.readsUsed, extracted:extractedCount, matched:matchedCount, events:events.length,
+      httpReads:budget.readsUsed, checks, extracted:extractedCount, matched:matchedCount, events:events.length,
       listingEvents:events.filter(e=>e.evidence.some(p=>p.claim==="discovery_listing")).length, leads:discoveryLeads.length, warnings:[...new Set(warnings)] });
     const evidence = uniqueEvidence(events.flatMap((e) => e.evidence));
     const checkedAt =
