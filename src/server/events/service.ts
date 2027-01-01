@@ -1,3 +1,6 @@
+import { withinBudget } from "./budget.ts";
+import { ASSISTANT_DISCOVERY_MS, ASSISTANT_SOURCE_MS } from "../../lib/assistant-search.ts";
+import { boundedRead } from "../search/deadline.ts";
 import { interpret, standingOffers } from "../db/catalog-intent.ts";
 import { compareOccurrences } from "./occurrence.ts";
 import { eventLifecycle } from "../../lib/event-lifecycle.ts";
@@ -86,43 +89,30 @@ export function buildQuery(req: SearchEventsRequest): string {
     .join(" ")
     .slice(0, 400);
 }
-export function matchesSearch(
-  item: ExtractedEvent,
-  req: SearchEventsRequest,
-): boolean {
+// One primary rejection per extracted record, in filter order. Never log raw claims.
+function filterReason(item: ExtractedEvent, req: SearchEventsRequest) {
   const event = item.event;
   if (req.city) {
-    const city = cityIdentity(req.city);
     const known = cityIdentity(event.city ?? "");
-    if (!known || known !== city || (vietnamCity(req.city) && event.country &&
-        !/^(vn|viet nam|vietnam)$/.test(normalizeIdentity(event.country)))) return false;
+    if (!known || known !== cityIdentity(req.city)) return "city";
+    if (vietnamCity(req.city) && event.country &&
+        !/^(vn|viet nam|vietnam)$/.test(normalizeIdentity(event.country))) return "country";
   }
-  if (
-    (req.dateFrom && (!item.localDate || item.localDate < req.dateFrom)) ||
-    (req.dateTo && (!item.localDate || item.localDate > req.dateTo))
-  )
-    return false;
-  if (
-    req.categories?.length &&
-    !req.categories.includes(event.category as EventCategory)
-  )
-    return false;
-  if (
-    req.freeOnly &&
-    !event.offers.some((o) => o.priceMin === 0 && o.priceMax === 0)
-  )
-    return false;
-  if (
-    req.maxBudget !== undefined &&
-    !event.offers.some(
-      (o) =>
-        o.priceMax !== null &&
-        o.priceMax <= req.maxBudget! &&
-        (o.currency === "VND" || o.priceMax === 0),
-    )
-  )
-    return false;
-  return true;
+  if ((req.dateFrom && (!item.localDate || item.localDate < req.dateFrom)) ||
+      (req.dateTo && (!item.localDate || item.localDate > req.dateTo))) return "date";
+  if (req.categories?.length && !req.categories.includes(event.category as EventCategory)) return "category";
+  if (!req.freeOnly && req.maxBudget === undefined) return;
+  const priced = event.offers.filter(o => o.priceMax !== null);
+  if (!priced.length) return "priceUnknown";
+  if (req.freeOnly && !priced.some(o => o.priceMin === 0 && o.priceMax === 0)) return "notFree";
+  if (req.maxBudget !== undefined) {
+    const comparable = priced.filter(o => o.currency === "VND" || o.priceMax === 0);
+    if (!comparable.length) return "foreignCurrency";
+    if (!comparable.some(o => o.priceMax! <= req.maxBudget!)) return "overBudget";
+  }
+}
+export function matchesSearch(item: ExtractedEvent, req: SearchEventsRequest): boolean {
+  return filterReason(item, req) === undefined;
 }
 function unverifiedLeads(hits: SearchHit[], req: SearchEventsRequest, events: Event[]): DiscoveryLead[] {
   // Don't present unverified leads as satisfying date, cost, or accessibility constraints.
@@ -372,13 +362,14 @@ export class EventService {
   // Only successful public discovery documents; preserve the original observation
   // timestamp. verify/read/compare/collector always use the uncached reader.
   private readonly discoveryPages = new TtlCache<Page>(30_000, 24);
-  private async readDiscovery(url: string, budget: RequestBudget, exact?: string): Promise<Page> {
+  private async readDiscovery(url: string, budget: RequestBudget, exact?: string, assistant=false): Promise<Page> {
     if (budget.signal.aborted) throw new RetrievalError("TIMEOUT");
     const key = canonicalUrl(checkedUrl(url).href)!;
     if (exact && key !== exact) throw new RetrievalError("BLOCKED_SOURCE");
     const cached = this.discoveryPages.get(key);
     if (cached && (!exact || canonicalUrl(cached.url) === exact)) return cached;
-    const page = await this.reader(url, budget, exact);
+    const signal=assistant ? AbortSignal.any([budget.signal,AbortSignal.timeout(ASSISTANT_SOURCE_MS)]) : budget.signal;
+    const page = await boundedRead(signal,()=>this.reader(url,budget,exact,assistant?signal:undefined));
     if (exact && canonicalUrl(page.url) !== exact) throw new RetrievalError("BLOCKED_SOURCE");
     this.discoveryPages.set(key,page);
     return page;
@@ -394,14 +385,14 @@ export class EventService {
     this.trust = options.trust ?? configuredTrust();
     this.now = options.now ?? Date.now;
   }
-  async searchEvents(input: unknown, quota?:SequentialSearchQuota): Promise<SearchEventsResponse> {
+  async searchEvents(input: unknown, quota?:SequentialSearchQuota, assistant=false): Promise<SearchEventsResponse> {
     if(this.configuredRuntime&&this.usesCreditPriority&&!quota)throw new RetrievalError("UNAVAILABLE");
     const parsed = parseSearch(input);
     const at = new Date(this.now()).toISOString();
     const intent = interpret(parsed,at);
     if (intent.empty) return {events:[],evidence:[],warnings:["NO_VERIFIABLE_EVENT_FOUND"],freshness:{checkedAt:null,stale:true}};
     const req = intent.constrained ? {...intent.search,keyword:parsed.keyword} : parsed;
-    const budget = this.gate.start(true);
+    const budget = this.gate.start(true,assistant ? ASSISTANT_DISCOVERY_MS : undefined);
     const items: ExtractedEvent[] = [];
     const warnings: string[] = [];
     const concerts = concertIntent(req);
@@ -409,6 +400,9 @@ export class EventService {
     const listingCandidates = new Map<string,string[]>();
     const listingItems: ExtractedEvent[] = [];
     const expiredUrls=new Set<string>(),activeUrls=new Set<string>();
+    const started = performance.now();
+    const rejected = {conflict:0,cancelled:0,postponed:0,ended:0,pastDate:0,city:0,country:0,date:0,
+      category:0,priceUnknown:0,notFree:0,foreignCurrency:0,overBudget:0,listingOnly:0};
     let extractedCount = 0, matchedCount = 0;
     const checks = {pages:0,emptyPages:0,malformed:0,invalidDate:0,listings:0,hidden:0,priceRejected:0};
     const direct = (candidate: Page, diag: Set<string>) => {
@@ -420,10 +414,6 @@ export class EventService {
       if(diag.has("STRUCTURED_LIST_CONTAINER"))checks.listings++;
       extractedCount += extracted.length;
       for(const x of extracted){
-        if(!visibleResult(x,this.now()))checks.hidden++;
-        else if ((req.freeOnly || req.maxBudget!==undefined) &&
-            matchesSearch(x,{...req,freeOnly:false,maxBudget:undefined}) && !matchesSearch(x,req))
-          checks.priceRejected++;
         const url=canonicalUrl(x.sourceUrl);
         if(url)(visibleResult(x,this.now())?activeUrls:expiredUrls).add(url);
       }
@@ -432,8 +422,32 @@ export class EventService {
       const isDetail = (x: ExtractedEvent) => !x.concertDetails?.detailDeclared &&
         !x.event.evidence.some(e => e.claim === "published_event_link") &&
         (!diag.has("STRUCTURED_LIST_CONTAINER") || x.concertDetails?.selfDeclared);
-      const matches = extracted.filter(x => visibleResult(x,this.now()) && matchesSearch(x, req) &&
-        (!concerts || (x.event.category === "concert" ? isDetail(x) : Boolean(req.categories?.includes(x.event.category as EventCategory)))));
+      const matches = extracted.filter(x => {
+        if (!visibleResult(x,this.now())) {
+          checks.hidden++;
+          if (x.scheduleState === "conflict") rejected.conflict++;
+          else if (x.scheduleState === "EventCancelled") rejected.cancelled++;
+          else if (x.scheduleState === "EventPostponed") rejected.postponed++;
+          else if (x.event.endsAt) rejected.ended++;
+          else rejected.pastDate++;
+          return false;
+        }
+        const reason = filterReason(x,req);
+        if (reason) {
+          rejected[reason]++;
+          if (["priceUnknown","notFree","foreignCurrency","overBudget"].includes(reason)) checks.priceRejected++;
+          return false;
+        }
+        if (!concerts) return true;
+        if (x.event.category === "concert") {
+          if (isDetail(x)) return true;
+          rejected.listingOnly++;
+        } else {
+          if (req.categories?.includes(x.event.category as EventCategory)) return true;
+          rejected.category++;
+        }
+        return false;
+      });
       // Complete structured event records on a fetched listing are useful
       // discovery evidence, even if their detail URLs are inaccessible.
       // Never promote link stubs, prices, inventory, or listing authority.
@@ -453,12 +467,24 @@ export class EventService {
       matchedCount += matches.length;
       return matches;
     };
+    // Only stop between complete batches, after checking deduplicated, trusted
+    // detail evidence. Keep searching on listings, uncertain prices or complex intent.
+    const cap = req.freeOnly ? 0 : req.maxBudget;
+    const enough = () => assistant && concerts && !intent.standing && !req.keyword &&
+      req.categories?.length === 1 && !req.accessibilityPreferences?.length &&
+      dedupeEvents(items).some(x => {
+        const event = x.event;
+        return event.startsAt && event.officialUrl && !x.warnings.includes("STALE_SOURCE") &&
+          visibleResult(x,this.now()) && matchesSearch(x,req) &&
+          event.evidence.some(e => e.claim === "event_identity" && trusted(e.sourceType) && e.url === event.officialUrl) &&
+          (cap === undefined || event.offers.some(o => withinBudget(event,o,cap)));
+      });
     const discovery = await this.searcher.search(
       { query: buildQuery(req), locale: req.locale, limit: 10,
         ...(!req.city || vietnamCity(req.city) ? {country: "VN" as const} : {}) },
       budget,
       async (hit) => {
-        const page = await this.readDiscovery(hit.url, budget);
+        const page = await this.readDiscovery(hit.url, budget, undefined, assistant);
         followed.add(hit.url);
         followed.add(canonicalUrl(page.url) ?? hit.url);
         const diagnostics = new Set<string>();
@@ -483,19 +509,19 @@ export class EventService {
         }
         return dedupeEvents(items).length > before;
       },
-      3, quota, 3,
+      3, quota, 3, enough,
     );
     // Follow at most four distinct detail links, after direct results, using
     // the same HTTP/deadline budget and exact canonical URL binding.
-    if (concerts && dedupeEvents(items).length < 3 && !budget.signal.aborted) {
+    if (concerts && !enough() && dedupeEvents(items).length < 3 && !budget.signal.aborted) {
       const details: string[] = [];
       for (const hit of discovery.hits) for (const url of listingCandidates.get(hit.url) ?? []) {
         if (followed.has(url) || details.length >= 4) continue;
         followed.add(url); details.push(url);
       }
-      for (let i=0; i<details.length && dedupeEvents(items).length<3 && !budget.signal.aborted; i+=2) {
+      for (let i=0; i<details.length && !enough() && dedupeEvents(items).length<3 && !budget.signal.aborted; i+=2) {
         if (!budget.remainingReads) { warnings.push("SOURCE_READ_LIMIT"); break; }
-        const outcomes = await Promise.allSettled(details.slice(i,i+2).map(async url => direct(await this.readDiscovery(url,budget,url),new Set())));
+        const outcomes = await Promise.allSettled(details.slice(i,i+2).map(async url => direct(await this.readDiscovery(url,budget,url,assistant),new Set())));
         for (const outcome of outcomes) {
           if (outcome.status === "fulfilled") items.push(...outcome.value);
           else {
@@ -576,7 +602,8 @@ export class EventService {
     if (discoveryLeads.length) warnings.push("DISCOVERY_LEADS_UNVERIFIED");
     // Redacted per-request boundary counts, without query, URL, user data or keys.
     console.info("event_discovery", { providerAttempts:discovery.attempted, hits:discovery.hits.length,
-      httpReads:budget.readsUsed, checks, extracted:extractedCount, matched:matchedCount, events:events.length,
+      httpReads:budget.readsUsed, checks, rejected, durationMs:Math.round(performance.now()-started),
+      timedOut:budget.signal.aborted, extracted:extractedCount, matched:matchedCount, events:events.length,
       listingEvents:events.filter(e=>e.evidence.some(p=>p.claim==="discovery_listing")).length, leads:discoveryLeads.length, warnings:[...new Set(warnings)] });
     const evidence = uniqueEvidence(events.flatMap((e) => e.evidence));
     const checkedAt =

@@ -13,7 +13,7 @@ import { nowIso } from "./validation.ts";
 export const integratedToolDefinitions=[...eventToolDefinitions,...workspaceToolDefinitions,concertCatalogTool];
 export function createIntegratedToolRuntime(context:{db:WorkspaceDb|null;ownerId?:string;signal?:AbortSignal;
  onCatalogFailure?:(error:unknown,started:number)=>void},service:EventService=eventService,clock=nowIso){
- const gateway=context.db?createWorkspaceEventGateway(context.db,service,clock,{onCatalogFailure:context.onCatalogFailure}):null;
+ const gateway=context.db?createWorkspaceEventGateway(context.db,service,clock,{onCatalogFailure:context.onCatalogFailure,assistant:true}):null;
  const trustedContext={db:context.db,ownerId:context.ownerId};
  let invocations=0;
  return {

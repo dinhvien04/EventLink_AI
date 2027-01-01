@@ -16,6 +16,7 @@ export type PageReader = (
   url: string,
   budget: RequestBudget,
   requiredCanonicalUrl?: string,
+  sourceSignal?: AbortSignal,
 ) => Promise<Page>;
 export type ResolveIPv4 = (hostname: string) => Promise<string[]>;
 interface RawResponse {
@@ -283,8 +284,8 @@ export function createPageReader(
     }
     return promise;
   }
-  return async (input, budget, requiredCanonicalUrl) => {
-    const signal = AbortSignal.any([budget.signal, AbortSignal.timeout(8000)]);
+  return async (input, budget, requiredCanonicalUrl, sourceSignal) => {
+    const signal = AbortSignal.any([budget.signal, sourceSignal ?? AbortSignal.timeout(8000)]);
     let url = checkedUrl(input);
     if (requiredCanonicalUrl !== undefined && canonicalUrl(url.href) !== requiredCanonicalUrl)
       throw new RetrievalError("BLOCKED_SOURCE");

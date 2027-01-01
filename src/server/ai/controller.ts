@@ -3,6 +3,7 @@ import {
   guideIntent,
   rewriteGuide,
 } from "../../lib/guide-intent.ts";
+import { ASSISTANT_SERVER_MS, searchIssue, searchNotice } from "../../lib/assistant-search.ts";
 import { explain } from "../rag/service.ts";
 import {
   getWorkspaceDb,
@@ -58,7 +59,7 @@ export function createAssistantController(
     let stage = "request";
     let started=performance.now();
     try {
-      const signal = AbortSignal.any([req.signal, AbortSignal.timeout(24000)]);
+      const signal = AbortSignal.any([req.signal, AbortSignal.timeout(ASSISTANT_SERVER_MS)]);
       guardOrigin(req);
       const input = parseAssistant(
         await withinDeadline(signal, () => readJson(req)),
@@ -111,16 +112,12 @@ export function createAssistantController(
         started=performance.now();
         const result = await withinDeadline(signal, () => runtime.search(query));
         const vi = input.locale !== "en";
-        const unavailable = result.warnings.some(w=>["SEARCH_UNAVAILABLE","CATALOG_PROVIDER_UNAVAILABLE",
-          "SOURCE_UNAVAILABLE","SOURCE_BLOCKED_SOURCE","NO_SEARCH_PROVIDER_CONFIGURED"].includes(w));
+        const notice = searchNotice(searchIssue(result.warnings),vi);
         const answer = result.events.length
-          ? vi ? "Đây là các concert phù hợp theo giá vé. Tình trạng còn vé chưa được xác minh."
-               : "These concerts match the ticket price filter. Availability is unverified."
-          : unavailable
-            ? vi ? "Một số nguồn đang gián đoạn. Mình chưa xác minh được concert phù hợp."
-                 : "Some sources are unavailable. I could not verify matching concerts."
-            : vi ? "Chưa tìm thấy concert có bằng chứng giá vé phù hợp."
-                 : "No concert with a verified matching ticket price was found.";
+          ? [vi ? "Đây là các concert phù hợp theo giá vé. Tình trạng còn vé chưa được xác minh."
+                : "These concerts match the ticket price filter. Availability is unverified.", notice].filter(Boolean).join(" ")
+          : notice || (vi ? "Chưa tìm thấy concert có bằng chứng giá vé phù hợp."
+                 : "No concert with a verified matching ticket price was found.");
         return success({answer,events:result.events,evidence:result.evidence,persistedEventIds:result.persistedEventIds,
           warnings:result.warnings,suggestedActions:[],toolTrace:[{name:"search_events",status:"completed",detail:null}]},session);
       }

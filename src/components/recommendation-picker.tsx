@@ -10,6 +10,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { searchNotice } from "@/lib/assistant-search";
 import { useI18n } from "@/i18n/locale";
 import { categoryLabel } from "@/lib/event-labels";
 import { workspaceIsActive } from "@/lib/api";
@@ -184,7 +185,7 @@ export default function Picker({
                 "AI không phản hồi. Đã dùng bộ lọc danh mục. ",
                 "AI unavailable. Using catalog filters. ",
               )}
-            {result.incomplete &&
+            {result.issue ? searchNotice(result.issue,locale==="vi")+" " : result.incomplete &&
               t(
                 "Chỉ kiểm tra được một phần danh mục. ",
                 "Only part of the catalog was checked. ",
@@ -194,7 +195,7 @@ export default function Picker({
                   "Kiểm tra lại giá và tình trạng vé tại nguồn trước khi đi.",
                   "Recheck prices and availability at the source before going.",
                 )
-              : t(
+              : result.incomplete || result.aiFailed ? null : t(
                   "Chưa tìm thấy lịch có nguồn phù hợp. Thử mở rộng ngày hoặc bỏ giới hạn giá.",
                   "No sourced schedule matched. Try more dates or remove the price limit.",
                 )}

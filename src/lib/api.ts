@@ -57,6 +57,7 @@ async function request<T>(
     try {
       json = await response.json();
     } catch {
+      if (controller.signal.aborted) throw new ApiRequestError("TIMEOUT", 0);
       throw new ApiRequestError(
         response.status === 429
           ? "RATE_LIMITED"

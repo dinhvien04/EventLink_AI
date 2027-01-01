@@ -226,3 +226,42 @@ test("a plan excludes past starts without an end time and postponed titles", asy
     ["future"],
   );
 });
+
+const pricedHanoi = "Tìm concert ở Hà Nội dưới 500k";
+test("a matching catalog page short-circuits the next cursor and live search",async t=>{
+  t.mock.method(Date,"now",()=>Date.parse(now));
+  const fetch=t.mock.method(globalThis,"fetch", async()=>{
+    const body=await catalog([fixture()]).json();
+    return Response.json({...body,data:{...body.data,nextCursor:"next-page"}});
+  });
+  const result=await run(pricedHanoi);
+  assert.deepEqual(result.response.events.map(e=>e.id),[fixture().id]);
+  assert.equal(fetch.mock.callCount(),1);
+  assert.match(String(fetch.mock.calls[0].arguments[0]),/catalog\/events.*maxBudget=499999/);
+});
+for(const [warning,pattern] of [
+  ["SOURCE_UNAVAILABLE", /gián đoạn/],
+  ["SOURCE_BLOCKED_SOURCE", /gián đoạn/],
+  ["REQUEST_TIMEOUT", /chưa phản hồi kịp/],
+  ["NO_VERIFIABLE_EVENT_FOUND", /Chưa có lịch đủ bằng chứng/],
+] as const) test("empty assistant search distinguishes "+warning,async t=>{
+  t.mock.method(Date,"now",()=>Date.parse(now));
+  t.mock.method(globalThis,"fetch",async(path:string)=>path.includes("catalog")?catalog([]):
+    Response.json({ok:true,data:{answer:"fixture",events:[],evidence:[],toolTrace:[],suggestedActions:[],
+      warnings:[warning,"NO_VERIFIABLE_EVENT_FOUND"]}}));
+  const {response}=await run(pricedHanoi);
+  assert.match(response.answer,pattern);
+  assert.deepEqual(response.events,[]);
+  if(warning!=="NO_VERIFIABLE_EVENT_FOUND") assert.doesNotMatch(response.answer,/Thử đổi/);
+});
+test("partial live results keep the verified match and still exclude 500k and other cities",async t=>{
+  t.mock.method(Date,"now",()=>Date.parse(now));
+  const rows=[fixture("match"),{...fixture("away"),city:"Huế"},
+    {...fixture("expensive"),offers:[{...fixture().offers[0],priceMax:500000}]}];
+  t.mock.method(globalThis,"fetch",async(path:string)=>path.includes("catalog")?catalog([]):
+    Response.json({ok:true,data:{answer:"fixture",events:rows,evidence:[],toolTrace:[],suggestedActions:[],
+      warnings:["SOURCE_TIMEOUT"]}}));
+  const {response}=await run(pricedHanoi);
+  assert.match(response.answer,/Kết quả chưa đầy đủ.*chưa phản hồi kịp/);
+  assert.deepEqual(response.events.map(e=>e.id),["match"]);
+});

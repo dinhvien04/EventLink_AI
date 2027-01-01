@@ -53,7 +53,7 @@ export class LimitGate {
       });
     }
   }
-  start(discovery = false): RequestBudget {
+  start(discovery = false, deadlineMs?: number): RequestBudget {
     this.consume(
       [
         {
@@ -64,7 +64,7 @@ export class LimitGate {
       ],
       "RATE_LIMIT",
     );
-    return new RequestBudget(this, discovery);
+    return new RequestBudget(this, discovery, deadlineMs);
   }
   provider(name: ProviderName): void {
     const now = this.now();
@@ -97,10 +97,10 @@ export class RequestBudget {
   readonly signal: AbortSignal;
   private readonly gate: LimitGate;
   private readonly discovery: boolean;
-  constructor(gate: LimitGate, discovery = false) {
+  constructor(gate: LimitGate, discovery = false, deadlineMs = gate.limits.requestTimeoutMs) {
     this.gate = gate;
     this.discovery = discovery;
-    this.signal = AbortSignal.timeout(gate.limits.requestTimeoutMs);
+    this.signal = AbortSignal.timeout(Math.min(deadlineMs, gate.limits.requestTimeoutMs));
   }
   useSearch(name: ProviderName): void {
     if (this.signal.aborted) throw new RetrievalError("TIMEOUT");
