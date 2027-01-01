@@ -20,7 +20,12 @@ export interface DiscoveryLease {
   leaseUntil: string;
   attempts: number; // increment on claim, inclusive of current attempt
 }
-export type DiscoveryCompletion = {observations:DiscoveryObservation[]; warnings:string[]; partial:boolean; retryAfterMs?:number};
+export type DiscoveryMetrics = {
+  reads:number; failedReads:number; rechecked:number; extracted:number;
+  outsideWindow:number; outsideRegion:number; insufficientProof:number; rejected:number; duplicates:number; missingPrice:number; conflicts:number;
+};
+export const emptyMetrics=():DiscoveryMetrics=>({reads:0,failedReads:0,rechecked:0,extracted:0,outsideWindow:0,outsideRegion:0,insufficientProof:0,rejected:0,duplicates:0,missingPrice:0,conflicts:0});
+export type DiscoveryCompletion = {metrics?: DiscoveryMetrics; observations:DiscoveryObservation[]; warnings:string[]; partial:boolean; retryAfterMs?:number};
 export interface AutoDiscoveryStore {
   /** Idempotent unique (day,key); never reset attempts or re-open completed work. */
   seedDay(day:string, tasks:readonly DiscoveryTask[], now:string):Promise<number>;
