@@ -1,0 +1,74 @@
+[
+  {
+    "id": "ga",
+    "kind": "Glossary",
+    "title": "GA · General Admission",
+    "text": "GA thường không chỉ định chỗ trước. Khu này có thể đứng hoặc ngồi. Hãy xem sơ đồ và mô tả của đúng hạng vé.",
+    "keywords": "ga general admission khu tu do khong danh so",
+    "url": "https://help.ticketmaster.com/hc/en-us/articles/9663297585297-What-is-General-Admission-unreserved-seating-standing-or-Standing-Room-Only",
+    "reviewed": "2027-01-01",
+    "status": "VERIFIED",
+    "scope": "STATIC",
+    "trust": 1
+  },
+  {
+    "id": "vip",
+    "kind": "Glossary",
+    "title": "VIP · Gói quyền lợi",
+    "text": "VIP là gói quyền lợi tùy chương trình. Hãy kiểm tra từng mục đi kèm, đừng mặc định có ghế, quà hay gặp nghệ sĩ.",
+    "keywords": "vip quyen loi goi uu tien",
+    "url": "https://help.ticketmaster.com/hc/en-us/articles/9785984155409-What-is-a-VIP-package-and-how-do-I-purchase-one",
+    "reviewed": "2027-01-01",
+    "status": "VERIFIED",
+    "scope": "STATIC",
+    "trust": 1
+  },
+  {
+    "id": "standing",
+    "kind": "Glossary",
+    "title": "Standing · Vé đứng",
+    "text": "Standing là khu đứng. Với vé chỉ cho phép đứng, bạn không có ghế riêng. Kiểm tra khu vực được phép vào trên vé.",
+    "keywords": "standing ve dung khu dung dung quay",
+    "url": "https://help.ticketmaster.com/hc/en-us/articles/9663297585297-What-is-General-Admission-unreserved-seating-standing-or-Standing-Room-Only",
+    "reviewed": "2027-01-01",
+    "status": "VERIFIED",
+    "scope": "STATIC",
+    "trust": 1
+  },
+  {
+    "id": "seated",
+    "kind": "Glossary",
+    "title": "Seated · Vé ngồi",
+    "text": "Nếu cần ngồi, hãy ưu tiên vé ghi rõ ghế được chỉ định. Khu ngồi tự do không bảo đảm chọn được vị trí mong muốn.",
+    "keywords": "seated ve ngoi cho ngoi ghe danh so",
+    "url": "https://help.ticketmaster.com/hc/en-us/articles/9663297585297-What-is-General-Admission-unreserved-seating-standing-or-Standing-Room-Only",
+    "reviewed": "2027-01-01",
+    "status": "VERIFIED",
+    "scope": "STATIC",
+    "trust": 1
+  },
+  {
+    "id": "choice",
+    "kind": "Knowledge",
+    "title": "Chọn vé đứng hay ngồi",
+    "text": "Chiều cao không đủ để dự đoán tầm nhìn. Nếu muốn nghỉ chân, ưu tiên ghế chỉ định. Nếu thích di chuyển, xem khu đứng và giới hạn trên sơ đồ. Bạn ưu tiên ngồi nghỉ hay đứng cùng nhóm?",
+    "keywords": "chon ve dung hay ngoi nen mua ve nao cao tam nhin",
+    "url": "https://help.ticketmaster.com/hc/en-us/articles/9663297585297-What-is-General-Admission-unreserved-seating-standing-or-Standing-Room-Only",
+    "reviewed": "2027-01-01",
+    "status": "VERIFIED",
+    "scope": "STATIC",
+    "trust": 1
+  },
+  {
+    "id": "hearing",
+    "kind": "Knowledge",
+    "title": "Nghe nhạc an toàn",
+    "text": "Ở nơi âm thanh lớn, hãy dùng nút tai phù hợp và cho tai nghỉ ở khu vực yên tĩnh. Kiểm tra hướng dẫn của địa điểm để biết khu nghỉ ở đâu.",
+    "keywords": "bao ve thinh giac nut tai tieng on am thanh loa dac biet nghi tai",
+    "url": "https://www.who.int/news/item/02-03-2022-who-releases-new-standard-to-tackle-rising-threat-of-hearing-loss",
+    "reviewed": "2027-01-01",
+    "status": "VERIFIED",
+    "scope": "STATIC",
+    "trust": 1
+  }
+]

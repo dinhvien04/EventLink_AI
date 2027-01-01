@@ -1,3 +1,4 @@
+import { guideIntent } from "./guide-intent.ts";
 import {
   API_PATHS,
   eventDetailPath,
@@ -115,6 +116,15 @@ export async function concierge(
     "Chưa thay đổi gì. Hãy mở chi tiết hoặc Theo dõi để kiểm tra và xác nhận.",
     "Nothing changed. Review the event or Watchlist and confirm there.",
   );
+  const q = normalizeWords(question);
+  const chatVi = mode === "chat" && locale === "vi";
+  const tierFollowUp = old.length > 0 && /\bthi sao$/.test(q);
+  if (chatVi && !tierFollowUp && guideIntent(question).length) {
+    const response = await apiRequest(API_PATHS.assistant, isAssistant, {
+      ...jsonBody({ message: question, locale, history: [] }), signal,
+    }, 15000);
+    return { ...hold(response.answer), response };
+  }
   if (turn.intent === "blocked") return hold(blocked);
   if (turn.intent === "clarify")
     return hold(
@@ -123,6 +133,19 @@ export async function concierge(
         "Choose one city, 1–50 people and 2–5 events for comparison.",
       ),
     );
+  const inventory = chatVi && /^(?:(?:concert|show|su kien) (?:nay|do) )?(?:co )?con ve(?: (?:khong|ko|k|khum))?$/.test(q);
+  if (chatVi && !/\b(theo doi|watchlist)\b/.test(q)) {
+    if (/\bgan (?:cho )?(?:tao|minh|toi|t|day)\b/.test(q) && !turn.city)
+      return hold("Bạn muốn tìm ở thành phố hoặc quận nào? Không cần gửi vị trí chính xác.");
+    if (/\bocp ?2\b/.test(q))
+      return hold("Bạn muốn tìm quanh Ocean Park 2 phải không? Cho mình thêm tỉnh hoặc thành phố để lọc đúng khu vực.");
+    if (/\b(?:gui xe|do xe|bai xe)\b/.test(q))
+      return hold("Bạn đi sự kiện nào, ngày nào? Mình cần hướng dẫn từ ban tổ chức để xác minh chỗ gửi xe.");
+    if (/\btinh tong (?:tien|chi phi)\b/.test(q) && !turn.city && !old.length)
+      return hold("Bạn chọn sự kiện nào, đi từ đâu, mấy người và đã có giá vé chưa? Chi phí chưa rõ sẽ để trống.");
+    if (inventory && !old.length)
+      return hold("Bạn muốn kiểm tra sự kiện và suất diễn nào? Mình chưa có xác nhận còn vé.");
+  }
   const { prefs, query } = requestFor(turn);
   const miss = t(
     "Chưa có lịch đủ bằng chứng khớp yêu cầu. Thử đổi ngày, địa điểm hoặc giá vé.",
@@ -159,7 +182,7 @@ export async function concierge(
         "Choose “Use watchlist” to allow reading your saved dates.",
       ),
     );
-  if (["detail", "countdown", "standing"].includes(turn.intent)) {
+  if (inventory || ["detail", "countdown", "standing"].includes(turn.intent)) {
     const ref =
       turn.index !== undefined
         ? old[turn.index]
@@ -174,6 +197,7 @@ export async function concierge(
       t("Chưa rõ địa điểm", "Unknown venue");
     let answer =
       event.title + " · " + place + " · " + dateTime(event.startsAt, locale);
+    if (inventory) answer += " · Chưa xác minh tồn vé trực tiếp. Hãy kiểm tra kênh bán chính thức của suất này.";
     if (turn.intent === "countdown") {
       const days =
         (vietnamDayStart(Date.parse(event.startsAt!)) - vietnamDayStart(now)) /

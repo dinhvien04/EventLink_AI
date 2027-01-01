@@ -1,5 +1,6 @@
 "use client";
 import { useRef,useEffect,useState, type FormEvent } from "react";
+import guides from "@/server/rag/guides.json";
 import Link from "next/link";
 import {
   Sparkles,
@@ -241,7 +242,11 @@ export function Assistant() {
                     <Sparkles size={17} aria-hidden="true" /> EventLink AI
                     <CopyAnswer answer={response.answer} />
                   </div>
-                  <p className="answer-text">{response.answer}</p>
+                  <p className="answer-text">{response.answer.split(/(https:\/\/[^\s]+)/).map((part, i) =>
+                    guides.some(g => g.url === part)
+                      ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{new URL(part).hostname}</a>
+                      : part
+                  )}</p>
                   {response.events.length <
                     turns[index].response.events.length && (
                     <p className="muted">

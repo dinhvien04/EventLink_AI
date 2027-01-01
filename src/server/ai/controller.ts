@@ -1,3 +1,5 @@
+import { adviceTerms, guideIntent } from "../../lib/guide-intent.ts";
+import { explain } from "../rag/service.ts";
 import { getWorkspaceDb, WorkspaceError, type WorkspaceDb } from "../db/client.ts";
 import { createIntegratedToolRuntime } from "../db/integration.ts";
 import { failure, guardOrigin, readJson, reserveAssistantInference, sessionFor, success, type Session } from "../db/session.ts";
@@ -25,6 +27,13 @@ export function createAssistantController(getDb: () => WorkspaceDb = getWorkspac
       const signal = AbortSignal.any([req.signal, AbortSignal.timeout(24000)]);
       guardOrigin(req);
       const input = parseAssistant(await withinDeadline(signal, () => readJson(req)));
+      const topics = input.history.length && /thi sao[? ]*$/i.test(input.message.normalize("NFD").replace(/\p{M}/gu, ""))
+        ? [] : guideIntent(input.message);
+      if (topics.length && input.locale === "vi" && !input.constraints) {
+        stage = "guides";
+        const answer = await withinDeadline(signal, () => explain(topics, getDb, process.env, topics[0] === "advice" ? adviceTerms(input.message) : ""));
+        return success({ answer, events: [], warnings: [], suggestedActions: [], evidence: [], toolTrace: [] });
+      }
       stage = "config";
       const model = getModel();
       stage = "database";
