@@ -178,3 +178,41 @@ test("rotation does not assign a detail to two shards and alternates local categ
       assert.ok(plan.includes(place));
   }
 });
+
+test("unchanged scheduled detail is a no-op, resuming a paused performance needs review", async (t) => {
+  const db = new SqliteWorkspace();
+  t.after(() => db.close());
+  db.sqlite.exec(migration);
+  const store = createDiscoveryStore(db, enabled, { reviewOnly: true });
+  const proposed = await retrieval(db, "EventScheduled").retrieve(tasks[0]);
+  const event = proposed.observations[0].event;
+  await db.batch(catalogEventStatements(event, now));
+  await store.seedDay(day, tasks.slice(0, 2), now);
+  const review = async () => {
+    const job = await store.claimDue(
+      now,
+      new Date(Date.parse(now) + 120000).toISOString(),
+      4,
+    );
+    assert.ok(job);
+    assert.equal(await store.commit(job, proposed, now), true);
+    return db.sqlite
+      .prepare("SELECT reason FROM workspace_discovery_review")
+      .all()
+      .map((r) => r.reason);
+  };
+  assert.deepEqual(await review(), []);
+  const paused = {
+    ...event.evidence.find((e) => e.claim === "event_identity")!,
+    id: "paused",
+    claim: "event_lifecycle",
+    excerpt: "eventStatus=EventPostponed",
+  };
+  await db.batch(
+    catalogEventStatements(
+      { ...event, evidence: [...event.evidence, paused] },
+      now,
+    ),
+  );
+  assert.deepEqual(await review(), ["CHANGE"]);
+});

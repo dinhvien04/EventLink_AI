@@ -128,3 +128,77 @@ for (const scenario of [
       assert.match(data.answer, /chưa phản hồi|gián đoạn/);
   });
 }
+
+import { loadRelease } from "../../scripts/dry-run-catalog.ts";
+import { concierge } from "../../src/lib/concierge-runtime.ts";
+import { queryCatalog } from "../../src/server/db/catalog-search.ts";
+import { API_PATHS } from "../../src/contracts/eventlink.ts";
+
+test("release 01–07 through concierge and controller: both Hanoi dates stay outside the under-500k selection", async (t) => {
+  const db = new SqliteWorkspace(),
+    now = "2027-01-01T00:00:00.000Z";
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(now) });
+  const old = process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED;
+  process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED = "1";
+  t.after(() => {
+    db.close();
+    if (old === undefined)
+      delete process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED;
+    else process.env.EVENTLINK_CATALOG_DB_FIRST_ENABLED = old;
+  });
+  await loadRelease(db, now);
+  let calls = 0;
+  const service = new EventService({
+    providers: [
+      {
+        name: "tavily",
+        async search() {
+          calls++;
+          return [];
+        },
+      },
+    ],
+  });
+  const post = createAssistantController(
+    () => db,
+    () => assert.fail("unexpected model"),
+    service,
+  );
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (path: string, init: RequestInit) => {
+      const url = new URL(path, "https://fixture.example.org");
+      if (url.pathname === API_PATHS.assistant)
+        return post(new Request(url, init));
+      assert.equal(url.pathname, "/api/catalog/events");
+      assert.equal(url.searchParams.get("maxBudget"), "499999");
+      const data = await queryCatalog(
+        db,
+        {
+          city: "Hà Nội",
+          categories: ["concert"],
+          locale: "vi",
+          maxBudget: 499999,
+        },
+        now,
+      );
+      return Response.json({ ok: true, data });
+    },
+  );
+  const reply = await concierge(
+    "Tìm concert ở Hà Nội dưới 500k",
+    [],
+    "vi",
+    new AbortController().signal,
+  );
+  assert.equal(calls, 1);
+  assert.match(reply.response.answer, /không tính là phù hợp ngân sách/);
+  assert.match(reply.response.answer, /nguồn thứ cấp/);
+  assert.deepEqual(
+    reply.response.evidence.map((e) => e.sourceType),
+    ["secondary", "official_organizer"],
+  );
+  assert.deepEqual(reply.local?.events, []);
+  assert.deepEqual(reply.response.events, []);
+});

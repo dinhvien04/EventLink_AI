@@ -1,4 +1,4 @@
-import { foldCatalog, provinceNames } from "../../lib/catalog-location.ts";
+import { foldCatalog } from "../../lib/catalog-location.ts";
 import { withinBudget } from "../events/budget.ts";
 import type { AssistantRequest, Event, SearchEventsRequest } from "../../contracts/eventlink.ts";
 import { normalizeIdentity, vietnamCity } from "../events/extraction.ts";
@@ -19,8 +19,7 @@ function queryCity(raw:string) {
   const key=foldCatalog(raw);
   if(key==="hn")return "Hà Nội";
   if(key==="tphcm")return "TP Hồ Chí Minh";
-  if(vietnamCity(raw))return raw.trim();
-  return [...provinceNames.flat(),"Hội An","Phan Thiết","Phú Quốc","Pleiku"].find(name=>foldCatalog(name)===key);
+  return vietnamCity(raw) ? raw.trim() : undefined;
 }
 function concertQuery(message: string, locale: "vi" | "en"): SearchEventsRequest | undefined {
   const match = /^(?:(?:tìm|tim|find|show|show me)\s+)?(?:concerts?|đêm nhạc|dem nhac|hòa nhạc|hoà nhạc|hoa nhac)\s+(?:(?:ở|o|tại|tai|in)\s+)?([\p{L} .]+?)(?:\s+(?:(?:ngày|ngay|on)\s+)?(?:(\d{1,2})\/(\d{1,2})\/(\d{4})|(\d{4}-\d{2}-\d{2})))?[?.!]?$/iu.exec(message);

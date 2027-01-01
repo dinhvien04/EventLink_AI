@@ -1,3 +1,4 @@
+import { provinceNames } from "../../lib/catalog-location.ts";
 import { createHash } from "node:crypto";
 import type {
   Event,
@@ -376,6 +377,8 @@ const normalized = (s: string) =>
     .trim();
 export const normalizeIdentity = normalized;
 const vnCities: Record<string, string> = {
+  ...Object.fromEntries([...provinceNames.flat(),"Hội An","Phan Thiết","Phú Quốc","Pleiku","Vân Đồn","Móng Cái"]
+    .map(name=>[normalized(name),normalized(name)])),
   "ha noi":"ha noi", hanoi:"ha noi",
   "ho chi minh":"ho chi minh", hcm:"ho chi minh", hcmc:"ho chi minh",
   "sai gon":"ho chi minh", saigon:"ho chi minh",
@@ -615,7 +618,7 @@ function ticketRows(value: unknown, diagnostics?: Set<string>) {
   return rows;
 }
 
-function offerPrices(row: Record<string, unknown>) {
+function offerPrices(row: Record<string, unknown>, checked: number, vietnam: boolean) {
   const specs = list(row.priceSpecification);
   const spec = record(specs[0]);
   const simple = specs.length === 1 &&
@@ -635,7 +638,14 @@ function offerPrices(row: Record<string, unknown>) {
   const specified = simple ? amount(spec.price) : null;
   const low = amount(row.lowPrice), high = amount(row.highPrice);
   const price = direct ?? specified;
-  const conflict = (row.price != null && direct === null) ||
+  // Price validity is independent of stock and schedule. Refuse an
+  // ambiguous boundary instead of extending it to an assumed local hour.
+  const outsideWindow = ["validFrom","validThrough","priceValidUntil"].some(key=>{
+    if(row[key]===undefined)return false;
+    const timestamp=parseDate(row[key],vietnam,true).timestamp;
+    return !timestamp || (key==="validFrom" ? Date.parse(timestamp)>checked : Date.parse(timestamp)<=checked);
+  });
+  const conflict = outsideWindow || (row.price != null && direct === null) ||
     (row.lowPrice != null && low === null) || (row.highPrice != null && high === null) ||
     (row.priceCurrency != null && !declared) ||
     (row.priceSpecification != null && (!simple || specified === null ||
@@ -989,9 +999,9 @@ export function extractEvents(
         text(candidate.sku, 100) ?? "",
         offerUrl ?? "",
       );
-      const { currency, price, low, high, conflict } = offerPrices(candidate);
-      let priceMin = authority && currency ? (price ?? low) : null,
-        priceMax = authority && currency ? (price ?? high) : null;
+      const { currency, price, low, high, conflict } = offerPrices(candidate, checked, vietnam);
+      let priceMin = authority && fresh && currency ? (price ?? low) : null,
+        priceMax = authority && fresh && currency ? (price ?? high) : null;
       if (conflict) {
         priceMin = null;
         priceMax = null;

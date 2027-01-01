@@ -87,3 +87,14 @@ test("explicit zero and missing, malformed or conflicting prices stay distinct",
     null,
   );
 });
+test("expired or future price evidence cannot qualify a GA tier", () => {
+  for (const dates of [
+    { priceValidUntil: "2026-12-01" },
+    { validFrom: "2028-01-01T00:00:00+07:00" },
+    { validThrough: "invalid" },
+  ]) {
+    const { event } = extract({ ...tier, ...dates, price: 499999 });
+    assert.equal(event.offers[0].priceMax, null);
+    assert.equal(withinBudget(event, event.offers[0], 499999), false);
+  }
+});

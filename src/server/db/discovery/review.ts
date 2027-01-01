@@ -1,3 +1,4 @@
+import {activeCatalogWindow} from "../catalog-lifecycle.ts";
 import {createHash} from "node:crypto";
 import {rows,sql,type SqlValue,type WorkspaceDb} from "../client.ts";
 import type {DiscoveryLease,DiscoveryObservation} from "../../auto-discovery/port.ts";
@@ -18,8 +19,17 @@ export async function stageReview(db:WorkspaceDb,job:DiscoveryLease,obs:Discover
   const paused=state==="EventPostponed"||state==="EventCancelled";
   const conflict=obs.identityConflict || matches.length>1 || (prior && (prior.official_url!==url || prior.title!==e.title));
   if(!prior && paused)return null;
-  if(!conflict && prior && !state && prior.starts_at===e.startsAt && prior.ends_at===e.endsAt &&
-     prior.venue===e.venue && prior.city===e.city)return null;
+  if(!conflict && prior && prior.starts_at===e.startsAt && prior.ends_at===e.endsAt &&
+     prior.venue===e.venue && prior.city===e.city){
+    if(!state)return null;
+    // A repeated schema.org EventScheduled on an unchanged active detail is
+    // not a change. A paused show, however, still needs a reviewed resumption.
+    if(state==="EventScheduled"){
+      const window=activeCatalogWindow(now);
+      const active=await rows(db,"SELECT e.id FROM workspace_events e WHERE e.id=? AND "+window.sql,prior.id,...(window.params??[]));
+      if(active.length)return null;
+    }
+  }
   const reason=conflict?"CONFLICT":paused?"PAUSE":prior?"CHANGE":"NEW";
   const confidence=reason==="NEW" && e.venue && e.city && (!state || state==="EventScheduled") &&
     e.evidence.some(p=>p.url===url && p.claim==="event_identity" && p.sourceType==="official_organizer")

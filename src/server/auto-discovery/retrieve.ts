@@ -147,18 +147,19 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
       const distinct=dedupeEvents(items.filter(x=>!collisions.has(x.event.id)));
       metrics.conflicts=items.filter(x=>collisions.has(x.event.id)).length;
       metrics.duplicates=items.length-metrics.conflicts-distinct.length;
+      metrics.truncated+=Math.max(0,distinct.length+metrics.conflicts-12);
       const normalized=[...distinct,
         ...items.filter(x=>collisions.has(x.event.id))].slice(0,12);
       const observations:DiscoveryObservation[]=[];
       for(const item of normalized){
-        if(item.scheduleState==="conflict"){warnings.push("CONFLICTING_EVENT_LIFECYCLE");continue;}
+        if(item.scheduleState==="conflict"){metrics.invalidState++;warnings.push("CONFLICTING_EVENT_LIFECYCLE");continue;}
         const event=item.event;
         const evidence=event.evidence.filter(e=>["event_identity","location","organizer","official_source","artist_names","accessibility"].includes(e.claim));
         const urls=[...new Set(evidence.map(e=>e.url))];
         const grants=urls.map(url=>({url,grant:permissions.source(url,clock())}));
-        if(grants.some(g=>!g.grant)||!item.localDate||!event.officialUrl)continue;
+        if(grants.some(g=>!g.grant)||!item.localDate||!event.officialUrl){metrics.missingGrant++;continue;}
         const observedAt=evidence.map(e=>e.retrievedAt).sort().at(-1);
-        if(!observedAt||Date.parse(clock())-Date.parse(observedAt)>120_000||Date.parse(observedAt)>Date.parse(clock())+5000)continue;
+        if(!observedAt||!Number.isFinite(Date.parse(observedAt))||Date.parse(clock())-Date.parse(observedAt)>120_000||Date.parse(observedAt)>Date.parse(clock())+5000){metrics.invalidObservation++;continue;}
         const evidenceIds=new Set(evidence.map(e=>e.id));
         observations.push({identityConflict:collisions.has(event.id),scheduleState:item.scheduleState,event:{...event,evidence,offers:[],registrationConditions:null,
           accessibility:event.accessibility.evidenceIds.every(id=>evidenceIds.has(id))?event.accessibility:{status:"unknown",details:null,evidenceIds:[]}},
