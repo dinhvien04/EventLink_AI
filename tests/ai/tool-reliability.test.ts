@@ -59,6 +59,7 @@ for (const [name,args,label] of [
 ]) test(name+" rejects "+label+" without a spurious 503",async t=>{
   const {data,logs}=await setup(t).ask([call(name,args)]);
   assert.equal(data.toolTrace[0].detail,"INVALID_ARGUMENTS");
+  assert.match(data.answer,/thông tin/);
   assert.equal(logs.length,1);
   const [info]=logs;
   assert.equal(info.tool,name);

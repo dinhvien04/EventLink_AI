@@ -121,6 +121,19 @@ export function reliableRuntime(db:WorkspaceDb,ownerId:string,input:AssistantReq
       trace.detail=reason;
       if(!out.warnings.includes(reason))out.warnings.push(reason);
     }
+    if(out.toolTrace.length && !out.toolTrace.some(t=>t.status==="completed")){
+      const vi=input.locale!=="en";
+      const reason=out.toolTrace[0].detail;
+      if(reason==="INVALID_ARGUMENTS") out.answer=vi
+        ? "Mình chưa xác định được đủ thông tin để tra cứu. Bạn có thể nói rõ tên sự kiện, thành phố hoặc ngày muốn đi không?"
+        : "I couldn't validate the lookup details. Could you specify the event, city or date?";
+      if(reason==="TOOL_NOT_ALLOWED") out.answer=vi
+        ? "Mình không thể thực hiện thao tác này. Bạn có thể yêu cầu tìm sự kiện hoặc kiểm tra nguồn vé."
+        : "I can't perform that action. You can ask me to find events or check ticket sources.";
+      if(reason==="RATE_LIMITED" || reason==="TIMEOUT") out.answer=vi
+        ? "Đã chạm giới hạn tra cứu hoặc hết thời gian chờ. Bạn hãy thử lại sau."
+        : "The lookup reached its limit or timed out. Please try again later.";
+    }
     return out;
   }
   return {definitions:base.definitions,execute,failed,finish,search};

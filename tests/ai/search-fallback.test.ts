@@ -243,7 +243,7 @@ test("a malformed result row cannot remove its valid sibling or broaden a ticket
   const {runtime,service}=setup(t);
   const good={...eventFixture(),category:"concert" as const};
   good.offers.push({...good.offers[0],id:"expensive",priceMin:600000,priceMax:600000});
-  const bad={...good,id:"malformed",title:null};
+  const bad={...good,id:"malformed",evidence:null};
   t.mock.method(service,"searchEvents",async()=>({events:[good,bad],warnings:[],evidence:[],freshness:{checkedAt:null,stale:true}}));
   const r=await runtime.search(query);
   assert.deepEqual(r.events.map(e=>e.id),[good.id]);

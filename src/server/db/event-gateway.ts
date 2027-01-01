@@ -37,6 +37,9 @@ async function reserveRead(db:WorkspaceDb,now:string,units=1){
 async function storeResult<T extends SourceResult>(db:WorkspaceDb,result:T,now:string):Promise<T & PersistedDiscovery>{
  const ids:string[]=[];const seen=new Set<string>();let incomplete=false;
  for(const event of result.events.slice(0,12)){
+  if(!event || typeof event.id!=="string" || typeof event.title!=="string" ||
+     !Array.isArray(event.offers) || !Array.isArray(event.evidence) ||
+     event.evidence.some(e=>!e || typeof e.claim!=="string")){incomplete=true;continue;}
   if(seen.has(event.id))continue;
   // Listing-only discovery evidence is intentionally not a durable catalog
   // observation; never overwrite a verified event or spend catalog ingest on it.
