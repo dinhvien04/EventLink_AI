@@ -1,3 +1,4 @@
+import { catalogLocation, matchesCatalogLocation } from "../../lib/catalog-location.ts";
 import { withinBudget } from "./budget.ts";
 import { ASSISTANT_DISCOVERY_MS, ASSISTANT_SOURCE_MS } from "../../lib/assistant-search.ts";
 import { boundedRead } from "../search/deadline.ts";
@@ -94,8 +95,8 @@ function filterReason(item: ExtractedEvent, req: SearchEventsRequest) {
   const event = item.event;
   if (req.city) {
     const known = cityIdentity(event.city ?? "");
-    if (!known || known !== cityIdentity(req.city)) return "city";
-    if (vietnamCity(req.city) && event.country &&
+    if (!known || (known !== cityIdentity(req.city) && !matchesCatalogLocation(req.city,event.city,event.country))) return "city";
+    if (catalogLocation(req.city).vietnamOnly && event.country &&
         !/^(vn|viet nam|vietnam)$/.test(normalizeIdentity(event.country))) return "country";
   }
   if ((req.dateFrom && (!item.localDate || item.localDate < req.dateFrom)) ||

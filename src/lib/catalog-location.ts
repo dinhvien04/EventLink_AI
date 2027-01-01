@@ -53,7 +53,8 @@ export const provinceNames = [
   ["Cà Mau", "Bạc Liêu"],
 ];
 const provinceLocalities = new Map<string, string[]>([
-  ["lam dong", ["da lat", "dalat"]],
+  ["lam dong", ["da lat", "dalat", "phan thiet"]],
+  ["binh thuan", ["phan thiet"]],
   ["khanh hoa", ["nha trang"]],
   ["dong nai", ["bien hoa"]],
   ["quang nam", ["hoi an"]],

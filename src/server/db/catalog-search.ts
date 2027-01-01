@@ -1,3 +1,4 @@
+import { withinBudget } from "../events/budget.ts";
 import {projectSessions,relationKeys,relationParams,relationsEnabled,type RelationFilter} from "./catalog-relations.ts";
 import { interpret, standingOffers } from "./catalog-intent.ts";
 import { mapPage, mapCursor, publicPoint, type MapFilter } from "./catalog-map.ts";
@@ -78,7 +79,7 @@ export function catalogQueryParams(url:URL){
  const relations=relationParams(q);
  return {search:parseSearch(raw),limit,cursor,...(relations?{relations}:{})};
 }
-export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy;map?:MapFilter;relations?:RelationFilter}={}):Promise<CatalogSearchResponse>{
+export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, now:string, opts:{limit?:number;cursor?:string;trust?:TrustPolicy;map?:MapFilter;relations?:RelationFilter;unpricedOnly?:boolean}={}):Promise<CatalogSearchResponse>{
  const limit=opts.limit??12;
  if(!Number.isInteger(limit)||limit<1||limit>20)throw new InputError("Invalid catalog limit.");
  const cursor=decodeCursor(opts.cursor), trust=opts.trust??manualCatalogTrust();
@@ -115,6 +116,7 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
   else add("(instr(' '||"+eventText+",?)>0 OR EXISTS(SELECT 1 FROM workspace_concert_meta m WHERE m.event_id=e.id AND instr(' '||workspace_catalog_fold(m.artist_names_json),?)>0))"," "+word," "+word);
  }
  if(intent.standing)add("EXISTS(SELECT 1 FROM workspace_offers seat WHERE seat.event_id=e.id AND seat.seating_type='standing')");
+ if(opts.unpricedOnly)add("e.starts_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM workspace_offers o WHERE o.event_id=e.id AND (o.price_min IS NOT NULL OR o.price_max IS NOT NULL))");
  if(search.freeOnly||search.maxBudget!==undefined){
   const cap=search.freeOnly?0:Math.floor(search.maxBudget!);
   add("EXISTS(SELECT 1 FROM workspace_offers o WHERE o.event_id=e.id AND (o.currency='VND' OR o.price_max=0) AND o.price_max<=? AND o.checked_at>=? AND o.checked_at<=?"+(search.freeOnly?" AND o.price_min=0":"")+")",cap,new Date(Date.parse(now)-21600000).toISOString(),now);
@@ -162,8 +164,8 @@ export async function queryCatalog(db:WorkspaceDb, search:SearchEventsRequest, n
    event.offers=standingOffers(event,search,now);
    if(!event.offers.length)return [];
   }
-  if(search.freeOnly&&!event.offers.some(o=>o.priceMin===0&&o.priceMax===0))return [];
-  if(search.maxBudget!==undefined&&!event.offers.some(o=>o.priceMax!==null&&o.priceMax<=search.maxBudget!&&(o.currency==="VND"||o.priceMax===0)))return [];
+  if(search.freeOnly&&!event.offers.some(o=>withinBudget(event,o,0)))return [];
+  if(search.maxBudget!==undefined&&!event.offers.some(o=>withinBudget(event,o,search.maxBudget!)))return [];
   if(opts.map){
     const point=points.get(entry.id);
     if(!point||point.city!==event.city||point.venue!==event.venue)return [];

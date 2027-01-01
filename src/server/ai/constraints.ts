@@ -1,3 +1,4 @@
+import { foldCatalog, provinceNames } from "../../lib/catalog-location.ts";
 import { withinBudget } from "../events/budget.ts";
 import type { AssistantRequest, Event, SearchEventsRequest } from "../../contracts/eventlink.ts";
 import { normalizeIdentity, vietnamCity } from "../events/extraction.ts";
@@ -14,13 +15,22 @@ const date = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 // Only accept a complete city-only concert query with an optional civil day.
 // Leave artist names, qualifiers and multi-city requests to the normal planner.
+function queryCity(raw:string) {
+  const key=foldCatalog(raw);
+  if(key==="hn")return "Hà Nội";
+  if(key==="tphcm")return "TP Hồ Chí Minh";
+  if(vietnamCity(raw))return raw.trim();
+  return [...provinceNames.flat(),"Hội An","Phan Thiết","Phú Quốc","Pleiku"].find(name=>foldCatalog(name)===key);
+}
 function concertQuery(message: string, locale: "vi" | "en"): SearchEventsRequest | undefined {
   const match = /^(?:(?:tìm|tim|find|show|show me)\s+)?(?:concerts?|đêm nhạc|dem nhac|hòa nhạc|hoà nhạc|hoa nhac)\s+(?:(?:ở|o|tại|tai|in)\s+)?([\p{L} .]+?)(?:\s+(?:(?:ngày|ngay|on)\s+)?(?:(\d{1,2})\/(\d{1,2})\/(\d{4})|(\d{4}-\d{2}-\d{2})))?[?.!]?$/iu.exec(message);
-  if (!match || !vietnamCity(match[1])) return;
-  const [, city, d, m, y, iso] = match;
+  if (!match) return;
+  const [, place, d, m, y, iso] = match;
+  const city = queryCity(place);
+  if (!city) return;
   const when = iso ?? (d ? y + "-" + m.padStart(2, "0") + "-" + d.padStart(2, "0") : undefined);
   if (when && (!Number.isFinite(Date.parse(when)) || date(Date.parse(when)) !== when)) return;
-  return { locale, city: city.trim(), categories: ["concert"], dateFrom: when, dateTo: when };
+  return { locale, city, categories: ["concert"], dateFrom: when, dateTo: when };
 }
 
 export function shortcut(input: AssistantRequest, now = Date.now()): SearchEventsRequest | undefined {
@@ -94,7 +104,7 @@ export function pricedConcert(input: AssistantRequest): SearchEventsRequest | un
   const query = concertQuery(suffix ? input.message.slice(0,suffix.index) : prefix![1]+" "+prefix![3],input.locale??"vi");
   if (!query) return;
   const filters = input.constraints;
-  if ((filters?.city && vietnamCity(filters.city)!==vietnamCity(query.city!)) ||
+  if ((filters?.city && (vietnamCity(filters.city)??foldCatalog(filters.city))!==(vietnamCity(query.city!)??foldCatalog(query.city!))) ||
       (filters?.categories?.length && !filters.categories.includes("concert")) ||
       (query.dateFrom && ((filters?.dateFrom && query.dateFrom<filters.dateFrom) ||
         (filters?.dateTo && query.dateFrom>filters.dateTo)))) return;
