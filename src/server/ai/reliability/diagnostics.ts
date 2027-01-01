@@ -32,7 +32,7 @@ export function classify(error:unknown, fallback:Reason="TOOL_UNAVAILABLE"):Reas
 
 export function emptyReason(warnings:string[]):Reason {
   if (warnings.some(w=>w.endsWith("_TIMEOUT"))) return "TIMEOUT";
-  if (warnings.some(w=>/_(RATE_LIMIT|QUOTA|READ_LIMIT)$/.test(w))) return "RATE_LIMITED";
+  if (warnings.some(w=>w!=="TAVILY_QUOTA" && /_(RATE_LIMIT|QUOTA|READ_LIMIT)$/.test(w))) return "RATE_LIMITED";
   if (warnings.some(w=>["SEARCH_UNAVAILABLE","NO_SEARCH_PROVIDER_CONFIGURED","CATALOG_PROVIDER_UNAVAILABLE"].includes(w)))
     return "PROVIDER_UNAVAILABLE";
   if (warnings.includes("SEARCH_NO_RESULTS")) return "EMPTY_RESULT";

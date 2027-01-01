@@ -1,3 +1,4 @@
+import { boundedRead } from "./deadline.ts";
 import { TtlCache } from "./cache.ts";
 import { type LimitGate, type RequestBudget } from "./limits.ts";
 import {
@@ -29,6 +30,7 @@ export class SearchService {
     minimum = 3,
     quota?: SequentialSearchQuota,
     concurrency = 1,
+    enough?: () => boolean,
   ): Promise<{ warnings: string[]; attempted: number; accepted: number; hits: SearchHit[]; retryAfterMs?: number }> {
     const warnings: string[] = [];
     const seen = new Set<string>();
@@ -45,7 +47,7 @@ export class SearchService {
         hits: discoveryHits,
       };
     const ordered = quota ? (["tavily", "exa"] as const).flatMap(name => this.providers.find(p => p.name === name) ?? []) : this.providers;
-    for (const provider of ordered) {
+    providers: for (const provider of ordered) {
       if (budget.signal.aborted || accepted >= minimum) break;
       const preferred = quota ? provider.name as PreferredSearchProvider : undefined;
       const key = JSON.stringify([
@@ -80,10 +82,8 @@ export class SearchService {
         try {
           if (!quota) budget.useSearch(provider.name);
           attempted++;
-          hits = await provider.search(
-            query,
-            AbortSignal.any([budget.signal, AbortSignal.timeout(6000)]),
-          );
+          const signal = AbortSignal.any([budget.signal, AbortSignal.timeout(6000)]);
+          hits = await boundedRead(signal, () => provider.search(query,signal));
           this.cache.set(key, hits);
         } catch (err) {
           const e =
@@ -121,6 +121,7 @@ export class SearchService {
           const e = result.reason instanceof RetrievalError ? result.reason : new RetrievalError("UNAVAILABLE");
           warnings.push(`SOURCE_${e.code}`);
         }
+        if (enough?.()) break providers;
         // Individual source timeout/denial isn't a request-wide failure.
         if (!budget.remainingReads) { warnings.push("SOURCE_READ_LIMIT"); break; }
       }

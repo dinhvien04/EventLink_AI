@@ -1,4 +1,5 @@
-import type { AssistantRequest, Event, SearchEventsRequest, TicketOffer } from "../../contracts/eventlink.ts";
+import { withinBudget } from "../events/budget.ts";
+import type { AssistantRequest, Event, SearchEventsRequest } from "../../contracts/eventlink.ts";
 import { normalizeIdentity, vietnamCity } from "../events/extraction.ts";
 import { matchesSearch } from "../events/service.ts";
 import { object, parseSearch } from "../events/validation.ts";
@@ -60,15 +61,6 @@ export function searchArgs(name: string, raw: string, input: AssistantRequest) {
   const { keyword, city, dateFrom: from, dateTo: to } = query;
   const supported = catalog ? { keyword, city, from, to } : query;
   return { query, args: definedFields(supported) };
-}
-
-function withinBudget(event: Event, offer: TicketOffer, cap: number) {
-  const { priceMin: min, priceMax: max } = offer;
-  if (min === null || max === null || !Number.isFinite(min) || !Number.isFinite(max) ||
-      min < 0 || max < min || max > cap || (max !== 0 && offer.currency !== "VND")) return false;
-  return event.evidence.some(e => offer.evidenceIds.includes(e.id) &&
-    (e.sourceType === "official_organizer" || e.sourceType === "authorized_seller") &&
-    (e.claim === "ticket_offer" || (max === 0 && e.claim === "free_admission")));
 }
 
 export function matchingEvent(event: Event, query: SearchEventsRequest): Event | undefined {

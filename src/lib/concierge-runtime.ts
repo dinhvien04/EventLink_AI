@@ -1,3 +1,4 @@
+import { ASSISTANT_CLIENT_MS, searchIssue, searchNotice } from "./assistant-search.ts";
 import { oceanPark } from "./concierge-slots.ts";
 import { guideIntent, rewriteGuide } from "./guide-intent.ts";
 import {
@@ -166,7 +167,7 @@ export async function concierge(
         ...jsonBody({ message: guide, locale, history: [] }),
         signal,
       },
-      15000,
+      ASSISTANT_CLIENT_MS,
     );
     return { ...hold(response.answer), response };
   }
@@ -519,7 +520,7 @@ export async function concierge(
         }),
         signal,
       },
-      15000,
+      ASSISTANT_CLIENT_MS,
     );
   if (mode === "prompt" || turn.intent === "model") {
     const response = await model(false);
@@ -534,13 +535,15 @@ export async function concierge(
   const planning = turn.intent === "plan",
     comparing = turn.intent === "compare";
   const names: string[] = [];
+  let issue: ReturnType<typeof searchIssue>;
   let incomplete = false,
     unavailable = false;
   let events: Event[] = [];
   if ((planning || comparing) && old.length) events = old;
   else {
     try {
-      const result = await recommend(prefs, locale, signal, true, query);
+      const result = await recommend(prefs, locale, signal, true, query,
+        turn.intent === "search" ? items => shortlist(items.map(i=>i.event),turn,Date.now()).length > 0 : undefined);
       events = result.items.map((p) => p.event);
       // Carry the catalog's exact article URL across local detail follow-ups.
       // Never use model-provided IDs or a source from a different event.
@@ -557,6 +560,7 @@ export async function concierge(
         reports = sources;
       }
       incomplete = result.incomplete;
+      issue = result.issue;
       names.push("recommend_events");
     } catch (error) {
       signal.throwIfAborted();
@@ -574,6 +578,7 @@ export async function concierge(
   ) {
     try {
       const more = await model(true);
+      issue = searchIssue(more.warnings) ?? issue;
       reports = undefined;
       picks = shortlist(more.events, turn, Date.now());
       names.push(
@@ -587,13 +592,14 @@ export async function concierge(
       incomplete = true;
     }
   }
+  const notice = searchNotice(issue ?? (unavailable ? "unavailable" : incomplete ? "partial" : undefined), locale==="vi");
   if (comparing) {
     picks = compareEvents(picks, turn.count);
     if (!picks.length)
       return hold(
         t(
-          "Cần ít nhất hai lịch có nguồn để so sánh.",
-          "At least two sourced events are needed to compare.",
+          notice || "Cần ít nhất hai lịch có nguồn để so sánh.",
+          notice || "At least two sourced events are needed to compare.",
         ),
       );
     names.push("compare_events");
@@ -602,7 +608,7 @@ export async function concierge(
   // Planning operations run in the panel as the user adjusts estimates.
   // Do not claim tool calls here before the panel has run.
   const intro = !result.length
-    ? miss
+    ? notice || miss
     : comparing
       ? t("So sánh các suất đã chọn", "Compare these dates")
       : planning
@@ -620,7 +626,7 @@ export async function concierge(
           "Matched by venue name. Distance from you is unknown.",
         )
       : null,
-    incomplete ? t("Kết quả chưa đầy đủ.", "Partial results.") : null,
+    result.length && notice ? [t("Kết quả chưa đầy đủ.", "Partial results."), notice].join(" ") : null,
   ]
     .filter(Boolean)
     .join(" · ");

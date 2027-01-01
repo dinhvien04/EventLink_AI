@@ -134,7 +134,7 @@ async function sharedLiveSearch(
 /** B/Lead entrypoint using the same selected database as planner/watch/impact.
  * No provider call proceeds if shared quota storage is unavailable.
  */
-export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayService=eventService,clock=nowIso,options:{catalogFirst?:boolean;catalogTrust?:TrustPolicy;onCatalogFailure?:(error:unknown,started:number)=>void}={}){
+export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayService=eventService,clock=nowIso,options:{catalogFirst?:boolean;catalogTrust?:TrustPolicy;assistant?:boolean;onCatalogFailure?:(error:unknown,started:number)=>void}={}){
  const trust=()=>options.catalogTrust??(service instanceof EventService?service.trustPolicy:configuredTrust());
  const durable=service.usesCreditPriority?createSequentialSearchQuota(db,service.gate.limits,clock):undefined;
  const priority:typeof durable=durable?{
@@ -170,7 +170,7 @@ export function createWorkspaceEventGateway(db:WorkspaceDb,service:GatewayServic
         if(!priority)await reserveDiscovery(db,service,start);
         await reserveRead(db,start);
       });
-      const live = await service.searchEvents(args,priority);
+      const live = await service.searchEvents(args,priority,options.assistant);
       return storeResult(db,{...live,searchSource:"live" as const},clock());
     });
     if(snapshot&&!result.events.length&&(result.warnings.includes("SEARCH_UNAVAILABLE")||result.warnings.includes("NO_SEARCH_PROVIDER_CONFIGURED")))return fallback(result.warnings);

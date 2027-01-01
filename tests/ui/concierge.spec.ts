@@ -304,3 +304,18 @@ test("a tier filter changes visible cards locally and ordinal detail follows tha
   expect(paths).toEqual(["/api/catalog/events", "/api/events/show-3"]);
   expect(count().calls).toBe(0);
 });
+
+test("priced concert search distinguishes timeout from a clean empty result",async ({page})=>{
+  await mock(page,[]);
+  let timedOut=true;
+  await page.route("**/api/assistant",r=>r.fulfill({json:{ok:true,data:{
+    answer:"fixture",events:[],evidence:[],toolTrace:[],suggestedActions:[],
+    warnings:timedOut?["SOURCE_TIMEOUT","NO_VERIFIABLE_EVENT_FOUND"]:["NO_VERIFIABLE_EVENT_FOUND"],
+  }}}));
+  const question="Tìm concert ở Hà Nội dưới 500k";
+  const partial=await send(page,question);
+  await expect(partial).toContainText("chưa phản hồi kịp");
+  await expect(partial).not.toContainText("Thử đổi");
+  timedOut=false;
+  await expect(await send(page,question)).toContainText("Chưa có lịch đủ bằng chứng");
+});

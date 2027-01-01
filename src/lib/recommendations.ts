@@ -1,3 +1,4 @@
+import { ASSISTANT_CLIENT_MS, ASSISTANT_CATALOG_MS, searchIssue } from "./assistant-search.ts";
 import { foldCatalog as fold, matchesCatalogLocation } from "./catalog-location.ts";
 import {
   API_PATHS,
@@ -194,6 +195,7 @@ export async function recommend(
   signal: AbortSignal,
   catalogOnly = false,
   customQuery?: SearchEventsRequest,
+  enough?: (items: Candidate[]) => boolean,
 ) {
   const query = customQuery ?? constraints(p, locale, Date.now());
   const items: Candidate[] = [];
@@ -209,6 +211,7 @@ export async function recommend(
       });
     }
   };
+  let issue: ReturnType<typeof searchIssue>;
   let aiFailed = false;
   let incomplete = false;
   let catalogError: unknown;
@@ -217,17 +220,22 @@ export async function recommend(
   for (const [key, value] of Object.entries(query))
     if (value !== undefined) params.set(key, String(value));
   const cursors = new Set<string>();
+  const stopAt = performance.now() + ASSISTANT_CATALOG_MS;
   while (selectPicks(items, p, query, Date.now()).length < 5) {
     signal.throwIfAborted();
     try {
+      const remaining = catalogOnly ? Math.ceil(stopAt - performance.now()) : 5000;
+      if (remaining <= 0) { incomplete = true; break; }
       const page = await apiRequest(
         "/api/catalog/events?" + params,
         catalogPage,
         { signal },
-        5000,
+        remaining,
       );
       append("catalog", page);
-      if (!page.nextCursor) break;
+      issue ??= searchIssue(page.warnings);
+      if (issue) incomplete = true;
+      if (!page.nextCursor || enough?.(items)) break;
       if (cursors.size === 3 || cursors.has(page.nextCursor)) {
         incomplete = true;
         break;
@@ -248,18 +256,18 @@ export async function recommend(
         ? "Tìm tối đa 5 sự kiện sắp tới theo các điều kiện đã chọn. Ưu tiên danh mục sự kiện."
         : "Find up to 5 upcoming events with the selected filters. Prefer the event catalog.";
     try {
-      append(
-        "assistant",
-        await apiRequest(
+      const response = await apiRequest(
           API_PATHS.assistant,
           isAssistant,
           {
             ...jsonBody({ message, locale, constraints: query, history: [] }),
             signal,
           },
-          12000,
-        ),
-      );
+          ASSISTANT_CLIENT_MS,
+        );
+      append("assistant", response);
+      issue = searchIssue(response.warnings) ?? issue;
+      if (issue) incomplete = true;
     } catch {
       signal.throwIfAborted();
       if (catalogError && !items.length) throw catalogError;
@@ -268,5 +276,5 @@ export async function recommend(
   }
 
   signal.throwIfAborted();
-  return { items, query, aiFailed, incomplete, receivedAt: Date.now() };
+  return { items, query, aiFailed, incomplete, issue, receivedAt: Date.now() } as const;
 }
