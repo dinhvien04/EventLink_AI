@@ -157,8 +157,10 @@ function makeProvider(
           query.limit,
         );
       } catch (err) {
+        if(signal.aborted || (err instanceof Error && ["AbortError","TimeoutError"].includes(err.name)))
+          throw new RetrievalError("TIMEOUT");
         if (err instanceof RetrievalError) throw err;
-        throw new RetrievalError(signal.aborted ? "TIMEOUT" : "UNAVAILABLE");
+        throw new RetrievalError("UNAVAILABLE");
       }
     },
   };
