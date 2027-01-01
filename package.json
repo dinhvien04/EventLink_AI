@@ -13,6 +13,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/ui/*.test.ts",
     "test:e2e": "playwright test",
+    "rag:eval": "node --experimental-strip-types scripts/evaluate-rag.ts",
+    "rag:audit": "node --experimental-strip-types scripts/audit-v2.ts",
     "docs:check": "node scripts/check-docs.mjs",
     "prebuild": "node --version"
   },
@@ -31,6 +33,7 @@
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "ajv": "6.15.1",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "typescript": "5.9.3"
