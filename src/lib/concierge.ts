@@ -58,6 +58,7 @@ const cities = [
   "Vũng Tàu",
   "Quy Nhơn",
   "Hội An",
+  "Phan Thiết",
   "Phú Quốc",
   "Buôn Ma Thuột",
   "Vân Đồn",

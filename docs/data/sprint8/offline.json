@@ -1,0 +1,214 @@
+{
+  "mode": "offline release 01–07, no point approvals applied",
+  "baseline": 69,
+  "catalog": {
+    "asOf": "2027-01-01T00:00:00.000Z",
+    "truncated": false,
+    "visible": 49,
+    "concerts": 8,
+    "concertsWithPrice": 0,
+    "mappedEvents": 0,
+    "mappedVenues": 0,
+    "sources": {
+      "enabled": 0,
+      "failing": 0,
+      "latest_ok": null
+    },
+    "collector": {
+      "latest_success": null,
+      "failed": 0,
+      "partial": 0
+    },
+    "discovery": [],
+    "remainingLedger": {
+      "month": "2027-01-01",
+      "total": 3000,
+      "tavily": 1000,
+      "exa": 2000,
+      "automatic": 600,
+      "interactive": 2400
+    }
+  },
+  "hold": {
+    "asOf": "2027-01-01T00:00:00.000Z",
+    "total": 166,
+    "prior": 69,
+    "status": {
+      "HOLD_MISSING_DATE": 2,
+      "HOLD_SOURCE_RIGHTS": 132,
+      "HOLD_UNVERIFIED": 32
+    },
+    "province": {
+      "Bắc Ninh": 4,
+      "Cần Thơ": 4,
+      "Gia Lai": 9,
+      "Huế": 4,
+      "Hà Nội": 32,
+      "Hà Tĩnh": 4,
+      "Hưng Yên": 8,
+      "Hải Phòng": 4,
+      "Hồ Chí Minh": 39,
+      "Khánh Hòa": 8,
+      "Lâm Đồng": 8,
+      "Nghệ An": 5,
+      "Ninh Bình": 9,
+      "Phú Thọ": 3,
+      "Thanh Hóa": 3,
+      "Thái Nguyên": 5,
+      "Tây Ninh": 5,
+      "Vĩnh Long": 1,
+      "Đà Nẵng": 6,
+      "Đồng Nai": 5
+    },
+    "category": {
+      "concert": 42,
+      "culture": 2,
+      "exhibition": 10,
+      "sports": 112
+    },
+    "source": {
+      "bandsintown.com": 3,
+      "baotintuc.vn": 1,
+      "canthocrescendo.com": 1,
+      "chonthanh.dongnai.gov.vn": 1,
+      "concertcheck.vn": 18,
+      "eventflo.io": 1,
+      "lotusarena.com": 3,
+      "lululolashow.com": 4,
+      "music.apple.com": 1,
+      "secc.com.vn": 10,
+      "ticketgo.vn": 3,
+      "trixie.com.vn": 7,
+      "vpf.vn": 112,
+      "yenphong.thainguyen.gov.vn": 1
+    },
+    "need": {
+      "MISSING_TIME": 4,
+      "REVIEW_COLLISION": 2,
+      "RIGHTS_STORE_DISPLAY": 166,
+      "VERIFY_SCHEDULE": 32
+    },
+    "collisions": [
+      {
+        "id": "s5-c-79-121",
+        "matches": [
+          {
+            "id": "s5-c-79-124",
+            "decision": "REVIEW",
+            "score": 58,
+            "reasons": [
+              "similar_title",
+              "day",
+              "time",
+              "city"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s5-c-79-124",
+        "matches": [
+          {
+            "id": "s5-c-79-121",
+            "decision": "REVIEW",
+            "score": 58,
+            "reasons": [
+              "similar_title",
+              "day",
+              "time",
+              "city"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "archives": [
+    {
+      "path": "docs/data/research/nationwide-research-2026-12-29/results/agent-A/events.json",
+      "rows": 65,
+      "status": {
+        "HOLD": 59,
+        "READY_REVIEW": 6
+      },
+      "expired": 18,
+      "missingStart": 35,
+      "overlaps": []
+    },
+    {
+      "path": "docs/data/research/nationwide-research-2026-12-29/results/agent-B/events.json",
+      "rows": 72,
+      "status": {
+        "HOLD": 72
+      },
+      "expired": 8,
+      "missingStart": 44,
+      "overlaps": []
+    },
+    {
+      "path": "docs/data/research/nationwide-research-2026-12-29/results/agent-C/events.json",
+      "rows": 75,
+      "status": {
+        "HOLD": 68,
+        "READY_REVIEW": 7
+      },
+      "expired": 12,
+      "missingStart": 31,
+      "overlaps": []
+    },
+    {
+      "path": "docs/data/research/nationwide-research-2026-12-29/results/agent-D/events.json",
+      "rows": 64,
+      "status": {
+        "HOLD": 59,
+        "READY_REVIEW": 5
+      },
+      "expired": 17,
+      "missingStart": 33,
+      "overlaps": []
+    },
+    {
+      "path": "docs/data/research/nationwide-research-round2/agent-A/events.json",
+      "rows": 130,
+      "status": {
+        "READY_REVIEW": 7,
+        "HOLD": 123
+      },
+      "expired": 0,
+      "missingStart": 63,
+      "overlaps": []
+    },
+    {
+      "path": "docs/data/research/nationwide-research-round2/agent-B/events.json",
+      "rows": 112,
+      "status": {
+        "HOLD": 110,
+        "READY_REVIEW": 2
+      },
+      "expired": 0,
+      "missingStart": 67,
+      "overlaps": []
+    },
+    {
+      "path": "docs/data/research/nationwide-research-round2/agent-C/events.json",
+      "rows": 136,
+      "status": {
+        "HOLD": 133,
+        "READY_REVIEW": 3
+      },
+      "expired": 14,
+      "missingStart": 56,
+      "overlaps": []
+    },
+    {
+      "path": "docs/data/research/nationwide-research-round2/agent-D/events.json",
+      "rows": 11,
+      "status": {
+        "READY_REVIEW": 11
+      },
+      "expired": 0,
+      "missingStart": 0,
+      "overlaps": []
+    }
+  ]
+}

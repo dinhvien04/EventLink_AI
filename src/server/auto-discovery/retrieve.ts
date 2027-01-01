@@ -1,3 +1,5 @@
+import { refreshTarget,staleSources } from "./refresh.ts";
+import { emptyMetrics } from "./port.ts";
 import { isDiscoveryVisible } from "../../lib/event-lifecycle.ts";
 import { configuredTrust, concertListingLinks, extractEvents, normalizeIdentity, trusted, vietnamCity, visibleText, type ExtractedEvent, type TrustPolicy } from "../events/extraction.ts";
 import { dedupeEvents } from "../events/service.ts";
@@ -56,6 +58,9 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
       return durable.reserve(name);
     },
   };
+  // The cron constructs a fresh retriever per invocation. Share only a
+  // planning snapshot, never permission to read: inspect rechecks every URL.
+  let refresh: Promise<string[]> | undefined;
   const worker:AutoRetriever = {
     ready,
     async retrieve(task){
@@ -66,22 +71,32 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
         throw new WorkspaceError("QUOTA_EXCEEDED","Shared source operation budget exhausted.",429);
       const budget=gate.start(true), items:ExtractedEvent[]=[], urls=new Set<string>(), detailQueue=new Set<string>();
       const warnings:string[]=[];
-      let read=0;
+      const metrics=emptyMetrics();
       async function inspect(url:string, follow:boolean):Promise<boolean>{
         const canonical=canonicalUrl(url);
         if(!canonical||urls.has(canonical)||!permissions.source(canonical,until()))return false;
         urls.add(canonical);
+        metrics.failedReads++;
         const page=await reader(canonical,budget,canonical);
         if(budget.signal.aborted)throw new RetrievalError("TIMEOUT");
         if(canonicalUrl(page.url)!==canonical||!permissions.source(canonical,clock()))throw new RetrievalError("BLOCKED_SOURCE");
-        read++;
+        metrics.failedReads--;metrics.reads++;
         const diagnostics=new Set<string>();
         const extracted=extractEvents(page,trust,Date.parse(clock()),true,diagnostics,true);
-        const direct=extracted.filter(x=>x.event.officialUrl===canonical&&vn(x.event)&&future(x,task)&&isDiscoveryVisible(x.event,Date.parse(clock()))&&
+        const direct=extracted.filter(x=>{
+          if(!vn(x.event)){metrics.outsideRegion++;return false;}
+          if(!future(x,task)||!isDiscoveryVisible(x.event,Date.parse(clock()))){metrics.outsideWindow++;return false;}
+          const proven=x.event.officialUrl===canonical&&
           trusted(trust.sourceType(canonical))&&!x.warnings.includes("STALE_SOURCE")&&
           !x.concertDetails?.detailDeclared&&!x.event.evidence.some(e=>e.claim==="published_event_link")&&
           (!diagnostics.has("STRUCTURED_LIST_CONTAINER")||x.concertDetails?.selfDeclared===true)&&
-          x.event.evidence.some(e=>e.claim==="event_identity"&&e.url===canonical&&trusted(e.sourceType)));
+          x.event.evidence.some(e=>e.claim==="event_identity"&&e.url===canonical&&trusted(e.sourceType));
+          if(!proven)metrics.insufficientProof++;
+          return proven;
+        });
+        metrics.extracted+=extracted.length;
+        metrics.rejected+=extracted.length-direct.length;
+        metrics.missingPrice+=direct.filter(x=>x.event.category==="concert"&&!x.event.offers.some(o=>o.priceMin!==null&&o.priceMax!==null&&o.currency==="VND")).length;
         items.push(...direct);
         // A listing is not proof. Queue only same-origin, already granted
         // detail URLs; no crawl of arbitrary page links or external domains.
@@ -95,6 +110,15 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
           }
         }
         return direct.length>0;
+      }
+      if(env.EVENTLINK_DISCOVERY_RECHECK_ENABLED==="1"){
+        refresh??=staleSources(db,clock(),until(),permissions);
+        const target=refreshTarget(task,await refresh);
+        if(target&&!budget.signal.aborted&&permissions.source(target,until())){
+          metrics.rechecked++;
+          try{await inspect(target,false);}
+          catch(e){warnings.push("SOURCE_"+(e instanceof RetrievalError?e.code:"UNAVAILABLE"));}
+        }
       }
       const result=await search.search(task.query,budget,hit=>inspect(hit.url,true),3,quota,2);
       warnings.push(...result.warnings);
@@ -120,30 +144,34 @@ export function createAutoRetriever(db:WorkspaceDb, env:Record<string,string|und
       for(const item of items)if(item.event.officialUrl&&(urlIds.get(item.event.officialUrl)?.size??0)>1)collisions.add(item.event.id);
       if(collisions.size)warnings.push("CONCERT_IDENTITY_CONFLICT");
       // Preserve conflicts in review. Never merge evidence across ambiguous identities.
-      const normalized=[...dedupeEvents(items.filter(x=>!collisions.has(x.event.id))),
+      const distinct=dedupeEvents(items.filter(x=>!collisions.has(x.event.id)));
+      metrics.conflicts=items.filter(x=>collisions.has(x.event.id)).length;
+      metrics.duplicates=items.length-metrics.conflicts-distinct.length;
+      metrics.truncated+=Math.max(0,distinct.length+metrics.conflicts-12);
+      const normalized=[...distinct,
         ...items.filter(x=>collisions.has(x.event.id))].slice(0,12);
       const observations:DiscoveryObservation[]=[];
       for(const item of normalized){
-        if(item.scheduleState==="conflict"){warnings.push("CONFLICTING_EVENT_LIFECYCLE");continue;}
+        if(item.scheduleState==="conflict"){metrics.invalidState++;warnings.push("CONFLICTING_EVENT_LIFECYCLE");continue;}
         const event=item.event;
         const evidence=event.evidence.filter(e=>["event_identity","location","organizer","official_source","artist_names","accessibility"].includes(e.claim));
         const urls=[...new Set(evidence.map(e=>e.url))];
         const grants=urls.map(url=>({url,grant:permissions.source(url,clock())}));
-        if(grants.some(g=>!g.grant)||!item.localDate||!event.officialUrl)continue;
+        if(grants.some(g=>!g.grant)||!item.localDate||!event.officialUrl){metrics.missingGrant++;continue;}
         const observedAt=evidence.map(e=>e.retrievedAt).sort().at(-1);
-        if(!observedAt||Date.parse(clock())-Date.parse(observedAt)>120_000||Date.parse(observedAt)>Date.parse(clock())+5000)continue;
+        if(!observedAt||!Number.isFinite(Date.parse(observedAt))||Date.parse(clock())-Date.parse(observedAt)>120_000||Date.parse(observedAt)>Date.parse(clock())+5000){metrics.invalidObservation++;continue;}
         const evidenceIds=new Set(evidence.map(e=>e.id));
         observations.push({identityConflict:collisions.has(event.id),scheduleState:item.scheduleState,event:{...event,evidence,offers:[],registrationConditions:null,
           accessibility:event.accessibility.evidenceIds.every(id=>evidenceIds.has(id))?event.accessibility:{status:"unknown",details:null,evidenceIds:[]}},
           localDate:item.localDate,observedAt,artistNames:item.concertDetails?.artistNames??[],
           permissions:grants.map(({url,grant})=>({url,permissionRef:grant!.permissionRef,expiresAt:grant!.expiresAt}))});
       }
-      if(!read&&result.hits.length)warnings.push("NO_APPROVED_SOURCE_READ");
+      if(!metrics.reads&&result.hits.length)warnings.push("NO_APPROVED_SOURCE_READ");
       if(observations.length){
         for(let i=warnings.length-1;i>=0;i--)if(warnings[i]==="NO_VERIFIABLE_EVENT_FOUND")warnings.splice(i,1);
       }
       const partial=warnings.some(w=>w==="SEARCH_UNAVAILABLE"||w==="REQUEST_TIMEOUT"||w==="NO_SEARCH_PROVIDER_CONFIGURED"||w==="TAVILY_PRIMARY_NOT_EXHAUSTED"||/^SOURCE_(?:TIMEOUT|UNAVAILABLE|READ_LIMIT|RATE_LIMIT)$/.test(w));
-      return {observations,warnings:[...new Set(warnings)].slice(0,20),partial,...(result.retryAfterMs!==undefined?{retryAfterMs:result.retryAfterMs}:{})};
+      return {metrics,observations,warnings:[...new Set(warnings)].slice(0,20),partial,...(result.retryAfterMs!==undefined?{retryAfterMs:result.retryAfterMs}:{})};
     },
   };
   // Only concurrent calls on this grant/clock-bound retriever share a reservation.

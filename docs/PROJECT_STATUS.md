@@ -1,5 +1,7 @@
 # Trạng thái EventLink AI
 
+**Sprint 8 · 01/01/2027** · [PR #89](https://github.com/dinhvien04/EventLink_AI/pull/89) từ main sau #88. [Chạy lại dữ liệu](agents/SPRINT8_HANDOFF.md) cho 49 lịch, 8 concert chưa giá. Chưa phát hành. Bảng dưới là mốc cũ.
+
 **Sprint 7.5 · Tài liệu và quản lý dự án** · Cập nhật 31/12/2026, giờ Việt Nam (UTC+7). Đây là bản chụp khi kiểm tra, không tự đồng bộ với production.
 
 | Thành phần | Bằng chứng | Diễn giải |

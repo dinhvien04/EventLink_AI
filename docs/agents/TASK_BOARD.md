@@ -1,9 +1,10 @@
-# Bảng việc · Sprint 7.5
+# Bảng việc · Sprint 8
 
 Đối chiếu GitHub ngày 31/12/2026. Owner là vai trò nêu trong issue hoặc phạm vi bàn giao, không xác nhận đã nhận việc. Dấu — nghĩa là chưa có liên kết xác minh hoặc không áp dụng. Ưu tiên ngoài nhãn issue là đề xuất triage.
 
 | Task ID | Priority | Task | Owner | Status | Branch | PR | Dependencies | Last updated |
 |---|---|---|---|---|---|---|---|---|
+| S8-DATA | P0 | [Tự động hóa và rà 9 issue](SPRINT8_HANDOFF.md) | Backend | IN_REVIEW | feat/sprint8-data-automation | [#89](https://github.com/dinhvien04/EventLink_AI/pull/89) | Principal kiểm tra Preview và quyền nguồn | 01/01/2027 |
 | DOC-75 | P1 | Tái cấu trúc docs và thêm kiểm tra offline | Tech Lead 2 | IN_REVIEW | refactor/documentation-cleanup | [#84](https://github.com/dinhvien04/EventLink_AI/pull/84) | Principal duyệt | 31/12/2026 |
 | DB-83 | P1 | Code quan hệ địa điểm, nghệ sĩ và suất diễn | Chưa gán vai trò | DONE | feat/catalog-venues-artists-sessions | [#83](https://github.com/dinhvien04/EventLink_AI/pull/83) | Đã merge, activation tách riêng | 31/12/2026 |
 | S7-A | P1 | Rà HOLD và tìm kiếm | A | DONE | feat/sprint7-data-intelligence | [#80](https://github.com/dinhvien04/EventLink_AI/pull/80) | #82 | 31/12/2026 |

@@ -8,6 +8,7 @@
 | [Sprint 5](sprint5/) | 124 hồ sơ ban đầu và các tọa độ đề xuất |
 | [Sprint 6](sprint6/) | [HOLD](sprint6/hold.json), [42 concert](sprint6/concerts.json), [hàng đợi](sprint6/ready-import.json), [điểm](sprint6/venues-verified.json), [OSM](sprint6/venues-osm.json), [thiếu tọa độ](sprint6/venues-pending.json) |
 | [Sprint 7](sprint7/review.json) | Ảnh chụp kết quả duyệt, tái tạo theo [hướng dẫn](../testing/TESTING_GUIDE.md) |
+| [Sprint 8](sprint8/offline.json) | [Đối chiếu 166 HOLD và 7 batch phát hành](../agents/SPRINT8_HANDOFF.md), chỉ chạy offline |
 
 **Phân biệt batch 04.** [Pending vòng 1](research/nationwide-research-2026-12-29/pending/batch-04/) và batch 04 đã phát hành của vòng 2 là hai hồ sơ riêng. Luôn đọc sources.json cùng thư mục. Không dùng glob toàn bộ nghiên cứu làm đầu vào nhập.
 

@@ -1,3 +1,4 @@
+import { provinceNames } from "../../lib/catalog-location.ts";
 import { createHash } from "node:crypto";
 import type {
   Event,
@@ -376,6 +377,8 @@ const normalized = (s: string) =>
     .trim();
 export const normalizeIdentity = normalized;
 const vnCities: Record<string, string> = {
+  ...Object.fromEntries([...provinceNames.flat(),"Hội An","Phan Thiết","Phú Quốc","Pleiku","Vân Đồn","Móng Cái"]
+    .map(name=>[normalized(name),normalized(name)])),
   "ha noi":"ha noi", hanoi:"ha noi",
   "ho chi minh":"ho chi minh", hcm:"ho chi minh", hcmc:"ho chi minh",
   "sai gon":"ho chi minh", saigon:"ho chi minh",
@@ -587,6 +590,72 @@ function numericPrice(value: unknown): number | null {
     return numericPrice(Number(value));
   return null;
 }
+// Expand only inline, named Offer children, never @id references or remote
+// graphs. Keep every existing top-level identity before adding tiers. Aggregate
+// stock, dates, currency and URLs cannot be attributed to an individual tier.
+function ticketRows(value: unknown, diagnostics?: Set<string>) {
+  const top = list(value);
+  if (top.length > 12) diagnostics?.add("CONCERT_OFFER_LIMIT");
+  const rows = top.slice(0, 12);
+  for (const parent of top.slice(0, 12)) {
+    if (!isRecord(parent) || schemaName(parent["@type"]) !== "AggregateOffer") continue;
+    const children = list(parent.offers);
+    if (children.length > 12) {
+      diagnostics?.add("CONCERT_OFFER_LIMIT");
+      continue;
+    }
+    for (const child of children) {
+      if (!isRecord(child) || schemaName(child["@type"]) !== "Offer" || !text(child.name, 120)) continue;
+      if (rows.length >= 12) {
+        diagnostics?.add("CONCERT_OFFER_LIMIT");
+        return rows;
+      }
+      // A parent may specify a different sale window. Nested tiers contribute
+      // prices only; do not derive stock or release times from either level.
+      rows.push({...child, availability: undefined, availabilityStarts: undefined, availabilityEnds: undefined});
+    }
+  }
+  return rows;
+}
+
+function offerPrices(row: Record<string, unknown>, checked: number, vietnam: boolean) {
+  const specs = list(row.priceSpecification);
+  const spec = record(specs[0]);
+  const simple = specs.length === 1 &&
+    ["PriceSpecification", "UnitPriceSpecification"].includes(schemaName(spec["@type"])) &&
+    Object.keys(spec).every(k => ["@type", "priceCurrency", "price", "valueAddedTaxIncluded"].includes(k));
+  const code = (o: Record<string, unknown>) => text(o.priceCurrency, 10)?.toUpperCase();
+  const declared = code(row);
+  const currency = declared ?? (simple ? code(spec) : undefined);
+  const amount = (v: unknown) => {
+    // Grouped, whole VND only; no floating-point rounding or shorthand.
+    if (currency === "VND" && typeof v === "string" && /^[1-9]\d{0,2}([.,])\d{3}(?:\1\d{3})*$/.test(v.trim()))
+      return numericPrice(v.replace(/[.,]/g, ""));
+    const n = numericPrice(v);
+    return currency === "VND" && !Number.isSafeInteger(n) ? null : n;
+  };
+  const direct = amount(row.price);
+  const specified = simple ? amount(spec.price) : null;
+  const low = amount(row.lowPrice), high = amount(row.highPrice);
+  const price = direct ?? specified;
+  // Price validity is independent of stock and schedule. Refuse an
+  // ambiguous boundary instead of extending it to an assumed local hour.
+  const outsideWindow = ["validFrom","validThrough","priceValidUntil"].some(key=>{
+    if(row[key]===undefined)return false;
+    const timestamp=parseDate(row[key],vietnam,true).timestamp;
+    return !timestamp || (key==="validFrom" ? Date.parse(timestamp)>checked : Date.parse(timestamp)<=checked);
+  });
+  const conflict = outsideWindow || (row.price != null && direct === null) ||
+    (row.lowPrice != null && low === null) || (row.highPrice != null && high === null) ||
+    (row.priceCurrency != null && !declared) ||
+    (row.priceSpecification != null && (!simple || specified === null ||
+      (spec.priceCurrency != null && code(spec) !== currency) ||
+      (direct !== null && direct !== specified))) ||
+    (price !== null && ((low !== null && low !== price) || (high !== null && high !== price))) ||
+    (low !== null && high !== null && low > high);
+  return {currency:currency && /^[A-Z]{3}$/.test(currency) ? currency : null, price, low, high, conflict};
+}
+
 /** A supplied invalid/conflicting status is not equivalent to absence. */
 function concertLifecycle(value: unknown) {
   if (value === undefined) return { state: null, invalid: false };
@@ -912,8 +981,8 @@ export function extractEvents(
       text(raw.attendeeRequirements, 300);
     if (conditions) add("registration_conditions", conditions);
     const offers: TicketOffer[] = [];
-    if (concertMetadata && list(raw.offers).length > 12) diagnostics?.add("CONCERT_OFFER_LIMIT");
-    for (const candidate of list(raw.offers).slice(0, 12)) {
+    const rows = ticketRows(raw.offers, concertMetadata ? diagnostics : undefined);
+    for (const candidate of rows) {
       if (!isRecord(candidate)) continue;
       const offerType = list(candidate["@type"]).map(schemaName);
       if (
@@ -930,16 +999,10 @@ export function extractEvents(
         text(candidate.sku, 100) ?? "",
         offerUrl ?? "",
       );
-      const currencyRaw = text(candidate.priceCurrency, 10)?.toUpperCase();
-      const currency =
-        currencyRaw && /^[A-Z]{3}$/.test(currencyRaw) ? currencyRaw : null;
-      const price = numericPrice(candidate.price),
-        low = numericPrice(candidate.lowPrice),
-        high = numericPrice(candidate.highPrice);
-      let priceMin = authority && currency ? (price ?? low) : null,
-        priceMax = authority && currency ? (price ?? high) : null;
-      if ((priceMin !== null && priceMax !== null && priceMin > priceMax) ||
-          (concertMetadata && price !== null && ((low !== null && price !== low) || (high !== null && price !== high)))) {
+      const { currency, price, low, high, conflict } = offerPrices(candidate, checked, vietnam);
+      let priceMin = authority && fresh && currency ? (price ?? low) : null,
+        priceMax = authority && fresh && currency ? (price ?? high) : null;
+      if (conflict) {
         priceMin = null;
         priceMax = null;
         warnings.push("CONFLICTING_PRICE");
@@ -1180,7 +1243,7 @@ export function extractEvents(
           "Explicit published performers; may not be a complete lineup.");
       // Event-wide release is only unambiguous if all reported offers specify
       // the same precise, timezone-qualified availabilityStarts. No event-date inference.
-      const rawOffers = list(raw.offers);
+      const rawOffers = rows;
       const windows = rawOffers.slice(0, 12).map(o => {
         if (!isRecord(o)) return null;
         const types = list(o["@type"]).map(schemaName).filter(Boolean);

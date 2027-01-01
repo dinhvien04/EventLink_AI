@@ -1,3 +1,4 @@
+import { unpricedNote } from "./unpriced.ts";
 import {
   adviceTerms,
   guideIntent,
@@ -99,7 +100,7 @@ export function createAssistantController(
         });
       }
       stage = "config";
-      const model = getModel();
+      const model = query ? undefined : getModel();
       stage = "database";
       const db = getDb();
       stage = "session";
@@ -118,7 +119,10 @@ export function createAssistantController(
                 : "These concerts match the ticket price filter. Availability is unverified.", notice].filter(Boolean).join(" ")
           : notice || (vi ? "Chưa tìm thấy concert có bằng chứng giá vé phù hợp."
                  : "No concert with a verified matching ticket price was found.");
-        return success({answer,events:result.events,evidence:result.evidence,persistedEventIds:result.persistedEventIds,
+        const note = !result.events.length && !result.warnings.includes("CATALOG_UNAVAILABLE")
+          ? await unpricedNote(db,query,signal,service?.trustPolicy) : undefined;
+        if(note)result.warnings.push("UNPRICED_SCHEDULES_ONLY");
+        return success({answer:note?answer+"\n\n"+note.text:answer,events:result.events,evidence:note?.evidence??result.evidence,persistedEventIds:result.persistedEventIds,
           warnings:result.warnings,suggestedActions:[],toolTrace:[{name:"search_events",status:"completed",detail:null}]},session);
       }
       const reserve = async () => {
@@ -139,7 +143,7 @@ export function createAssistantController(
       };
       stage = "assistant";
       return success(
-        runtime.finish(await runAssistant(input, runtime, model, reserve, signal, (phase,error)=>{
+        runtime.finish(await runAssistant(input, runtime, model!, reserve, signal, (phase,error)=>{
           if(phase==="tool") runtime.failed(error);
           else diagnose(phase,error);
         })),

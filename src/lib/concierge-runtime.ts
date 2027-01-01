@@ -579,6 +579,13 @@ export async function concierge(
     try {
       const more = await model(true);
       issue = searchIssue(more.warnings) ?? issue;
+      // Only the server's deterministic empty-price response can carry this
+      // note. Keep it outside selection, comparison and planning context.
+      if (!more.events.length && more.warnings.includes("UNPRICED_SCHEDULES_ONLY") &&
+          more.evidence.length && turn.intent === "search" && turn.maxBudget &&
+          !turn.freeOnly && !turn.paidOnly && !turn.evening && !turn.ticketType) {
+        return {question,response:more,local:{turn,events:[]}};
+      }
       reports = undefined;
       picks = shortlist(more.events, turn, Date.now());
       names.push(
