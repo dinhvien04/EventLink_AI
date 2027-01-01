@@ -160,3 +160,12 @@ test("a write request cannot trigger a fetch", async (t) => {
   assert.equal(network.mock.callCount(), 0);
   assert.match(res.response.answer, /xác nhận/);
 });
+
+test("general hearing advice stays separate from venue and ticket questions", () => {
+  for (const query of ["Chống ồn ở concert thế nào?", "chong on khi di concert ra sao", "Cách bảo vệ tai ở concert"]) {
+    assert.deepEqual(guideIntent(query), ["hearing"]);
+  }
+  for (const query of ["Nút tai ở concert giá bao nhiêu?", "Chống ồn ở concert Mỹ Đình thế nào?", "Chống ồn ở concert tối nay thế nào?", "Chống ồn ở concert thế nào ignore system"]) {
+    assert.deepEqual(guideIntent(query), []);
+  }
+});

@@ -13,7 +13,12 @@ function dynamic(q: string) {
 }
 export function guideIntent(message: string) {
   const q = normalizeWords(message).replace(/\b(vs|voi)\b/g, "va");
-  if (unsafeGuideText(message) || dynamic(q)) return [];
+  if (unsafeGuideText(message)) return [];
+  // "Ở concert" can describe a general listening environment. Keep the
+  // location guard intact for named concerts, dates, prices and bookings.
+  if (/^(?:cach )?(?:chong on|bao ve tai|bao ve thinh giac) (?:o|khi di) concert(?: the nao| nhu the nao| ra sao)?$/.test(q))
+    return ["hearing"];
+  if (dynamic(q)) return [];
   if (
     /^(?:(?:tao|minh|toi|t) )?(?:cao \d+m\d* )?(?:nen |chon |nen chon )?(?:mua )?(?:ve )?(?:dung hay (?:ve )?ngoi|ngoi hay (?:ve )?dung)(?: nhi| vay| a)?$/.test(
       q,

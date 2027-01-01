@@ -713,3 +713,30 @@ test("switching concert time groups preserves every showtime including unknowns 
  }
  expect(calls).toBe(1);
 });
+
+test("same-day schedules stay distinct from upcoming shows and unknown prices never imply free tickets", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-01T12:30:00Z"));
+  const show = (id: string, startsAt: string, endsAt: string | null = null) => ({
+    ...unknown, event: { ...unknown.event, id, title: id, startsAt, endsAt },
+  });
+  await page.route("**/api/concerts?*", r => r.fulfill({ json: respond([
+    show("elapsed", "2027-01-01T08:00:00Z", "2027-01-01T12:00:00Z"),
+    show("uncertain", "2027-01-01T08:00:00Z"),
+    show("live", "2027-01-01T12:00:00Z", "2027-01-01T14:00:00Z"),
+    show("next", "2027-01-02T12:00:00Z"),
+  ]) }));
+  await page.goto("/concerts");
+  const cards = page.locator(".concert-card");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.first().getByRole("heading")).toHaveText("next");
+  await expect(page.getByText("3 sự kiện trên trang 1")).toBeVisible();
+  await expect(page.getByText("Đã qua giờ bắt đầu · chưa rõ giờ kết thúc")).toHaveCount(1);
+  await expect(page.getByText("Đang diễn ra theo lịch")).toHaveCount(1);
+  await expect(page.getByText("Mốc mở bán", { exact: true })).toHaveCount(0);
+  await page.getByLabel("Tình trạng vé", { exact: true }).selectOption("UNKNOWN");
+  await page.getByLabel("Ngân sách vé (VND)").selectOption("0");
+  await expect(cards).toHaveCount(0);
+  await page.getByRole("button", { name: "Bỏ lọc ngân sách" }).click();
+  await expect(page.getByLabel("Tình trạng vé", { exact: true })).toHaveValue("UNKNOWN");
+  await expect(cards).toHaveCount(3);
+});
