@@ -8,3 +8,5 @@
 - Khi model không sẵn sàng, giữ kết quả catalog hợp lệ. Khi không có lịch phù hợp và fallback lỗi, hiển thị trạng thái lỗi cùng lựa chọn tìm trực tiếp.
 
 Kiểm tra bằng [fixture hội thoại](../../tests/ui/concierge-runtime.test.ts) và [ca ngân sách](../../tests/ui/sprint6-concierge.test.ts). Xem [tìm kiếm](SEARCH_ENGINE.md).
+
+Hướng dẫn có nguồn và trạng thái kiểm định nằm trong [bàn giao RAG V2](HANDOFF.md).
