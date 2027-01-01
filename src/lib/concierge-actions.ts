@@ -99,28 +99,22 @@ export function shortlist(
                   turn.near,
                 ))),
       )
-      .map((event) => {
-        const type = turn.ticketType;
-        if (!type || turn.intent === "standing") return event;
-        const offers = event.offers.filter((o) =>
-          type === "vip" || type === "ga"
-            ? (" " + normalizeWords(o.category) + " ").includes(
-                " " + type + " ",
-              )
-            : o.seatingType === type,
-        );
-        return { ...event, offers };
-      })
       .map((event) => ({ event, persisted: false, origin: "catalog" })),
     prefs,
     query,
     now,
     turn.intent === "compare",
-  ).filter(
-    (p) =>
-      supportsSchedule(p.event, p.source) &&
-      (!turn.ticketType || turn.intent === "standing" || p.offer),
-  );
+    turn.ticketType
+      ? (offer) => {
+          const category = normalizeWords(offer.category);
+          if (turn.ticketType === "ga")
+            return /\b(ga|general admission)\b/.test(category);
+          if (turn.ticketType === "vip") return /\bvip\b/.test(category);
+          // GA and VIP do not imply a physical seating arrangement.
+          return offer.seatingType === turn.ticketType;
+        }
+      : undefined,
+  ).filter((p) => supportsSchedule(p.event, p.source));
 }
 export function compareEvents(picks: PickResult[], count = 5) {
   const unique = [...new Map(picks.map((p) => [p.event.id, p])).values()].slice(

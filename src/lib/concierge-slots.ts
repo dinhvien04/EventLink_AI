@@ -73,6 +73,6 @@ export function artistMention(q: string) {
 export function ticketMention(q: string) {
   if (/\b(vip|ga|general admission)\b/.test(q))
     return /\bvip\b/.test(q) ? "vip" : "ga";
-  if (/\b(ve dung|khu dung|standing)\b/.test(q)) return "standing";
-  if (/\b(ve ngoi|ghe ngoi|seated)\b/.test(q)) return "seated";
+  if (/\b(ve dung|khu dung|dung quay|standing)\b/.test(q)) return "standing";
+  if (/\b(ve ngoi|ghe ngoi|khu ngoi|seated)\b/.test(q)) return "seated";
 }

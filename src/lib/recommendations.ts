@@ -3,6 +3,7 @@ import {
   API_PATHS,
   type CatalogSearchResponse,
   type Event,
+  type TicketOffer,
   type Locale,
   type SearchEventsRequest,
 } from "../contracts/eventlink.ts";
@@ -26,6 +27,7 @@ function match(
   query: SearchEventsRequest,
   now: number,
   compare = false,
+  tier?: (offer: TicketOffer) => boolean,
 ) {
   const { event } = candidate;
   const instant = (s: string) =>
@@ -116,7 +118,9 @@ function match(
         (e.claim === "ticket_offer" ||
           (o.priceMax === 0 && e.claim === "free_admission")),
     );
-  const offer = offers.find((o) => {
+  // Test price and tier on the same sanitized offer before limiting the list.
+  const eligible = offers.filter((o) => {
+    if (tier && !tier(o)) return false;
     if (
       ["SOLD_OUT", "CLOSED_OR_ENDED"].includes(o.status) ||
       o.priceMin === null ||
@@ -130,11 +134,13 @@ function match(
       return false;
     return !!priceEvidence(o);
   });
-  if (!offer && (p.admission !== "any" || query.maxBudget !== undefined))
+  const offer = eligible[0];
+  if (!offer && (tier || p.admission !== "any" || query.maxBudget !== undefined))
     return;
   const priceSource = offer && priceEvidence(offer);
   return {
     ...candidate,
+    event: tier ? { ...event, offers: eligible } : event,
     source,
     offer,
     priceSource,
@@ -153,6 +159,7 @@ export function selectPicks(
   query: SearchEventsRequest,
   now: number,
   compare = false,
+  tier?: (offer: TicketOffer) => boolean,
 ) {
   const seen = new Set<string>();
   const persisted = new Set(
@@ -160,7 +167,7 @@ export function selectPicks(
   );
   const picks = [];
   for (const item of items) {
-    const pick = match(item, p, query, now, compare);
+    const pick = match(item, p, query, now, compare, tier);
     if (!pick || seen.has(item.event.id)) continue;
     seen.add(item.event.id);
     picks.push({ ...pick, persisted: persisted.has(pick.event.id) });

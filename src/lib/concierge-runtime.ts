@@ -21,6 +21,8 @@ import { safeUrl, dateTime } from "./format.ts";
 export type LocalContext = {
   turn: Conversation;
   events: Event[];
+  // Keep the input to a local tier filter separate from visible ordinal positions.
+  ticketPool?: Event[];
   reports?: ReadonlyMap<string, string>;
   selected?: string;
   privateList?: boolean;
@@ -109,10 +111,11 @@ export async function concierge(
     events = shown,
     selected?: string,
     privateList = false,
+    ticketPool?: Event[],
   ): ChatTurn => ({
     question,
     response: reply(answer, shown, names),
-    local: { turn, events, selected, privateList, reports },
+    local: { turn, events, selected, privateList, reports, ticketPool },
   });
   const hold = (answer: string): ChatTurn => ({
     question,
@@ -386,6 +389,29 @@ export async function concierge(
       prior?.privateList,
     );
   }
+  if (turn.intent === "filterTickets" && (prior?.ticketPool || old.length)) {
+    const pool = prior?.ticketPool ?? old;
+    reports = prior?.reports;
+    const matches = shortlist(pool, turn, now, reports).map((p) => p.event);
+    const answer = !matches.length
+      ? t(
+          "Chưa có hạng vé đủ bằng chứng khớp bộ lọc trong danh sách này.",
+          "No sourced tickets match these filters in this list.",
+        )
+      : t(
+          "Đã lọc danh sách theo yêu cầu. Chưa xác minh tồn vé trực tiếp.",
+          "Filtered the list. Live availability is unverified.",
+        );
+    return done(
+      answer,
+      matches,
+      [],
+      matches,
+      undefined,
+      prior?.privateList,
+      pool,
+    );
+  }
   if (inventory || ["detail", "countdown", "standing"].includes(turn.intent)) {
     const ref =
       turn.index !== undefined
@@ -403,16 +429,26 @@ export async function concierge(
         : hold(noPick);
     const event = await details(ref.id, signal);
     reports = prior?.reports;
-    if (!shortlist([event], turn, Date.now(), reports).length)
-      return hold(miss);
+    const pick = shortlist([event], turn, Date.now(), reports)[0];
+    if (!pick)
+      return hold(
+        turn.ticketType
+          ? t(
+              "Chưa xác minh được hạng vé phù hợp với các điều kiện đã chọn.",
+              "No verified matching ticket tier.",
+            )
+          : miss,
+      );
     const place =
       [event.venue, event.city].filter(Boolean).join(", ") ||
       t("Chưa rõ địa điểm", "Unknown venue");
     let answer =
       event.title + " · " + place + " · " + dateTime(event.startsAt, locale);
-    if (inventory)
-      answer +=
-        " · Chưa xác minh tồn vé trực tiếp. Hãy kiểm tra kênh bán chính thức của suất này.";
+    if (inventory || turn.ticketType)
+      answer += t(
+        " · Chưa xác minh tồn vé trực tiếp. Hãy kiểm tra kênh bán chính thức của suất này.",
+        " · Live availability is unverified. Check the official seller.",
+      );
     if (turn.intent === "countdown") {
       const days =
         (vietnamDayStart(Date.parse(event.startsAt!)) - vietnamDayStart(now)) /
@@ -428,12 +464,11 @@ export async function concierge(
             ? t("Đã qua giờ bắt đầu", "Start time passed")
             : t("Diễn ra hôm nay", "Today"));
     }
-    let shown = [event];
+    let shown = [pick.event];
     if (turn.intent === "standing") {
-      // Reapply the same constraints to each standing tier. An affordable
-      // seated offer cannot establish that a standing tier fits the budget.
+      // For a specific show, also require a source explicitly naming the standing area.
       const checkedAt = Date.now();
-      const offer = event.offers.find(
+      const offer = pick.event.offers.find(
         (o) =>
           o.seatingType === "standing" &&
           event.evidence.some(
@@ -448,8 +483,7 @@ export async function concierge(
               /\b(standing|khu dung|ve dung)\b/.test(
                 normalizeWords(e.excerpt ?? ""),
               ),
-          ) &&
-          shortlist([{ ...event, offers: [o] }], turn, checkedAt)?.[0]?.offer,
+          ),
       );
       shown = offer ? [{ ...event, offers: [offer] }] : [];
       answer +=
@@ -470,6 +504,7 @@ export async function concierge(
       old.map((e) => (e.id === event.id ? event : e)),
       event.id,
       prior?.privateList,
+      prior?.ticketPool?.map((e) => (e.id === event.id ? event : e)),
     );
   }
   // The three existing shortcuts have server-specific parsing and quota UX.
@@ -491,7 +526,9 @@ export async function concierge(
     return {
       question,
       response,
-      context: response.events.length ? { turn, events: response.events } : prior,
+      context: response.events.length
+        ? { turn, events: response.events }
+        : prior,
     };
   }
   const planning = turn.intent === "plan",

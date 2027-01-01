@@ -34,6 +34,7 @@ export type Conversation = SearchEventsRequest & {
     | "detail"
     | "countdown"
     | "standing"
+    | "filterTickets"
     | "compare"
     | "plan"
     | "blocked"
@@ -210,7 +211,11 @@ export function parseTurn(
         } as Record<string, number>
       )[group]
     : (prev?.people ?? 1);
-  const free = /\b(mien phi|free+|0d|0 dong)\b/.test(q),
+  const clearFree =
+    /\b((bo|tat|go) (?:(?:bo )?loc |dieu kien |che do )?(mien phi|free)|remove free filter)\b/.test(
+      q,
+    );
+  const free = !clearFree && /\b(mien phi|free+|0 ?d|0 dong)\b/.test(q),
     paid = /\b(co phi|tra phi|paid)\b/.test(q);
   const parking =
     /\b(gui xe|do xe|bai xe|parking)\b/.test(q) ||
@@ -233,7 +238,15 @@ export function parseTurn(
   const park = oceanPark(near ?? "");
   const compare = q.match(/\b(?:so sanh|compare)(?: (\d+))?\b/);
   const resetPrice =
-    /bo gioi han|bo ngan sach|bo loc mien phi|bo loc gia|any budget/.test(q);
+    /\b(bo (?:gioi han (?:ngan sach|gia|chi phi)|(?:loc )?ngan sach|loc gia)|any budget)\b/.test(
+      q,
+    );
+  // Clearing the only price restriction still removes free-only. When both
+  // restrictions are active, clearing the numeric budget affects just that cap.
+  const clearAdmission = resetPrice && prev?.maxBudget === undefined;
+  const switchPrice =
+    cap !== undefined &&
+    /\b(doi sang ve|chuyen sang ve|switch to tickets)\b/.test(q);
   const clearCity = /toan quoc|nationwide/.test(q);
   const query: Conversation = {
     locale: prev?.locale ?? "vi",
@@ -260,17 +273,23 @@ export function parseTurn(
     ticketType: clearTicket
       ? undefined
       : (ticket ?? (switched || tech ? undefined : prev?.ticketType)),
-    paidOnly: resetPrice || free ? undefined : paid || prev?.paidOnly,
-    freeOnly: resetPrice
+    paidOnly: clearAdmission || free ? undefined : paid || prev?.paidOnly,
+    freeOnly:
+      clearFree || clearAdmission
+        ? undefined
+        : paid
+          ? false
+          : free
+            ? true
+            : switchPrice
+              ? false
+              : prev?.freeOnly,
+    // A zero-price admission request is a filter, not a new spending limit.
+    maxBudget: resetPrice
       ? undefined
-      : paid
-        ? false
-        : free
-          ? true
-          : cap !== undefined
-            ? false
-            : prev?.freeOnly,
-    maxBudget: resetPrice || free ? undefined : (cap ?? prev?.maxBudget),
+      : free && cap === 0
+        ? prev?.maxBudget
+        : (cap ?? prev?.maxBudget),
     count: compare?.[1] ? Number(compare[1]) : undefined,
     index,
     near: clearCity ? undefined : near,
@@ -304,14 +323,31 @@ export function parseTurn(
   else if (/bao nhieu ngay|may ngay|how many days|days until/.test(q))
     query.intent = "countdown";
   else if (
-    !category &&
-    !found.length &&
-    /dung quay|khu dung|ve dung|standing/.test(q)
+    ticket &&
+    (index !== undefined ||
+      /\b(su kien|concert|show|cai) (nay|do)\b|\bthi sao$/.test(q))
   )
-    query.intent = "standing";
+    query.intent = ticket === "standing" ? "standing" : "detail";
   else if (index !== undefined || /dien o dau|su kien do|where is it/.test(q))
     query.intent = "detail";
+  else if (/\bdung quay\b/.test(q) && !category && !found.length)
+    query.intent = "standing";
   else if (
+    (ticket || clearTicket) &&
+    !category &&
+    !found.length &&
+    !venue &&
+    !range &&
+    !artist &&
+    !tech &&
+    !clearCity &&
+    !clearVenue &&
+    !clearDate &&
+    !clearArtist
+  )
+    query.intent = "filterTickets";
+  else if (
+    clearFree ||
     clearAccess ||
     clearDate ||
     clearTicket ||

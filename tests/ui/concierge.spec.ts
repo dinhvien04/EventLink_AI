@@ -228,3 +228,79 @@ test("Sprint 7 compares local picks, copies the real reply and keeps the selecte
   );
   expect(count()).toEqual({ calls: 0, reads: 0 });
 });
+
+test("removing free restores a strict group ceiling on the actual catalog request and cards", async ({
+  page,
+}) => {
+  const records = [0, 499999, 500000, 900000].map((price) => {
+    const event = fixture("show-" + price);
+    event.city = "Hưng Yên";
+    event.offers[0].priceMin = event.offers[0].priceMax = price;
+    return event;
+  });
+  const count = await mock(page, records);
+  const queries: URLSearchParams[] = [];
+  await page.route("**/api/catalog/events?*", (r) => {
+    const query = new URL(r.request().url()).searchParams;
+    queries.push(query);
+    // Return all prices, even on filtered requests, to exercise local validation.
+    return r.fulfill({
+      json: {
+        ok: true,
+        data: {
+          events: records,
+          evidence: [],
+          persistedEventIds: records.map((e) => e.id),
+          freshness: { checkedAt: now, stale: false },
+          warnings: [],
+          nextCursor: null,
+        },
+      },
+    });
+  });
+  const titles = page.locator(".chat-turn").last().locator("article h3");
+  await send(page, "Tìm concert Hưng Yên dưới 500k");
+  await expect(titles).toHaveCount(2);
+  await send(page, "Miễn phí thôi");
+  await expect(titles).toHaveText(["TEST FIXTURE show-0"]);
+  await send(page, "Bỏ lọc miễn phí");
+  await expect(titles).toHaveText([
+    "TEST FIXTURE show-0",
+    "TEST FIXTURE show-499999",
+  ]);
+  expect(queries.at(-1)?.get("maxBudget")).toBe("499999");
+  expect(queries.at(-1)?.has("freeOnly")).toBe(false);
+  expect(count().calls).toBe(0);
+});
+test("a tier filter changes visible cards locally and ordinal detail follows that order", async ({
+  page,
+}) => {
+  const records = ["seated", "standing", "standing"].map((type, i) => {
+    const event = fixture("show-" + (i + 1));
+    event.city = "Hưng Yên";
+    event.offers[0].seatingType = type === "standing" ? "standing" : "seated";
+    event.offers[0].category = type;
+    event.evidence[1].excerpt = type;
+    return event;
+  });
+  const count = await mock(page, records);
+  const paths: string[] = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith("/api/events/") || path === "/api/catalog/events")
+      paths.push(path);
+  });
+  const titles = page.locator(".chat-turn").last().locator("article h3");
+  await send(page, "Tìm concert Hưng Yên");
+  await expect(titles).toHaveCount(3);
+  await send(page, "Chỉ lấy vé đứng");
+  await expect(titles).toHaveText([
+    "TEST FIXTURE show-2",
+    "TEST FIXTURE show-3",
+  ]);
+  expect(paths).toEqual(["/api/catalog/events"]);
+  await send(page, "Cái thứ 2 có vé đứng không?");
+  await expect(titles).toHaveText(["TEST FIXTURE show-3"]);
+  expect(paths).toEqual(["/api/catalog/events", "/api/events/show-3"]);
+  expect(count().calls).toBe(0);
+});
