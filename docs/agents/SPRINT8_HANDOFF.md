@@ -35,3 +35,31 @@ node scripts/review-holds.ts 2027-01-01T00:00:00.000Z
 node scripts/dry-run-catalog.ts docs/data/sprint6/venues-verified.json docs/data/sprint6/ready-import.json
 node scripts/dry-run-discovery.ts
 ```
+
+## 5. Principal và rollback
+
+1. Không có migration mới. Trên Neon thử nghiệm độc lập kiểm tra schema hiện có đến 0010, đặc biệt 0008 jobs, 0009 locations, 0010 review và quyền tối thiểu trong ops/neon. 0011 chỉ dùng sau backfill và xác nhận nếu bật `EVENTLINK_CATALOG_RELATIONS_ENABLED`. Không cấp quyền duyệt cho cron. Chạy 12 test Neon cách ly với các guard của repo và `node scripts/sprint8-report.ts --read-only` bằng `WORKSPACE_RUNTIME_DATABASE_URL` có quyền SELECT chuyên biệt. Môi trường phải có cùng cấu hình tin cậy với ứng dụng.
+2. Trên Vercel Preview riêng xác nhận `EVENTLINK_CATALOG_DB_FIRST_ENABLED`, `EVENTLINK_MANUAL_CATALOG_URLS`, `EVENTLINK_OFFICIAL_ORGANIZER_HOSTS`, `EVENTLINK_AUTHORIZED_SELLER_HOSTS`. Chạy scripts/smoke-preview.ts. Đối chiếu quyền hiển thị, thu thập tự động, vé và địa điểm riêng biệt. Hai khóa `TAVILY_API_KEY`, `EXA_API_KEY` không thuộc PR. Giữ `EVENTLINK_PROVIDER_CALLS_PER_MONTH` tối đa 3000 và `EVENTLINK_PROVIDER_CALLS_PER_DAY` tối đa 120, tắt tính phí vượt mức.
+3. Sau phê duyệt cấu hình `EVENTLINK_AUTO_DISCOVERY_PROVIDER_GRANTS` cho scheduled_search, `EVENTLINK_AUTO_DISCOVERY_SOURCE_GRANTS` cho scheduled_read_store_display và `EVENTLINK_AUTO_DISCOVERY_ACCOUNT_LIMITS` với checkedAt ISO tháng UTC hiện tại cùng giới hạn tavily, exa đã kiểm toán. Kiểm tra lại hàng tháng. Dùng `CRON_SECRET` server-only. Trước khi đặt lịch, thử GET /api/events/cron có bearer với dry-run và `EVENTLINK_VN_DISCOVERY_ENABLED=1`. Khi đủ quyền mới tắt dry-run, thử một lượt, xem review và quota, rồi Principal quyết định lịch 23:00 UTC cho 06:00 ICT và lượt xử lý retry trong hạn 48 giờ. Dry-run không xác nhận kết nối hay grant.
+4. Cập nhật giá và trạng thái qua collector hiện có với registry duyệt từng nguồn, `EVENTLINK_CONCERT_COLLECTION_PERMISSIONS` và `CONCERT_CRON_ENABLED` cho /api/concerts/cron. Không kích hoạt nguồn chỉ được phép đăng lịch. Lịch kết thúc ẩn theo endsAt hoặc hết ngày Việt Nam nếu thiếu giờ kết thúc. Hoãn và hủy cần bằng chứng, khôi phục cần lịch rõ ràng mới hơn. Giữ ID lịch, vé và watchlist. Chưa kiểm thử provider thật, cron, quyền Neon hay Vercel.
+5. Dừng bằng cách tắt lịch, đưa cả hai cờ cron và recheck về 0, chờ lease hết hạn, xem dead-letter cùng ops/neon/event_discovery_status.sql. Không reset quota, không xóa lịch hay phát lại hàng loạt. Có thể khôi phục bản #88, không phải hạ schema. Nếu đã duyệt dữ liệu ngoài PR cần xử lý theo ledger riêng.
+
+## 6. Đối chiếu 9 issue mở
+
+| Issue | Bằng chứng và đề xuất |
+|---|---|
+| #1 | Có integration.ts, gateway và cron bearer, gateway-cron.test.ts. Đề xuất đóng phần điều phối. |
+| #2 | frontend.spec.ts, workspace-privacy.spec.ts và qa-a.spec.ts kiểm tra chi tiết, xóa và truy cập. Đề xuất đóng phạm vi giao diện sau xác nhận của Principal. |
+| #3 | event-gateway.ts, catalog-database.test.ts và gateway-cron.test.ts kiểm tra đọc lại, lưu, xác minh. Đề xuất đóng phần backend GitHub. |
+| #4 | Giữ mở chờ bằng chứng vai trò Neon, xóa dữ liệu và quota trên DB độc lập. |
+| #7 | Gateway đã dùng catalog có kiểm tra quyền, giữ mở kiểm tra Neon với role giới hạn. |
+| #10 | concerts.spec.ts kiểm tra Hub, lịch, lịch sử giá và liên kết. Có thể đóng phần UI, giữ kiểm tra hành trình thật trong #12. |
+| #12 | Giữ mở cho collector đã cấp quyền, theo dõi giá, thông báo và vận hành thật. |
+| #70 | Giữ mở vì chưa có quyền nhập thêm concert hay phê duyệt điểm mới. |
+| #71 | Đã có smoke-preview.ts và sprint6-production.spec.ts, giữ mở đến khi có Preview và DB cách ly cho đúng SHA. |
+
+## 7. Tệp và kiểm thử
+
+- Sửa src/server/events/{extraction,service}.ts, ai/{constraints,controller,unpriced}.ts, auto-discovery/{plan,refresh,job,port,retrieve}.ts, db/{catalog-search,discovery/review}.ts và src/lib/{catalog-location,concierge,concierge-runtime}.ts. Thêm tên cấu hình trong .env.example, scripts/sprint8-report.ts, docs/data/sprint8/offline.json, cập nhật chỉ mục dữ liệu, trạng thái và bảng việc.
+- Regression tại tests/events/sprint8-pricing.test.ts, tests/ai/sprint8-schedules.test.ts và tests/workspace/sprint8-{sync,report}.test.ts. Lint, typecheck, build đạt. Node 765 đạt, 12 Neon tự bỏ qua, 0 lỗi. npm test 174 đạt đã gồm trong Node. Chromium 128/128 ở lượt đầu. Xem Actions của SHA cuối cho lượt xác nhận.
+- RAG offline recall@5 18/18, đúng hướng dẫn và URL 17/18, intent tĩnh 27/28. Audit từ chối đầu vào rỗng và nhận 2/2 dòng fixture từ hướng dẫn công khai. Không đo chất lượng model thật.
