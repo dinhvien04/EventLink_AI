@@ -1,3 +1,11 @@
+import {
+  ticketMention,
+  artistMention,
+  calendarDays,
+  oceanPark,
+  parkingSubject,
+  venueMention,
+} from "./concierge-slots.ts";
 import type {
   SearchEventsRequest,
   EventCategory,
@@ -11,6 +19,14 @@ export type Conversation = SearchEventsRequest & {
   index?: number;
   count?: number;
   near?: string;
+  eventName?: string;
+  artist?: string;
+  ticketType?: ReturnType<typeof ticketMention>;
+  paidOnly?: boolean;
+  pendingAction?: "inventory" | "quote";
+  pending?: ("city" | "event" | "date" | "selection")[];
+  parking?: boolean;
+  reset?: boolean;
   evening?: boolean;
   wheelchair?: boolean;
   intent:
@@ -18,6 +34,7 @@ export type Conversation = SearchEventsRequest & {
     | "detail"
     | "countdown"
     | "standing"
+    | "filterTickets"
     | "compare"
     | "plan"
     | "blocked"
@@ -33,8 +50,19 @@ export const normalizeWords = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 const cities = [
-  ...provinceNames.flat(), "Đà Lạt", "Nha Trang", "Biên Hòa", "Hạ Long", "Vũng Tàu",
-  "Quy Nhơn", "Hội An", "Phú Quốc", "Buôn Ma Thuột", "Vân Đồn", "Móng Cái", "Pleiku",
+  ...provinceNames.flat(),
+  "Đà Lạt",
+  "Nha Trang",
+  "Biên Hòa",
+  "Hạ Long",
+  "Vũng Tàu",
+  "Quy Nhơn",
+  "Hội An",
+  "Phú Quốc",
+  "Buôn Ma Thuột",
+  "Vân Đồn",
+  "Móng Cái",
+  "Pleiku",
 ];
 const aliases = new Map([
   ...cities.map((c) => [normalizeWords(c), c] as const),
@@ -48,7 +76,10 @@ const aliases = new Map([
   ["danang", "Đà Nẵng"] as const,
 ]);
 const themes: [RegExp, EventCategory][] = [
-  [/\b(concerts?|dem nhac|am nhac|hoa nhac|live show|music)\b/, "concert"],
+  [
+    /\b(concerts?|conert|concer|consert|dem nhac|am nhac|hoa nhac|live show|music)\b/,
+    "concert",
+  ],
   [/\b(esports?|the thao dien tu)\b/, "esports"],
   [/\b(the thao|sports?|marathon|chay bo)\b/, "sports"],
   [/\b(trien lam|exhibitions?)\b/, "exhibition"],
@@ -113,29 +144,45 @@ export function parseTurn(
   prior?: Conversation,
 ): Conversation {
   const q = normalizeWords(message);
-  const prev = /bat dau lai|tim moi|start over/.test(q) ? undefined : prior;
+  const reset =
+    /\b(bat dau lai|tim moi|tim lai tu dau|lam lai tu dau|start over)\b/.test(
+      q,
+    );
+  const prev = reset ? undefined : prior;
   // A compound province name is one mention, not a second, narrower city.
   const locationText = q.replace(/\bba ria vung tau\b/g, "bariavungtau");
   const mentioned = [
     ...new Set(
       [...aliases]
-        .filter(([token]) => (" " + locationText + " ").includes(" " + token + " "))
-        .map(([, city]) => city === "Thừa Thiên Huế" ? "Huế" : city),
+        .filter(([token]) =>
+          (" " + locationText + " ").includes(" " + token + " "),
+        )
+        .map(([, city]) => (city === "Thừa Thiên Huế" ? "Huế" : city)),
     ),
   ];
   // Do not broaden a named locality just because its parent is also in the query.
-  const found = mentioned.filter((name) => !mentioned.some((child) =>
-    name !== child && matchesCatalogLocation(name, child, "VN") &&
-    !matchesCatalogLocation(child, name, "VN")
-  ));
+  const found = mentioned.filter(
+    (name) =>
+      !mentioned.some(
+        (child) =>
+          name !== child &&
+          matchesCatalogLocation(name, child, "VN") &&
+          !matchesCatalogLocation(child, name, "VN"),
+      ),
+  );
   const category = themes.find(([test]) => test.test(q))?.[1];
   const tech = /\b(cong nghe|technology|tech)\b/.test(q);
-  const range = dates(q, now);
+  const absolute = calendarDays(message);
+  const range = absolute ?? dates(q, now);
   const cap = price(message);
   const ordinal =
+    (prev?.pending?.includes("selection")
+      ? q.match(/^([1-5]|nhat|hai|ba|tu|nam)$/)?.[1]
+      : undefined) ??
     q.match(
       /\b(?:thu |so |number |event |cai )([1-5]|nhat|hai|ba|tu|nam)\b/,
-    )?.[1] ?? q.match(/\b(first|second|third|fourth|fifth|dau tien)\b/)?.[1];
+    )?.[1] ??
+    q.match(/\b(first|second|third|fourth|fifth|dau tien)\b/)?.[1];
   const index = ordinal
     ? [
         "1 nhat first dau tien",
@@ -164,35 +211,91 @@ export function parseTurn(
         } as Record<string, number>
       )[group]
     : (prev?.people ?? 1);
-  const free = /\b(mien phi|free|0d|0 dong)\b/.test(q),
-    paid = /\b(co phi|tra phi|paid|bo loc mien phi)\b/.test(q);
-  const near = q.match(/\b(?:gan|near|closer to) (.{1,56}?)(?: hon|$)/)?.[1];
+  const clearFree =
+    /\b((bo|tat|go) (?:(?:bo )?loc |dieu kien |che do )?(mien phi|free)|remove free filter)\b/.test(
+      q,
+    );
+  const free = !clearFree && /\b(mien phi|free+|0 ?d|0 dong)\b/.test(q),
+    paid = /\b(co phi|tra phi|paid)\b/.test(q);
+  const parking =
+    /\b(gui xe|do xe|bai xe|parking)\b/.test(q) ||
+    !!(prev?.parking && prev.pending?.length);
+  const eventName = parking
+    ? (parkingSubject(q, !!prev?.pending?.includes("event")) ?? prev?.eventName)
+    : undefined;
+  const venue = venueMention(q, parking);
+  const moved = found.length && prev?.city && found[0] !== prev.city;
+  const clearVenue = /bo (?:loc )?(?:dia diem|khu vuc)/.test(q);
+  const near = venue ?? (moved || clearVenue ? undefined : prev?.near);
+  const artist = artistMention(q);
+  const clearAccess = /bo (?:loc )?xe lan|khong can xe lan/.test(q);
+  const clearArtist = /bo (?:loc )?(nghe si|ca si)/.test(q);
+  const clearTicket = /bo (?:loc )?(hang ve|loai ve)|moi hang ve/.test(q);
+  const ticket = ticketMention(q);
+  const switched =
+    category && prev?.categories?.length && !prev.categories.includes(category);
+  const clearDate = /bo (?:loc )?(ngay|thoi gian)|bat ky ngay/.test(q);
+  const park = oceanPark(near ?? "");
   const compare = q.match(/\b(?:so sanh|compare)(?: (\d+))?\b/);
-  const resetPrice = /bo gioi han|bo ngan sach|any budget/.test(q);
+  const resetPrice =
+    /\b(bo (?:gioi han (?:ngan sach|gia|chi phi)|(?:loc )?ngan sach|loc gia)|any budget)\b/.test(
+      q,
+    );
+  // Clearing the only price restriction still removes free-only. When both
+  // restrictions are active, clearing the numeric budget affects just that cap.
+  const clearAdmission = resetPrice && prev?.maxBudget === undefined;
+  const switchPrice =
+    cap !== undefined &&
+    /\b(doi sang ve|chuyen sang ve|switch to tickets)\b/.test(q);
   const clearCity = /toan quoc|nationwide/.test(q);
   const query: Conversation = {
     locale: prev?.locale ?? "vi",
     intent: "model",
     people,
     city: clearCity ? undefined : (found[0] ?? prev?.city),
-    dateFrom: range?.[0] ?? prev?.dateFrom,
-    dateTo: range?.[1] ?? prev?.dateTo,
-    wheelchair: /xe lan|wheelchair/.test(q) || prev?.wheelchair,
-    evening:
-      /toi nay|toi mai|tonight|evening/.test(q) || (!range && prev?.evening),
+    dateFrom: clearDate ? undefined : (range?.[0] ?? prev?.dateFrom),
+    dateTo: clearDate ? undefined : (range?.[1] ?? prev?.dateTo),
+    wheelchair: clearAccess
+      ? undefined
+      : /xe lan|wheelchair/.test(q) || prev?.wheelchair,
+    evening: clearDate
+      ? undefined
+      : /toi nay|toi mai|tonight|evening/.test(q) || (!range && prev?.evening),
     categories: category ? [category] : tech ? undefined : prev?.categories,
-    keyword: tech ? "công nghệ" : category ? undefined : prev?.keyword,
-    freeOnly: paid
-      ? false
-      : free
-        ? true
-        : cap !== undefined
+    keyword: tech
+      ? "công nghệ"
+      : category || moved || venue
+        ? undefined
+        : prev?.keyword,
+    artist: clearArtist
+      ? undefined
+      : (artist ?? (switched || tech ? undefined : prev?.artist)),
+    ticketType: clearTicket
+      ? undefined
+      : (ticket ?? (switched || tech ? undefined : prev?.ticketType)),
+    paidOnly: clearAdmission || free ? undefined : paid || prev?.paidOnly,
+    freeOnly:
+      clearFree || clearAdmission
+        ? undefined
+        : paid
           ? false
-          : prev?.freeOnly,
-    maxBudget: resetPrice ? undefined : (cap ?? prev?.maxBudget),
+          : free
+            ? true
+            : switchPrice
+              ? false
+              : prev?.freeOnly,
+    // A zero-price admission request is a filter, not a new spending limit.
+    maxBudget: resetPrice
+      ? undefined
+      : free && cap === 0
+        ? prev?.maxBudget
+        : (cap ?? prev?.maxBudget),
     count: compare?.[1] ? Number(compare[1]) : undefined,
     index,
-    near,
+    near: clearCity ? undefined : near,
+    eventName,
+    parking,
+    reset,
   };
   if (
     /\b(xoa|huy theo doi|them vao|dat ve|mua ve|buy|delete|unsubscribe|book tickets|save to|follow(?! up\b)|unfollow)\b/.test(
@@ -201,6 +304,7 @@ export function parseTurn(
   )
     query.intent = "blocked";
   else if (
+    absolute === null ||
     found.length > 1 ||
     !people ||
     people > 50 ||
@@ -209,6 +313,7 @@ export function parseTurn(
     (query.count !== undefined && (query.count < 2 || query.count > 5))
   )
     query.intent = "clarify";
+  else if (parking || (park && !query.city) || reset) query.intent = "search";
   else if (compare) query.intent = "compare";
   else if (
     /lap ke hoach|lich trinh|di choi|itinerary|\bplan\b/.test(q) ||
@@ -217,19 +322,47 @@ export function parseTurn(
     query.intent = "plan";
   else if (/bao nhieu ngay|may ngay|how many days|days until/.test(q))
     query.intent = "countdown";
-  else if (/dung quay|khu dung|ve dung|standing/.test(q))
-    query.intent = "standing";
+  else if (
+    ticket &&
+    (index !== undefined ||
+      /\b(su kien|concert|show|cai) (nay|do)\b|\bthi sao$/.test(q))
+  )
+    query.intent = ticket === "standing" ? "standing" : "detail";
   else if (index !== undefined || /dien o dau|su kien do|where is it/.test(q))
     query.intent = "detail";
+  else if (/\bdung quay\b/.test(q) && !category && !found.length)
+    query.intent = "standing";
   else if (
-    query.wheelchair ||
+    (ticket || clearTicket) &&
+    !category &&
+    !found.length &&
+    !venue &&
+    !range &&
+    !artist &&
+    !tech &&
+    !clearCity &&
+    !clearVenue &&
+    !clearDate &&
+    !clearArtist
+  )
+    query.intent = "filterTickets";
+  else if (
+    clearFree ||
+    clearAccess ||
+    clearDate ||
+    clearTicket ||
+    clearArtist ||
+    clearVenue ||
+    artist ||
+    ticket ||
+    /xe lan|wheelchair/.test(q) ||
     found.length ||
     category ||
     tech ||
     free ||
     paid ||
     range ||
-    near ||
+    venue ||
     resetPrice ||
     clearCity ||
     cap !== undefined

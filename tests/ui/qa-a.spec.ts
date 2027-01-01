@@ -8,7 +8,9 @@ import type {
 const bachThuan = "event_1f7fce6320b1b83afb141249";
 const dongNai = "event_d94500479b6a12a60cf187d7";
 const source = "https://example.test/schedule";
-const checkedAt = new Date(Date.now() - 10000).toISOString();
+// Keep verification fixtures before showtime, including after the calendar year rolls over.
+const verificationTime = new Date("2026-12-31T07:30:00.000Z");
+const checkedAt = new Date(verificationTime.getTime() - 10000).toISOString();
 function schedule(id: string): Event {
   return {
     id,
@@ -44,6 +46,7 @@ async function detail(
   event: Event,
   reply: VerifyTicketResponse | number,
 ) {
+  await page.clock.setFixedTime(verificationTime);
   await page.route("**/api/events/" + event.id, (r) =>
     r.fulfill({ json: { ok: true, data: { event } } }),
   );

@@ -8,12 +8,21 @@ import type {
 export const MAX_ASSISTANT_MESSAGE = 2000;
 export function assistantRequest(
   message: string,
-  turns: { question: string; response: { answer: string } }[],
+  turns: {
+    local?: { turn: { reset?: boolean } };
+    question: string;
+    response: { answer: string };
+  }[],
   locale: Locale,
 ): AssistantRequest {
   let history: ChatMessage[] = [];
   const request = { message: message.trim(), locale, history };
-  const recent = turns.slice(-6);
+  // The reset and local-only turns (including watchlist data) never leave the panel.
+  const boundary = turns.findLastIndex((t) => t.local?.turn.reset);
+  const recent = turns
+    .slice(boundary + 1)
+    .filter((t) => !t.local)
+    .slice(-6);
   for (let i = recent.length - 1; i >= 0; i--) {
     const pair: ChatMessage[] = [
       { role: "user", content: recent[i].question.trim().slice(0, 2500) },

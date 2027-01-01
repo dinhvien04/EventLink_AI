@@ -1,3 +1,4 @@
+import { oceanPark } from "./concierge-slots.ts";
 import type {
   Event,
   Evidence,
@@ -24,7 +25,12 @@ export function requestFor(turn: Conversation) {
     locale: turn.locale,
     city,
     categories,
-    keyword,
+    keyword:
+      turn.eventName ??
+      oceanPark(turn.near ?? "") ??
+      turn.artist ??
+      keyword ??
+      turn.near,
     dateFrom,
     dateTo,
     freeOnly,
@@ -37,7 +43,7 @@ export function requestFor(turn: Conversation) {
     budget: query.maxBudget?.toString() ?? "",
     categories: categories ?? [],
     time: turn.evening ? "evening" : "any",
-    admission: freeOnly ? "free" : "any",
+    admission: freeOnly ? "free" : turn.paidOnly ? "paid" : "any",
     access: turn.wheelchair ? "wheelchair" : "any",
   };
   return { prefs, query };
@@ -82,14 +88,32 @@ export function shortlist(
       )
       .filter(
         (e) =>
-          !turn.near ||
-          normalizeWords([e.venue, e.city].join(" ")).includes(turn.near),
+          (!turn.artist || normalizeWords(e.title).includes(turn.artist)) &&
+          (!turn.eventName ||
+            normalizeWords(e.title).includes(turn.eventName)) &&
+          (!turn.near ||
+            (oceanPark(turn.near)
+              ? oceanPark(normalizeWords(e.venue ?? "")) ===
+                oceanPark(turn.near)
+              : normalizeWords([e.venue, e.city].join(" ")).includes(
+                  turn.near,
+                ))),
       )
       .map((event) => ({ event, persisted: false, origin: "catalog" })),
     prefs,
     query,
     now,
     turn.intent === "compare",
+    turn.ticketType
+      ? (offer) => {
+          const category = normalizeWords(offer.category);
+          if (turn.ticketType === "ga")
+            return /\b(ga|general admission)\b/.test(category);
+          if (turn.ticketType === "vip") return /\bvip\b/.test(category);
+          // GA and VIP do not imply a physical seating arrangement.
+          return offer.seatingType === turn.ticketType;
+        }
+      : undefined,
   ).filter((p) => supportsSchedule(p.event, p.source));
 }
 export function compareEvents(picks: PickResult[], count = 5) {
